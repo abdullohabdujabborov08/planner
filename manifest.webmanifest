@@ -1,7 +1,7 @@
 {
-  "name": "Solih",
-  "short_name": "Solih",
-  "description": "Solih — Abdullohning şaxsiy yordamçisi: reja, vazifalar va agentlar",
+  "name": "Personal App",
+  "short_name": "Personal App",
+  "description": "Personal App — Abdullohning şaxsiy platformasi: Solih (rejalaştiruvçi) va boşqa agentlar",
   "lang": "uz",
   "start_url": "./#home",
   "scope": "./",

@@ -1,4 +1,4 @@
-// Solih — ilova (PWA) va Telegram Mini App uçun bitta kod
+// Personal App — Abdullohning şaxsiy platformasi (PWA + Telegram Mini App). Içida: Solih — rejalaştiruvçi agent
 // Ma'lumot Apps Script Web App'dan keladi.
 // Telegram içida: initData imzosi; alohida ilovada: parol bilan olingan token.
 
@@ -17,7 +17,7 @@ const ICONS = { calendar: ico('calendar'), plus: ico('plus'), check: ico('check'
 
 // Agentlar (modullar) röyxati — yangi agent qöşiş uçun şu yerga bitta qator qöşiladi
 const MODULES = [
-  { id: 'planner', title: 'Rejalaştiruvçi', desc: 'Vazifalar va kun tartibi', icon: ICONS.calendar }
+  { id: 'planner', title: 'Solih', desc: 'Rejalaştiruvçi agent: vazifalar va kun tartibi', icon: ICONS.calendar }
 ];
 
 let view = 'day';          // day | tomorrow | week
@@ -1034,7 +1034,7 @@ async function refreshPushBox() {
   }
   if (!pushSupported()) { state.textContent = 'Bu brauzer push-bildirişni qöllamaydi.'; return; }
   if (Notification.permission === 'denied') {
-    state.textContent = "Bildirişlar öçirilgan. iPhone Sozlamalar → Bildirişlar → Solih bölimidan ruxsat bering.";
+    state.textContent = "Bildirişlar öçirilgan. iPhone Sozlamalar → Bildirişlar → Personal App bölimidan ruxsat bering.";
     return;
   }
   const reg = await navigator.serviceWorker.ready;

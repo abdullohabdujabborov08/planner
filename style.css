@@ -115,10 +115,8 @@ button:focus:not(:focus-visible) { outline: none; }
 .login { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
 .login-box { text-align: center; }
 .logo {
-  width: 88px; height: 88px; margin: 0 auto 18px; border-radius: 26px;
-  display: grid; place-items: center; font-weight: 800; font-size: 36px; letter-spacing: -1px;
-  color: var(--c1); background: linear-gradient(150deg, var(--c7), var(--c6) 45%, var(--c4));
-  box-shadow: 0 16px 44px rgba(123, 189, 232, .35), inset 0 1px 0 rgba(255, 255, 255, .5);
+  display: block; width: 96px; height: 96px; margin: 0 auto 18px; border-radius: 22px;
+  box-shadow: 0 16px 44px rgba(0, 10, 25, .55), 0 0 0 1px rgba(123, 189, 232, .25);
 }
 .login h1 { font-size: 30px; }
 .login h1 em, .hello h1 em { font-style: normal; color: var(--c6); }
@@ -136,6 +134,8 @@ button:focus:not(:focus-visible) { outline: none; }
   width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-style: normal;
   font-size: 14px; font-weight: 800; color: var(--c1); background: linear-gradient(150deg, var(--c7), var(--c6) 50%, var(--c4));
 }
+/* Abdullohning şaxsiy logotipi (Personal App brendi) */
+.brand-logo { width: 30px; height: 30px; border-radius: 8px; display: block; box-shadow: 0 0 0 1px rgba(123, 189, 232, .25); }
 .bar .title { flex: 1; text-align: center; font-weight: 700; font-size: 17px; color: var(--text); }
 
 .hello { margin: 24px 2px 18px; }
