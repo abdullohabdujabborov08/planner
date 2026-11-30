@@ -78,3 +78,8 @@ body.talk-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .talk-btn, .talk-orb, .talk-orb::after { animation: none !important; }
 }
+
+/* Bosib gapiriş: doira bosilganda kattalaşadi, uzoq bosişda menyu çiqmaydi */
+.talk-orb { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.talk.holding .talk-orb { transform: scale(calc(1.1 + var(--lvl) * .14)); box-shadow: 0 0 calc(40px + var(--lvl) * 80px) rgba(123, 189, 232, .7), inset 0 -10px 30px rgba(0, 29, 57, .35); }
+.talk.holding .talk-orb::after { border-color: var(--c7); }

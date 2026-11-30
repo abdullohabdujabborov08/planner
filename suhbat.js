@@ -1,6 +1,8 @@
 // Solih — jonli ovozli suhbat (Gemini Live).
 // Telefon Gemini'ga toğridan-toğri ulanadi; server (Apps Script) faqat bir martalik ruxsatnoma beradi
 // va Solihning qurollarini (kalendarni öqiş, tekşiriş, özgartiriş) bajaradi.
+// "Bosib gapiriş": doirani bosib turib gapirasiz, qöyib yuborsangiz — Solih javob beradi.
+// Şunda iPhone'da Solih öz ovozini eşitib çalğimaydi va gap tugaganini taxmin qilmaydi.
 // app.js dagi api(), haptic(), toast(), ico() va currentRoute() dan foydalanadi.
 (function () {
   const WS_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
@@ -8,6 +10,9 @@
   const OUT_RATE = 24000;  // Gemini'dan: 24 kHz PCM
   const VOICE = 'Achird';  // Abdulloh tanlagan ovoz
   const STYLE = 'dost';
+  const ARM_MS = 250;      // şundan qisqa bosiş — tasodifiy teginiş, hisobga olinmaydi
+  const TAIL_MS = 350;     // qöyib yuborgandan keyin gap oxiri kesilmasin
+  const WAIT_MS = 15000;   // javob kelmasa — xabar beramiz
   const TOOL_LABELS = {
     get_day_plan: ['calendar', 'Rejani körib çiqyapti'],
     check_time: ['clock', 'Vaqtni tekşiryapti'],
@@ -25,7 +30,6 @@
   let closing = false;    // foydalanuvçi özi yopyaptimi
   let ctx = null;         // ovoz konteksti (iPhone uçun tugma bosilganda yaratiladi)
   let mic = null;         // { stream, src, node, sink }
-  let micOn = true;       // foydalanuvçi mikrofonni öçirmaganmi
   let pending = [];       // 16 kHz namunalar (yuboriliş kutilmoqda)
   let resPos = 0;
   let sources = [];       // çalinayotgan ovoz böläklari
@@ -33,20 +37,35 @@
   let meUi = null, botUi = null;
   let changed = false;    // suhbatda kalendar özgardimi (yopilganda yangilaymiz)
   let workletUrl = null;
+  // Bosib gapiriş holati
+  let holding = false;    // barmoq doirada
+  let capturing = false;  // ovozni yozib yuboryapmiz
+  let started = false;    // Gemini'ga "gap boşlandi" aytildimi
+  let armTimer = null, tailTimer = null, waitTimer = null;
 
   // ---------- Oyna ----------
 
+  const HINTS = {
+    connecting: 'Bir soniya…',
+    idle: 'Doirani bosib turib gapiring',
+    recording: 'Eşityapman… tugatsangiz, qöyib yuboring',
+    thinking: 'Solih öylayapti…',
+    speaking: 'Gapini bölish uçun doirani bosing',
+    muted: 'Mikrofonga ruxsat yöq — pastda yozib gaplaşing',
+    off: 'Qayta ulaniş uçun doirani bosing'
+  };
+
   function setState(s, text) {
-    el('talk').dataset.state = s;
+    // "idle" va "recording" doira körinişida "listening" bilan bir xil
+    el('talk').dataset.state = (s === 'idle' || s === 'recording') ? 'listening' : s;
+    el('talk').classList.toggle('holding', s === 'recording');
     el('talkState').textContent = text;
-    el('talkHint').textContent = {
-      connecting: 'Bir soniya…',
-      listening: 'Gapiring — Solih eşityapti',
-      thinking: 'Solih öylayapti…',
-      speaking: 'Gapini bölib, gapirsangiz böladi',
-      muted: 'Mikrofon öçiq — yoqiş uçun doirani bosing',
-      off: 'Qayta ulaniş uçun doirani bosing'
-    }[s] || '';
+    el('talkHint').textContent = HINTS[s] || '';
+  }
+
+  function idleState() {
+    if (!ws || !ready) return;
+    setState(mic ? 'idle' : 'muted', 'Solih');
   }
 
   function bubble(cls, text) {
@@ -79,7 +98,7 @@
     el('talk').classList.remove('hidden');
     document.body.classList.add('talk-open');
     el('talkLog').innerHTML = '';
-    meUi = null; botUi = null; changed = false; closing = false; micOn = true;
+    meUi = null; botUi = null; changed = false; closing = false;
     haptic('light');
     // iPhone ovozni faqat tugma bosilgan zahoti yoqişga ruxsat beradi
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -92,6 +111,7 @@
 
   function close() {
     closing = true;
+    resetHold();
     stopMic();
     stopPlayback();
     if (ws) { try { ws.close(1000, 'yopildi'); } catch (e) { /* */ } }
@@ -109,6 +129,7 @@
   }
 
   function fail(text) {
+    resetHold();
     setState('off', 'Ulanmagan');
     bubble('sys', text);
     stopPlayback();
@@ -121,7 +142,8 @@
     setState('connecting', 'Ulanmoqda…');
     let r;
     try {
-      r = await api('liveToken', { voice: VOICE, style: STYLE });
+      // ptt: true — server ruxsatnomada avtomatik "gap tugadi" aniqlaşni öçiradi
+      r = await api('liveToken', { voice: VOICE, style: STYLE, ptt: true });
       if (!r.ok) throw new Error(r.error || 'Ulanib bölmadi');
     } catch (e) {
       fail('Ulanib bölmadi: ' + e.message);
@@ -144,22 +166,25 @@
   function onServer(m) {
     if (m.setupComplete) {
       ready = true;
-      setState(micOn && mic ? 'listening' : 'muted', 'Solih');
-      // Solih suhbatni özi boşlaydi (bu matn ekranda körinmaydi)
+      idleState();
+      // Solih suhbatni özi boşlaydi: faqat salom va hol-ahvol (bu matn ekranda körinmaydi)
       ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[BOŞLANDI]' }] }], turnComplete: true } }));
       return;
     }
-    if (m.toolCall) { runTools(m.toolCall.functionCalls || []); return; }
+    if (m.toolCall) { clearWait(); runTools(m.toolCall.functionCalls || []); return; }
     if (m.goAway) bubble('sys', 'Suhbat vaqti tugayapti. Uzilsa, doirani bosib qayta ulaning.');
     const sc = m.serverContent;
     if (!sc) return;
     if (sc.interrupted) { stopPlayback(); botUi = null; }
     if (sc.inputTranscription && sc.inputTranscription.text) { botUi = null; addText('me', sc.inputTranscription.text); }
-    if (sc.outputTranscription && sc.outputTranscription.text) { meUi = null; addText('bot', sc.outputTranscription.text); }
+    if (sc.outputTranscription && sc.outputTranscription.text) { clearWait(); meUi = null; addText('bot', sc.outputTranscription.text); }
     ((sc.modelTurn && sc.modelTurn.parts) || []).forEach((p) => {
-      if (p.inlineData && p.inlineData.data) play(p.inlineData.data);
+      if (p.inlineData && p.inlineData.data && !holding) { clearWait(); play(p.inlineData.data); }
     });
-    if (sc.turnComplete) { meUi = null; botUi = null; }
+    if (sc.turnComplete) {
+      meUi = null; botUi = null;
+      if (!sources.length && !holding && el('talk').dataset.state === 'thinking') idleState();
+    }
   }
 
   /** Solih qurol çaqirdi: serverda bajaramiz va natijani qaytaramiz */
@@ -191,15 +216,90 @@
     bubble('me', t);
     ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: t }] }], turnComplete: true } }));
     el('talkText').value = '';
+    setState('thinking', 'Solih');
+    startWait();
   }
 
-  /** Doira: ulanmagan bölsa — qayta ulaniş; ulangan bölsa — mikrofonni yoqiş/öçiriş */
-  function orbTap() {
+  // ---------- Bosib gapiriş ----------
+
+  /** Barmoq doiraga tegdi */
+  function onPress(e) {
+    e.preventDefault();
     haptic('light');
-    if (!ws) { closing = false; if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if (micOn && !mic) startMic(); connect(); return; }
-    if (mic) { micOn = false; stopMic(); setState('muted', 'Mikrofon öçiq'); }
-    else { micOn = true; startMic(); }
+    // Ulanmagan bölsa — qayta ulanamiz
+    if (!ws) {
+      closing = false;
+      if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+      if (!mic) startMic();
+      connect();
+      return;
+    }
+    if (!ready) return;
+    if (!mic) { startMic(); toast('🎙 Mikrofon yoqilyapti — yana bir bosing'); return; }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    try { el('talkOrb').setPointerCapture(e.pointerId); } catch (err) { /* */ }
+    clearTimeout(tailTimer);
+    if (capturing && started) endActivity(); // oldingi gapning "dumi" hali yuborilmagan bölsa
+    clearWait();
+    stopPlayback(); // Solih gapirayotgan bölsa — darhol jim böladi
+    holding = true; capturing = true; started = false;
+    pending = []; resPos = 0;
+    setState('recording', 'Eşityapman');
+    // Juda qisqa teginiş gap hisoblanmaydi
+    armTimer = setTimeout(() => {
+      if (!holding || !ws || !ready) return;
+      started = true;
+      meUi = null; botUi = null;
+      ws.send(JSON.stringify({ realtimeInput: { activityStart: {} } }));
+      flushMic();
+    }, ARM_MS);
   }
+
+  /** Barmoq qöyib yuborildi */
+  function onRelease() {
+    if (!holding) return;
+    holding = false;
+    clearTimeout(armTimer);
+    el('talkOrb').style.setProperty('--lvl', 0);
+    if (!started) {
+      capturing = false; pending = [];
+      idleState();
+      el('talkHint').textContent = 'Bosib turib gapiring, keyin qöyib yuboring';
+      return;
+    }
+    haptic('light');
+    setState('thinking', 'Solih');
+    // Gapning oxirgi böğini kesib qöymaslik uçun biroz kutamiz
+    tailTimer = setTimeout(endActivity, TAIL_MS);
+  }
+
+  /** Gapni yopamiz: Solih endi javob beradi */
+  function endActivity() {
+    clearTimeout(tailTimer);
+    capturing = false;
+    if (!started) return;
+    started = false;
+    flushMic();
+    if (ws && ready) ws.send(JSON.stringify({ realtimeInput: { activityEnd: {} } }));
+    startWait();
+  }
+
+  function resetHold() {
+    clearTimeout(armTimer); clearTimeout(tailTimer); clearWait();
+    holding = false; capturing = false; started = false; pending = [];
+  }
+
+  /** Javob uzoq kelmasa — Abdullohga aytamiz */
+  function startWait() {
+    clearWait();
+    waitTimer = setTimeout(() => {
+      if (el('talk').dataset.state !== 'thinking') return;
+      idleState();
+      bubble('sys', 'Solih javob bermadi. Yana bir bosib ayting yoki pastga yozing.');
+    }, WAIT_MS);
+  }
+
+  function clearWait() { clearTimeout(waitTimer); waitTimer = null; }
 
   // ---------- Ovozni çaliş (24 kHz) ----------
 
@@ -223,12 +323,12 @@
     setState('speaking', 'Solih gapiryapti');
     src.onended = () => {
       sources = sources.filter((x) => x !== src);
-      if (!sources.length && ws && el('talk').dataset.state === 'speaking') setState(mic ? 'listening' : 'muted', 'Solih');
+      if (!sources.length && ws && el('talk').dataset.state === 'speaking') idleState();
     };
   }
 
   function stopPlayback() {
-    sources.forEach((s) => { try { s.stop(); } catch (e) { /* */ } });
+    sources.forEach((s) => { s.onended = null; try { s.stop(); } catch (e) { /* */ } });
     sources = []; nextTime = 0;
   }
 
@@ -238,7 +338,7 @@
     if (mic) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
-      if (closing || !micOn) { stream.getTracks().forEach((t) => t.stop()); return; }
+      if (closing) { stream.getTracks().forEach((t) => t.stop()); return; }
       const src = ctx.createMediaStreamSource(stream);
       const sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
       let node;
@@ -256,10 +356,9 @@
       src.connect(node); node.connect(sink);
       mic = { stream: stream, src: src, node: node, sink: sink };
       pending = []; resPos = 0;
-      if (ws && ready) setState('listening', 'Solih');
+      if (ws && ready && el('talk').dataset.state === 'muted') idleState();
     } catch (e) {
-      micOn = false;
-      bubble('sys', 'Mikrofonga ruxsat yöq. Sozlamalar → Safari → Mikrofon. Hozirça yozib gaplaşing.');
+      bubble('sys', 'Mikrofonga ruxsat yöq. Sozlamalar → Safari (yoki Telegram) → Mikrofon. Hozirça yozib gaplaşing.');
       if (ws && ready) setState('muted', 'Mikrofon öçiq');
     }
   }
@@ -272,14 +371,14 @@
     } catch (e) { /* */ }
     mic = null;
     el('talkOrb').style.setProperty('--lvl', 0);
-    if (ws && ready) ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
   }
 
-  /** 48 kHz → 16 kHz (örtaça) va doira "nafas olişi" uçun ovoz balandligi */
+  /** 48 kHz → 16 kHz (örtaça). Faqat doira bosilganda yozamiz — qolgan payt mikrofon "jim" */
   function onSamples(input) {
+    if (!capturing) { resPos = 0; return; }
     let sum = 0;
     for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
-    if (el('talk').dataset.state === 'listening') el('talkOrb').style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / input.length) * 6).toFixed(2));
+    if (holding) el('talkOrb').style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / input.length) * 6).toFixed(2));
     const ratio = ctx.sampleRate / IN_RATE;
     let pos = resPos;
     while (pos + ratio <= input.length) {
@@ -290,11 +389,11 @@
       pos += ratio;
     }
     resPos = pos - input.length;
-    if (pending.length >= 1600) flushMic(); // ~100 ms
+    if (started && pending.length >= 1600) flushMic(); // ~100 ms
   }
 
   function flushMic() {
-    if (!ws || !ready) { pending = []; return; }
+    if (!ws || !ready || !pending.length) { pending = []; return; }
     const bytes = new Uint8Array(pending.length * 2);
     for (let i = 0; i < pending.length; i++) {
       const v = Math.max(-1, Math.min(1, pending[i]));
@@ -312,7 +411,11 @@
   function init() {
     ['talkBtn', 'talkBtn2'].forEach((id) => { const b = el(id); if (b) b.onclick = open; });
     el('talkClose').onclick = close;
-    el('talkOrb').onclick = orbTap;
+    const orb = el('talkOrb');
+    orb.setAttribute('aria-label', 'Bosib turib gapiring');
+    orb.addEventListener('pointerdown', onPress);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => orb.addEventListener(ev, onRelease));
+    orb.addEventListener('contextmenu', (e) => e.preventDefault());
     el('talkForm').onsubmit = sendText;
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el('talk').classList.contains('hidden')) close(); });
     // Ilova fonga ketsa (ekran qulflansa) — suhbatni yopamiz, mikrofon yonib qolmasin
