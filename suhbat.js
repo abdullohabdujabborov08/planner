@@ -2,6 +2,7 @@
 // Telefon Gemini'ga toğridan-toğri ulanadi; server (Apps Script) faqat bir martalik ruxsatnoma beradi
 // va Solihning qurollarini (kalendarni öqiş, tekşiriş, özgartiriş) bajaradi.
 // "Bosib gapiriş": doirani bosib turib gapirasiz, qöyib yuborsangiz — Solih javob beradi.
+// Xotira: har bir gap serverga (liveLog) yoziladi, aloqa uzilsa — özi qayta ulanadi va suhbat davom etadi.
 // Şunda iPhone'da Solih öz ovozini eşitib çalğimaydi va gap tugaganini taxmin qilmaydi.
 // app.js dagi api(), haptic(), toast(), ico() va currentRoute() dan foydalanadi.
 (function () {
@@ -42,6 +43,12 @@
   let capturing = false;  // ovozni yozib yuboryapmiz
   let started = false;    // Gemini'ga "gap boşlandi" aytildimi
   let armTimer = null, tailTimer = null, waitTimer = null;
+  // Suhbat xotirasi va qayta ulaniş
+  let turnMe = '', turnBot = '';  // joriy navbatdagi gaplar
+  let logQueue = [];              // serverga yuborilişi kerak bölgan gaplar
+  let logBusy = null;             // yuborilayotgan sörov
+  let resumeNext = false;         // keyingi ulaniş — davom (salomsiz)
+  let retries = 0;                // ketma-ket avtomatik qayta ulanişlar
 
   // ---------- Oyna ----------
 
@@ -111,6 +118,8 @@
 
   function close() {
     closing = true;
+    commitTurn();
+    flushLog();
     resetHold();
     stopMic();
     stopPlayback();
@@ -138,8 +147,13 @@
 
   // ---------- Ulaniş ----------
 
-  async function connect() {
+  /** resume = true: aloqa uzilib qayta ulanyapmiz — Solih salom bermaydi, suhbat davom etadi */
+  async function connect(resume) {
     setState('connecting', 'Ulanmoqda…');
+    resumeNext = !!resume;
+    // Avval oxirgi gaplar serverga yozilsin — yangi ruxsatnomadagi xotiraga tuşadi
+    commitTurn();
+    await Promise.race([flushLog(), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
     let r;
     try {
       // ptt: true — server ruxsatnomada avtomatik "gap tugadi" aniqlaşni öçiradi
@@ -150,39 +164,81 @@
       return;
     }
     if (closing) return;
-    ws = new WebSocket(WS_URL + '?access_token=' + encodeURIComponent(r.token));
-    ws.onopen = () => ws.send(JSON.stringify({ setup: { model: 'models/' + r.model } }));
-    ws.onmessage = async (ev) => {
+    const sock = new WebSocket(WS_URL + '?access_token=' + encodeURIComponent(r.token));
+    ws = sock;
+    sock.onopen = () => sock.send(JSON.stringify({ setup: { model: 'models/' + r.model } }));
+    sock.onmessage = async (ev) => {
+      if (ws !== sock) return;
       let m;
       try { m = JSON.parse(typeof ev.data === 'string' ? ev.data : await ev.data.text()); } catch (e) { return; }
       onServer(m);
     };
-    ws.onclose = (ev) => {
+    sock.onclose = (ev) => {
+      if (ws !== sock) return; // eski aloqa
       ws = null; ready = false;
-      if (!closing) fail('Aloqa uzildi' + (ev.reason ? ' (' + ev.reason + ')' : '') + '. Qayta ulaniş uçun doirani bosing.');
+      if (closing) return;
+      // Uzilib qoldi (10–15 daqiqalik çek, internet): özimiz qayta ulanamiz, suhbat davom etadi
+      if (retries < 3 && document.visibilityState === 'visible') {
+        retries++;
+        resetHold();
+        stopPlayback();
+        bubble('sys', 'Aloqa uzildi — qayta ulanyapman…');
+        connect(true);
+        return;
+      }
+      fail('Aloqa uzildi' + (ev.reason ? ' (' + ev.reason + ')' : '') + '. Qayta ulaniş uçun doirani bosing.');
     };
+  }
+
+  // ---------- Suhbat xotirasi ----------
+
+  /** Tugagan navbatni (Abdulloh + Solih gapi) yuboriş navbatiga qöyamiz */
+  function commitTurn() {
+    if (turnMe.trim()) logQueue.push({ who: 'me', text: turnMe.trim() });
+    if (turnBot.trim()) logQueue.push({ who: 'bot', text: turnBot.trim() });
+    turnMe = ''; turnBot = '';
+    if (logQueue.length) flushLog();
+  }
+
+  /** Navbatdagi gaplarni serverga yuboradi (xato bölsa keyinroq yana urinadi) */
+  function flushLog() {
+    if (logBusy) return logBusy.then(() => (logQueue.length ? flushLog() : null));
+    if (!logQueue.length) return Promise.resolve();
+    const items = logQueue; logQueue = [];
+    logBusy = api('liveLog', { items: items })
+      .then((r) => { if (!r || !r.ok) logQueue = items.concat(logQueue); })
+      .catch(() => { logQueue = items.concat(logQueue); })
+      .then(() => { logBusy = null; });
+    return logBusy;
   }
 
   function onServer(m) {
     if (m.setupComplete) {
       ready = true;
       idleState();
-      // Solih suhbatni özi boşlaydi: faqat salom va hol-ahvol (bu matn ekranda körinmaydi)
+      if (resumeNext) {
+        // Qayta ulandik: salom yöq, Solih bugungi suhbatni biladi
+        resumeNext = false;
+        bubble('sys', 'Aloqa tiklandi — davom eting');
+        return;
+      }
+      // Solih suhbatni özi boşlaydi: bugun gaplaşmagan bölsangiz — salom, aks holda «Ha, eşitaman» (bu matn ekranda körinmaydi)
       ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[BOŞLANDI]' }] }], turnComplete: true } }));
       return;
     }
     if (m.toolCall) { clearWait(); runTools(m.toolCall.functionCalls || []); return; }
-    if (m.goAway) bubble('sys', 'Suhbat vaqti tugayapti. Uzilsa, doirani bosib qayta ulaning.');
     const sc = m.serverContent;
     if (!sc) return;
-    if (sc.interrupted) { stopPlayback(); botUi = null; }
-    if (sc.inputTranscription && sc.inputTranscription.text) { botUi = null; addText('me', sc.inputTranscription.text); }
-    if (sc.outputTranscription && sc.outputTranscription.text) { clearWait(); meUi = null; addText('bot', sc.outputTranscription.text); }
+    if (sc.interrupted) { stopPlayback(); botUi = null; if (turnBot) turnBot += ' …(bölindi)'; commitTurn(); }
+    if (sc.inputTranscription && sc.inputTranscription.text) { botUi = null; turnMe += sc.inputTranscription.text; addText('me', sc.inputTranscription.text); }
+    if (sc.outputTranscription && sc.outputTranscription.text) { clearWait(); meUi = null; turnBot += sc.outputTranscription.text; addText('bot', sc.outputTranscription.text); }
     ((sc.modelTurn && sc.modelTurn.parts) || []).forEach((p) => {
       if (p.inlineData && p.inlineData.data && !holding) { clearWait(); play(p.inlineData.data); }
     });
     if (sc.turnComplete) {
       meUi = null; botUi = null;
+      commitTurn();
+      retries = 0;
       if (!sources.length && !holding && el('talk').dataset.state === 'thinking') idleState();
     }
   }
@@ -190,6 +246,8 @@
   /** Solih qurol çaqirdi: serverda bajaramiz va natijani qaytaramiz */
   async function runTools(calls) {
     setState('thinking', 'Solih');
+    // Abdullohning gapi qurol natijasidan oldin yozilsin (tartib saqlansin)
+    if (turnMe.trim()) { logQueue.push({ who: 'me', text: turnMe.trim() }); turnMe = ''; }
     const responses = await Promise.all(calls.map(async (fc) => {
       const lb = TOOL_LABELS[fc.name] || ['sparkles', fc.name];
       chip(lb[0], lb[1]);
@@ -200,10 +258,15 @@
       } catch (e) {
         result = 'XATO: ' + e.message;
       }
-      if (WRITE_TOOLS.indexOf(fc.name) !== -1 && !/^XATO|topilmadi|Saqlanmadi/.test(result)) { changed = true; haptic('success'); }
+      if (WRITE_TOOLS.indexOf(fc.name) !== -1) {
+        if (!/^XATO|topilmadi|Saqlanmadi/.test(result)) { changed = true; haptic('success'); }
+        // Bajarilgan amal xotiraga: Solih uni qayta bajarmaydi
+        logQueue.push({ who: 'tool', text: fc.name + ' ' + JSON.stringify(fc.args || {}) + ' → ' + String(result).slice(0, 200) });
+      }
       return { id: fc.id, name: fc.name, response: { result: result } };
     }));
     if (ws && ready) ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+    flushLog();
   }
 
   function sendText(e) {
@@ -214,6 +277,8 @@
     stopPlayback();
     meUi = null; botUi = null;
     bubble('me', t);
+    commitTurn();
+    turnMe = t;
     ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: t }] }], turnComplete: true } }));
     el('talkText').value = '';
     setState('thinking', 'Solih');
@@ -229,9 +294,10 @@
     // Ulanmagan bölsa — qayta ulanamiz
     if (!ws) {
       closing = false;
+      retries = 0;
       if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
       if (!mic) startMic();
-      connect();
+      connect(el('talkLog').children.length > 0); // shu oynada gaplaşgan bölsak — davom
       return;
     }
     if (!ready) return;
