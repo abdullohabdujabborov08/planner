@@ -1,6 +1,6 @@
 // Service worker: ilova qobiğini (HTML, CSS, JS, ikonkalar) saqlaydi, internet yöq bölsa ham oçiladi.
 // Ma'lumot (reja) bu yerda saqlanmaydi — u app.js'dagi localStorage keşida.
-const CACHE = 'solih-shell-v10';
+const CACHE = 'solih-shell-v11';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'suhbat.js', 'suhbat.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo.svg'];
 
 self.addEventListener('install', (e) => {

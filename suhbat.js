@@ -4,6 +4,7 @@
 // "Bosib gapiriş": doirani bosib turib gapirasiz, qöyib yuborsangiz — Solih javob beradi.
 // Xotira: har bir gap serverga (liveLog) yoziladi, aloqa uzilsa — özi qayta ulanadi va suhbat davom etadi.
 // Şunda iPhone'da Solih öz ovozini eşitib çalğimaydi va gap tugaganini taxmin qilmaydi.
+// Face ID: suhbat oynasi oçilganda yuz tekşiriladi (10 daqiqada bir marta); tasdiqlanmasa — "mehmon rejimi".
 // app.js dagi api(), haptic(), toast(), ico() va currentRoute() dan foydalanadi.
 (function () {
   const WS_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
@@ -20,8 +21,11 @@
     add_task: ['plus', 'Kalendarga yozyapti'],
     move_task: ['arrow', 'Köçiryapti'],
     set_task_status: ['check', 'Belgilayapti'],
-    change_block: ['repeat', 'Jadvalni özgartiryapti']
+    change_block: ['repeat', 'Jadvalni özgartiryapti'],
+    leave_message: ['send', 'Xabarni Abdullohga yetkazyapti']
   };
+  const FID_KEY = 'solih_fid';        // Face ID kaliti (faqat şu telefonda)
+  const FID_TTL = 10 * 60 * 1000;     // tasdiqdan keyin 10 daqiqa qayta sörälmaydi
   const WRITE_TOOLS = ['add_task', 'move_task', 'set_task_status', 'change_block'];
   const WORKLET = "class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('pcm-cap',P);";
   const el = (id) => document.getElementById(id);
@@ -49,6 +53,7 @@
   let logBusy = null;             // yuborilayotgan sörov
   let resumeNext = false;         // keyingi ulaniş — davom (salomsiz)
   let retries = 0;                // ketma-ket avtomatik qayta ulanişlar
+  let guest = false;              // mehmon rejimi: Face ID tasdiqlanmadi
 
   // ---------- Oyna ----------
 
@@ -121,14 +126,78 @@
     if (!ctx) ctx = new AC();
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0);
-    startMic();
-    connect();
+    guest = false;
+    verifyThenConnect(false);
+  }
+
+  // ---------- Face ID ----------
+
+  const b64u = (buf) => btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/[+]/g, '-').replace(/[/]/g, '_').replace(/=+$/, '');
+  const unb64u = (s) => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* */ } };
+
+  /** Yuzni tekşiradi. true — Abdulloh, false — tasdiqlanmadi, null — bu qurilmada Face ID yöq.
+   *  Diqqat: navigator.credentials tugma bosilişi bilan darhol çaqirilişi kerak (iPhone talabi) — oldidan await yöq. */
+  function faceId(reset) {
+    if (!window.PublicKeyCredential || !navigator.credentials || !window.isSecureContext) return Promise.resolve(null);
+    // Telegram içida: kimligingizni Telegram özi tasdiqlaydi (initData imzosi), Face ID u yerda işlamasligi mumkin
+    if (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) return Promise.resolve(null);
+    if (reset) { lsSet(FID_KEY, null); lsSet(FID_KEY + '_ok', null); }
+    if (Date.now() - (+lsGet(FID_KEY + '_ok') || 0) < FID_TTL) return Promise.resolve(true);
+    const id = lsGet(FID_KEY);
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const req = id
+      ? navigator.credentials.get({ publicKey: { challenge: challenge, rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: unb64u(id) }], userVerification: 'required', timeout: 60000 } })
+      : navigator.credentials.create({ publicKey: {
+          challenge: challenge,
+          rp: { name: 'Personal App', id: location.hostname },
+          user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Abdulloh', displayName: 'Abdulloh' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+          timeout: 60000 } });
+    return req.then((cred) => {
+      if (!id && cred) lsSet(FID_KEY, b64u(cred.rawId));
+      lsSet(FID_KEY + '_ok', String(Date.now()));
+      return true;
+    }).catch((e) => (e && e.name === 'NotSupportedError' ? null : false));
+  }
+
+  /** Face ID → ulaniş; tasdiqlanmasa tanlov körsatamiz */
+  function verifyThenConnect(reset) {
+    setState('connecting', 'Face ID');
+    el('talkHint').textContent = 'Yuzingizni tasdiqlang';
+    faceId(reset).then((ok) => {
+      if (closing) return;
+      if (ok === false) { askGuest(); return; }
+      guest = false;
+      startMic();
+      connect();
+    });
+  }
+
+  /** Face ID tasdiqlanmadi: qayta urinish yoki mehmon sifatida gaplaşiş */
+  function askGuest() {
+    setState('off', 'Tasdiqlanmadi');
+    el('talkHint').textContent = 'Face ID tasdiqlanmadi';
+    const box = document.createElement('div');
+    box.className = 'tmsg sys';
+    box.textContent = 'Siz Abdulloh ekaningiz tasdiqlanmadi.';
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px';
+    const mk = (text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tchip'; b.textContent = text; b.onclick = () => { box.remove(); fn(); }; row.appendChild(b); };
+    mk('🔁 Qayta urinish', () => verifyThenConnect(false));
+    mk('👤 Mehmon sifatida', () => { guest = true; startMic(); connect(); });
+    mk('⚙️ Face ID\'ni qayta sozlaş', () => verifyThenConnect(true));
+    box.appendChild(row);
+    el('talkLog').appendChild(box);
   }
 
   function close() {
     closing = true;
     commitTurn();
     flushLog();
+    guest = false;
     resetHold();
     stopMic();
     stopPlayback();
@@ -166,7 +235,7 @@
     let r;
     try {
       // ptt: true — server ruxsatnomada avtomatik "gap tugadi" aniqlaşni öçiradi
-      r = await api('liveToken', { voice: VOICE, style: STYLE, ptt: true });
+      r = await api('liveToken', { voice: VOICE, style: STYLE, ptt: true, guest: guest });
       if (!r.ok) throw new Error(r.error || 'Ulanib bölmadi');
     } catch (e) {
       fail('Ulanib bölmadi: ' + e.message);
@@ -211,6 +280,7 @@
 
   /** Navbatdagi gaplarni serverga yuboradi (xato bölsa keyinroq yana urinadi) */
   function flushLog() {
+    if (guest) { logQueue = []; return Promise.resolve(); } // mehmon suhbati Abdullohning xotirasiga yozilmaydi
     if (logBusy) return logBusy.then(() => (logQueue.length ? flushLog() : null));
     if (!logQueue.length) return Promise.resolve();
     const items = logQueue; logQueue = [];
@@ -228,7 +298,7 @@
       if (resumeNext) {
         // Qayta ulandik: salom yöq, Solih bugungi suhbatni biladi
         resumeNext = false;
-        bubble('sys', 'Aloqa tiklandi — davom eting');
+        bubble('sys', guest ? 'Aloqa tiklandi' : 'Aloqa tiklandi — davom eting');
         return;
       }
       // Solih suhbatni özi boşlaydi: bugun gaplaşmagan bölsangiz — salom, aks holda «Ha, eşitaman» (bu matn ekranda körinmaydi)
