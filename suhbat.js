@@ -93,10 +93,19 @@
     el('talkLog').scrollTop = el('talkLog').scrollHeight;
   }
 
+  /** Ekranda yangi alifbo: o' → ö, g' → ğ, sh → ş, ch → ç (transkripsiya eski yozuvda keladi) */
+  function newAlphabet(s) {
+    return s
+      .replace(/([OoGg])['‘’ʻʼ]/g, (m, c) => ({ O: 'Ö', o: 'ö', G: 'Ğ', g: 'ğ' })[c])
+      .replace(/SH|Sh/g, 'Ş').replace(/sh/g, 'ş')
+      .replace(/CH|Ch/g, 'Ç').replace(/ch/g, 'ç');
+  }
+
   function addText(who, text) {
     if (!text) return;
-    if (who === 'me') { if (!meUi) meUi = bubble('me', ''); meUi.textContent += text; }
-    else { if (!botUi) botUi = bubble('bot', ''); botUi.textContent += text; }
+    // Matn böläk-böläk keladi: xom matnni yig'ib, har gal butunligiça aylantiramiz ("s" + "h" ikki böläkda kelişi mumkin)
+    if (who === 'me') { if (!meUi) { meUi = bubble('me', ''); meUi._raw = ''; } meUi._raw += text; meUi.textContent = newAlphabet(meUi._raw); }
+    else { if (!botUi) { botUi = bubble('bot', ''); botUi._raw = ''; } botUi._raw += text; botUi.textContent = newAlphabet(botUi._raw); }
     el('talkLog').scrollTop = el('talkLog').scrollHeight;
   }
 
