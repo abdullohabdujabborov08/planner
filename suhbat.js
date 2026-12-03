@@ -611,26 +611,26 @@
   // ---------- Karta ----------
 
   function style() {
-    if (document.getElementById('remindStyle')) return;
+    if (document.getElementById('rcardStyle')) return;
     const s = document.createElement('style');
-    s.id = 'remindStyle';
+    s.id = 'rcardStyle';
     s.textContent = [
-      '.remind{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,10,25,.55);animation:fade .2s;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}',
-      '.remind-box{width:100%;max-width:460px;background:var(--surface-2,#12263f);border:1px solid var(--line,#24405f);border-radius:22px;padding:18px 16px 14px;color:var(--text,#fff);box-shadow:0 20px 60px rgba(0,0,0,.45)}',
-      '.remind-head{font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--c6,#7bbde8);text-transform:uppercase}',
-      '.remind-box.imp .remind-head{color:#ffb36b}',
-      '.remind-title{font-size:21px;font-weight:700;margin:6px 0 2px;line-height:1.25}',
-      '.remind-when{font-size:15px;color:var(--c5,#a9c6e3)}',
-      '.remind-hint{min-height:18px;font-size:13px;color:var(--c5,#a9c6e3);margin:8px 0 2px}',
-      '.remind-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}',
-      '.remind-btns button{padding:13px 10px;border-radius:14px;border:1px solid var(--line-2,#2f5277);background:var(--surface,#0d1d31);color:var(--text,#fff);font-size:15px;font-weight:600}',
-      '.remind-btns button.main{background:var(--c6,#4f9bd6);border-color:transparent;color:#fff}',
-      '.remind-btns button.wide{grid-column:1/-1}'
+      '.rcard{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,10,25,.55);animation:fade .2s;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}',
+      '.rcard-box{width:100%;max-width:460px;background:var(--surface-2,#12263f);border:1px solid var(--line,#24405f);border-radius:22px;padding:18px 16px 14px;color:var(--text,#fff);box-shadow:0 20px 60px rgba(0,0,0,.45)}',
+      '.rcard-head{font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--c6,#7bbde8);text-transform:uppercase}',
+      '.rcard-box.imp .rcard-head{color:#ffb36b}',
+      '.rcard-title{font-size:21px;font-weight:700;margin:6px 0 2px;line-height:1.25}',
+      '.rcard-when{font-size:15px;color:var(--c5,#a9c6e3)}',
+      '.rcard-hint{min-height:18px;font-size:13px;color:var(--c5,#a9c6e3);margin:8px 0 2px}',
+      '.rcard-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}',
+      '.rcard-btns button{padding:13px 10px;border-radius:14px;border:1px solid var(--line-2,#2f5277);background:var(--surface,#0d1d31);color:var(--text,#fff);font-size:15px;font-weight:600}',
+      '.rcard-btns button.main{background:var(--c6,#4f9bd6);border-color:transparent;color:#fff}',
+      '.rcard-btns button.wide{grid-column:1/-1}'
     ].join('\n');
     document.head.appendChild(s);
   }
 
-  function hint(t) { const h = card && card.querySelector('.remind-hint'); if (h) h.textContent = t; }
+  function hint(t) { const h = card && card.querySelector('.rcard-hint'); if (h) h.textContent = t; }
 
   function closeCard() { if (card) { card.remove(); card = null; current = null; } }
 
@@ -652,14 +652,14 @@
     closeCard();
     current = info;
     card = document.createElement('div');
-    card.className = 'remind';
-    card.innerHTML = '<div class="remind-box"><div class="remind-head"></div><div class="remind-title"></div><div class="remind-when"></div><div class="remind-hint"></div><div class="remind-btns"></div></div>';
+    card.className = 'rcard';
+    card.innerHTML = '<div class="rcard-box"><div class="rcard-head"></div><div class="rcard-title"></div><div class="rcard-when"></div><div class="rcard-hint"></div><div class="rcard-btns"></div></div>';
     const box = card.firstChild;
     if (info.important) box.classList.add('imp');
-    box.querySelector('.remind-head').textContent = info.started ? '▶️ Vaqti keldi' : (info.important ? '❗ Muhim eslatma' : '⏰ Eslatma');
-    box.querySelector('.remind-title').textContent = info.title;
-    box.querySelector('.remind-when').textContent = '🕒 ' + info.when;
-    const btns = box.querySelector('.remind-btns');
+    box.querySelector('.rcard-head').textContent = info.started ? '▶️ Vaqti keldi' : (info.important ? '❗ Muhim eslatma' : '⏰ Eslatma');
+    box.querySelector('.rcard-title').textContent = info.title;
+    box.querySelector('.rcard-when').textContent = '🕒 ' + info.when;
+    const btns = box.querySelector('.rcard-btns');
     const mk = (text, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (cls) b.className = cls; b.onclick = fn; btns.appendChild(b); };
     if (info.started) {
       mk('✅ Bajarildi', () => act('done'), 'main');
