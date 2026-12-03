@@ -709,13 +709,15 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fromUrl); else fromUrl();
 })();
 
-// ---------- Ertangi reja (har kuni 22:00 eslatmasi) ----------
+// ---------- Ertangi reja (har kuni 22:00 eslatmasi) va ertalabki tekşiriş ----------
 // Bildiriş bosilsa (?reja=ertaga) ertangi vazifalar röyxati oçiladi: vazifani bosib tahrirlaş, yangisini qöşiş,
 // Solih bilan gaplaşiş va «✅ Reja tayyor» (eslatmalar töxtaydi). Tahrirlaş paytida pastda «🗓 Ertangi reja» tugmasi turadi.
 (function () {
-  let sheet = null, pill = null, day = null;
+  // mode: 'ertaga' — keçqurun ertangi kunni rejalaş; 'bugun' — ertalab (keça reja qilinmagan bölsa) bugungi kunni körib çiqiş
+  let sheet = null, pill = null, day = null, mode = 'ertaga';
   const pad = (n) => String(n).padStart(2, '0');
-  const tomorrowYmd = () => { const d = new Date(); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const dayYmd = (off) => { const d = new Date(); d.setDate(d.getDate() + off); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const label = () => (mode === 'bugun' ? '🗓 Bugungi reja' : '🗓 Ertangi reja');
   const WD = ['Yakşanba', 'Duşanba', 'Seşanba', 'Çorşanba', 'Payşanba', 'Juma', 'Şanba'];
 
   function style() {
@@ -753,7 +755,7 @@
     pill = document.createElement('button');
     pill.type = 'button';
     pill.className = 'rplan-pill';
-    pill.textContent = '🗓 Ertangi reja';
+    pill.textContent = label();
     pill.onclick = () => open();
     document.body.appendChild(pill);
   }
@@ -766,13 +768,14 @@
     const d = new Date(day.date + 'T00:00:00');
     sheet = document.createElement('div');
     sheet.className = 'rplan';
-    sheet.innerHTML = '<div class="rplan-box"><div class="rplan-head">🗓 Ertangi reja</div><div class="rplan-title"></div><div class="rplan-list"></div><div class="rplan-btns"></div></div>';
+    sheet.innerHTML = '<div class="rplan-box"><div class="rplan-head"></div><div class="rplan-title"></div><div class="rplan-list"></div><div class="rplan-btns"></div></div>';
     const box = sheet.firstChild;
+    box.querySelector('.rplan-head').textContent = label();
     box.querySelector('.rplan-title').textContent = WD[d.getDay()] + ', ' + d.getDate() + '-' + ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'][d.getMonth()];
     const list = box.querySelector('.rplan-list');
     const items = (day.items || []).filter((x) => x.status !== 'Bekor').sort((a, b) => String(a.start).localeCompare(String(b.start)));
     if (!items.some((x) => x.kind === 'task')) {
-      const e = document.createElement('div'); e.className = 'rplan-empty'; e.textContent = 'Ertaga hali vazifa yöq. Pastdan qöşing yoki Solihga ayting.'; list.appendChild(e);
+      const e = document.createElement('div'); e.className = 'rplan-empty'; e.textContent = (mode === 'bugun' ? 'Bugun' : 'Ertaga') + ' hali vazifa yöq. Pastdan qöşing yoki Solihga ayting.'; list.appendChild(e);
     }
     items.forEach((it) => {
       const row = document.createElement('div');
@@ -798,7 +801,8 @@
     const mk = (text, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (cls) b.className = cls; b.onclick = fn; btns.appendChild(b); };
     mk('➕ Vazifa qöşiş', () => away(() => newTaskAt(day.date, '')));
     mk('🎙 Solih bilan', () => away(() => { const t = document.getElementById('talkBtn'); if (t) t.click(); }));
-    mk('✅ Reja tayyor', done, 'main');
+    if (mode === 'bugun') mk('👍 Körib çiqdim', () => { hideSheet(); hidePill(); toast('👍 Bugungi reja tayyor'); }, 'main');
+    else mk('✅ Reja tayyor', done, 'main');
     sheet.onclick = (e) => { if (e.target === sheet) { hideSheet(); showPill(); } };
     document.body.appendChild(sheet);
   }
@@ -826,7 +830,7 @@
   async function open() {
     hidePill();
     try {
-      const r = await api('days', { from: tomorrowYmd(), count: 1 });
+      const r = await api('days', { from: dayYmd(mode === 'bugun' ? 0 : 1), count: 1 });
       if (!r.ok) throw new Error(r.error || 'Reja olinmadi');
       day = r.days[0];
       render();
@@ -835,7 +839,9 @@
 
   function fromUrl() {
     const q = new URLSearchParams(location.search);
-    if (q.get('reja') !== 'ertaga') return;
+    const m = q.get('reja');
+    if (m !== 'ertaga' && m !== 'bugun') return;
+    mode = m;
     q.delete('reja');
     const rest = q.toString();
     history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
