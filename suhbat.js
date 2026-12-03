@@ -9,7 +9,7 @@
   const WS_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
   const IN_RATE = 16000;   // Gemini'ga: 16 kHz PCM
   const OUT_RATE = 24000;  // Gemini'dan: 24 kHz PCM
-  const VOICE = 'Achird';  // Abdulloh tanlagan ovoz
+  const VOICE = 'Puck';    // Abdulloh tanlagan ovoz (12-03: Achird → Puck)
   const STYLE = 'dost';
   const ARM_MS = 250;      // şundan qisqa bosiş — tasodifiy teginiş, hisobga olinmaydi
   const TAIL_MS = 350;     // qöyib yuborgandan keyin gap oxiri kesilmasin
