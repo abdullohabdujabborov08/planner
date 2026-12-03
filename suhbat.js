@@ -568,3 +568,143 @@
   }
   init();
 })();
+
+// ---------- Eslatma kartasi (3-bosqiç): bildiriş bosilganda yoki ilova oçiq turganda ----------
+// Karta: vazifa nomi va vaqti, tugmalar (Bajarildi / 15 daq keyin / Esimda / Köçiriş).
+// Abdulloh qarori: ovozli eslatma kerak emas — qisqa signal yetarli, telefon ovozsiz bölsa — vibratsiya.
+// Ilova yopiq bölsa buni iPhone bildirişi özi qiladi (tovuş yoki titraş); ilova oçiq bölsa — "ding-dong" + karta.
+(function () {
+  let ctx = null;          // ovoz konteksti (birinçi teginişda yoqiladi)
+  let card = null;         // karta elementi
+  let current = null;      // körsatilayotgan eslatma
+
+  // ---------- Ovoz ----------
+
+  function unlock() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!ctx) ctx = new AC();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  }
+  // Har teginişda ovoz konteksti "uyğoq" tursin — keyingi eslatma özi gapira olsin
+  document.addEventListener('pointerdown', unlock, { passive: true });
+
+  const canPlay = () => !!ctx && ctx.state === 'running';
+
+  /** Qisqa "ding-dong" signali */
+  function chime() {
+    if (!canPlay()) return;
+    [[880, 0], [660, 0.18]].forEach(([f, t]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.type = 'sine';
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.35);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.4);
+    });
+  }
+
+  /** Vibratsiya (Android'da işlaydi; iPhone'da veb-ilovalarga ruxsat yöq — u yerda bildirişning öz titraşi) */
+  function vibrate() { try { if (navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 400]); } catch (e) { /* */ } }
+
+  // ---------- Karta ----------
+
+  function style() {
+    if (document.getElementById('remindStyle')) return;
+    const s = document.createElement('style');
+    s.id = 'remindStyle';
+    s.textContent = [
+      '.remind{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,10,25,.55);animation:fade .2s;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}',
+      '.remind-box{width:100%;max-width:460px;background:var(--surface-2,#12263f);border:1px solid var(--line,#24405f);border-radius:22px;padding:18px 16px 14px;color:var(--text,#fff);box-shadow:0 20px 60px rgba(0,0,0,.45)}',
+      '.remind-head{font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--c6,#7bbde8);text-transform:uppercase}',
+      '.remind-box.imp .remind-head{color:#ffb36b}',
+      '.remind-title{font-size:21px;font-weight:700;margin:6px 0 2px;line-height:1.25}',
+      '.remind-when{font-size:15px;color:var(--c5,#a9c6e3)}',
+      '.remind-hint{min-height:18px;font-size:13px;color:var(--c5,#a9c6e3);margin:8px 0 2px}',
+      '.remind-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}',
+      '.remind-btns button{padding:13px 10px;border-radius:14px;border:1px solid var(--line-2,#2f5277);background:var(--surface,#0d1d31);color:var(--text,#fff);font-size:15px;font-weight:600}',
+      '.remind-btns button.main{background:var(--c6,#4f9bd6);border-color:transparent;color:#fff}',
+      '.remind-btns button.wide{grid-column:1/-1}'
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+
+  function hint(t) { const h = card && card.querySelector('.remind-hint'); if (h) h.textContent = t; }
+
+  function closeCard() { if (card) { card.remove(); card = null; current = null; } }
+
+  async function act(op) {
+    if (!current) return;
+    const id = current.id;
+    hint('…');
+    try {
+      const r = await api('remind', { id: id, op: op });
+      toast(r.ok ? r.text : '⚠️ ' + (r.error || 'Xato'));
+      if (r.ok && typeof haptic === 'function') haptic('success');
+    } catch (e) { toast('⚠️ ' + e.message); }
+    closeCard();
+    try { if (op === 'done' && typeof currentRoute === 'function') { const rt = currentRoute(); if (rt === 'home') loadHome(); if (rt === 'planner') loadPlanner(); } } catch (e) { /* */ }
+  }
+
+  function render(info) {
+    style();
+    closeCard();
+    current = info;
+    card = document.createElement('div');
+    card.className = 'remind';
+    card.innerHTML = '<div class="remind-box"><div class="remind-head"></div><div class="remind-title"></div><div class="remind-when"></div><div class="remind-hint"></div><div class="remind-btns"></div></div>';
+    const box = card.firstChild;
+    if (info.important) box.classList.add('imp');
+    box.querySelector('.remind-head').textContent = info.started ? '▶️ Vaqti keldi' : (info.important ? '❗ Muhim eslatma' : '⏰ Eslatma');
+    box.querySelector('.remind-title').textContent = info.title;
+    box.querySelector('.remind-when').textContent = '🕒 ' + info.when;
+    const btns = box.querySelector('.remind-btns');
+    const mk = (text, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (cls) b.className = cls; b.onclick = fn; btns.appendChild(b); };
+    if (info.started) {
+      mk('✅ Bajarildi', () => act('done'), 'main');
+      mk('⏳ 15 daq keyin', () => act('snooze'));
+    } else {
+      mk('👍 Esimda', () => act('ok'), 'main');
+      mk('✅ Bajarildi', () => act('done'));
+    }
+    mk('↪️ Köçiriş', () => { act('ok'); location.hash = '#planner'; });
+    mk('Yopiş', closeCard, 'wide');
+    card.onclick = (e) => { if (e.target === card) closeCard(); };
+    document.body.appendChild(card);
+  }
+
+  /** Eslatmani körsatiş: ma'lumotni serverdan olamiz, qisqa signal + vibratsiya */
+  async function show(id) {
+    if (!id) return;
+    try {
+      const r = await api('remind', { id: id, op: 'info' });
+      if (!r.ok) { toast('⚠️ ' + r.error); return; }
+      if (r.info.status === 'Bajarildi' || r.info.status === 'Bekor') return;
+      render(r.info);
+      vibrate();
+      chime(); // ilova oçiq va ekranga tegilgan bölsa — qisqa signal
+    } catch (e) { /* tarmoq yöq — bildirişning özi yetarli */ }
+  }
+
+  // 1) Bildiriş bosilib ilova oçildi: ?eslatma=<id>
+  function fromUrl() {
+    const q = new URLSearchParams(location.search);
+    const id = q.get('eslatma');
+    if (!id) return;
+    q.delete('eslatma');
+    const rest = q.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    setTimeout(() => show(id), 600); // ilova yuklanib olsin (api tayyor bölsin)
+  }
+
+  // 2) Ilova oçiq turganda eslatma keldi (service worker xabari)
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      const d = e.data || {};
+      if (d.type === 'eslatma' && d.id) show(d.id);
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fromUrl); else fromUrl();
+})();

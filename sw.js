@@ -1,6 +1,6 @@
 // Service worker: ilova qobiğini (HTML, CSS, JS, ikonkalar) saqlaydi, internet yöq bölsa ham oçiladi.
 // Ma'lumot (reja) bu yerda saqlanmaydi — u app.js'dagi localStorage keşida.
-const CACHE = 'solih-shell-v11';
+const CACHE = 'solih-shell-v12';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'suhbat.js', 'suhbat.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo.svg'];
 
 self.addEventListener('install', (e) => {
@@ -38,14 +38,19 @@ self.addEventListener('push', (e) => {
   } catch (err) {
     d = { body: e.data ? e.data.text() : '' };
   }
-  e.waitUntil(self.registration.showNotification(d.title || 'Solih', {
-    body: d.body || '',
-    tag: d.tag || undefined,
-    renotify: !!d.tag,
-    icon: 'icons/icon-192.png',
-    badge: 'icons/icon-192.png',
-    data: { url: d.url || './' }
-  }));
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || 'Solih', {
+      body: d.body || '',
+      tag: d.tag || undefined,
+      renotify: !!d.tag,
+      icon: 'icons/icon-192.png',
+      badge: 'icons/icon-192.png',
+      data: { url: d.url || './' }
+    }),
+    // Ilova oçiq bölsa — eslatma kartasini darhol körsatsin (qisqa signal)
+    d.eslatma ? self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then((list) => list.forEach((c) => c.postMessage({ type: 'eslatma', id: d.eslatma }))) : null
+  ]));
 });
 
 // Bildiriş bosilsa — ilovani kerakli ekranda oçamiz
