@@ -708,3 +708,139 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fromUrl); else fromUrl();
 })();
+
+// ---------- Ertangi reja (har kuni 22:00 eslatmasi) ----------
+// Bildiriş bosilsa (?reja=ertaga) ertangi vazifalar röyxati oçiladi: vazifani bosib tahrirlaş, yangisini qöşiş,
+// Solih bilan gaplaşiş va «✅ Reja tayyor» (eslatmalar töxtaydi). Tahrirlaş paytida pastda «🗓 Ertangi reja» tugmasi turadi.
+(function () {
+  let sheet = null, pill = null, day = null;
+  const pad = (n) => String(n).padStart(2, '0');
+  const tomorrowYmd = () => { const d = new Date(); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const WD = ['Yakşanba', 'Duşanba', 'Seşanba', 'Çorşanba', 'Payşanba', 'Juma', 'Şanba'];
+
+  function style() {
+    if (document.getElementById('rplanStyle')) return;
+    const s = document.createElement('style');
+    s.id = 'rplanStyle';
+    s.textContent = [
+      '.rplan{position:fixed;inset:0;z-index:25;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,10,25,.55);animation:fade .2s}',
+      '.rplan-box{width:100%;max-width:520px;max-height:86vh;overflow:auto;background:var(--c1,#081627);border:1px solid var(--line,#24405f);border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));color:var(--text,#fff)}',
+      '.rplan-head{font-size:13px;font-weight:700;color:var(--c6,#7bbde8);text-transform:uppercase;letter-spacing:.3px}',
+      '.rplan-title{font-size:21px;font-weight:700;margin:4px 0 12px}',
+      '.rplan-item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:11px 12px;margin-bottom:7px;border-radius:14px;border:1px solid var(--line-2,#2f5277);background:var(--surface,#0d1d31);color:var(--text,#fff);font-size:15px}',
+      '.rplan-row{display:flex;gap:7px;align-items:stretch;margin-bottom:7px}',
+      '.rplan-row .rplan-item{margin-bottom:0;flex:1;min-width:0}',
+      '.rplan-time{width:92px;flex:none;border-radius:14px;border:1px solid var(--line-2,#2f5277);background:var(--surface,#0d1d31);color:var(--text,#fff);font-size:15px;padding:0 6px;color-scheme:dark}',
+      '.rplan-item b{min-width:96px;font-weight:600;color:var(--c6,#7bbde8)}',
+      '.rplan-item.block{opacity:.55;border-style:dashed}',
+      '.rplan-item.done{opacity:.6;text-decoration:line-through}',
+      '.rplan-empty{padding:14px 4px;color:var(--c5,#a9c6e3)}',
+      '.rplan-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}',
+      '.rplan-btns button{padding:13px 10px;border-radius:14px;border:1px solid var(--line-2,#2f5277);background:var(--surface,#0d1d31);color:var(--text,#fff);font-size:15px;font-weight:600}',
+      '.rplan-btns button.main{grid-column:1/-1;background:var(--c6,#4f9bd6);border-color:transparent;color:#fff}',
+      '.rplan-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:5;padding:12px 18px;border-radius:999px;border:0;background:var(--c6,#4f9bd6);color:#fff;font-size:15px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.4)}'
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+
+  function hideSheet() { if (sheet) { sheet.remove(); sheet = null; } }
+  function hidePill() { if (pill) { pill.remove(); pill = null; } }
+
+  /** Tahrirlaşga ketganda — qaytiş uçun pastda tugma */
+  function showPill() {
+    style();
+    if (pill) return;
+    pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'rplan-pill';
+    pill.textContent = '🗓 Ertangi reja';
+    pill.onclick = () => open();
+    document.body.appendChild(pill);
+  }
+
+  function away(fn) { hideSheet(); showPill(); try { fn(); } catch (e) { toast('⚠️ ' + e.message); } }
+
+  function render() {
+    style();
+    hideSheet();
+    const d = new Date(day.date + 'T00:00:00');
+    sheet = document.createElement('div');
+    sheet.className = 'rplan';
+    sheet.innerHTML = '<div class="rplan-box"><div class="rplan-head">🗓 Ertangi reja</div><div class="rplan-title"></div><div class="rplan-list"></div><div class="rplan-btns"></div></div>';
+    const box = sheet.firstChild;
+    box.querySelector('.rplan-title').textContent = WD[d.getDay()] + ', ' + d.getDate() + '-' + ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'][d.getMonth()];
+    const list = box.querySelector('.rplan-list');
+    const items = (day.items || []).filter((x) => x.status !== 'Bekor').sort((a, b) => String(a.start).localeCompare(String(b.start)));
+    if (!items.some((x) => x.kind === 'task')) {
+      const e = document.createElement('div'); e.className = 'rplan-empty'; e.textContent = 'Ertaga hali vazifa yöq. Pastdan qöşing yoki Solihga ayting.'; list.appendChild(e);
+    }
+    items.forEach((it) => {
+      const row = document.createElement('div');
+      row.className = 'rplan-row';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rplan-item' + (it.kind === 'block' ? ' block' : '') + (it.status === 'Bajarildi' ? ' done' : '');
+      b.innerHTML = '<b></b><span></span>';
+      b.firstChild.textContent = (it.start || '') + (it.end ? '–' + it.end : '');
+      b.lastChild.textContent = it.title;
+      b.onclick = () => away(() => openEvent(it, day, false));
+      row.appendChild(b);
+      // Vazifa vaqtini şu yerning özida özgartiriş (takroriy vazifaning faqat şu kungi nusxasi köçadi)
+      if (it.kind === 'task' && it.status !== 'Bajarildi') {
+        const t = document.createElement('input');
+        t.type = 'time'; t.className = 'rplan-time'; t.value = it.start || ''; t.title = 'Vaqtni özgartiriş';
+        t.onchange = () => move(it, t.value);
+        row.appendChild(t);
+      }
+      list.appendChild(row);
+    });
+    const btns = box.querySelector('.rplan-btns');
+    const mk = (text, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (cls) b.className = cls; b.onclick = fn; btns.appendChild(b); };
+    mk('➕ Vazifa qöşiş', () => away(() => newTaskAt(day.date, '')));
+    mk('🎙 Solih bilan', () => away(() => { const t = document.getElementById('talkBtn'); if (t) t.click(); }));
+    mk('✅ Reja tayyor', done, 'main');
+    sheet.onclick = (e) => { if (e.target === sheet) { hideSheet(); showPill(); } };
+    document.body.appendChild(sheet);
+  }
+
+  /** Vazifani yangi vaqtga köçiradi va röyxatni yangilaydi */
+  async function move(it, start) {
+    if (!start || start === it.start) return;
+    try {
+      const r = await api('plan', { op: 'move', id: it.id, date: day.date, start: start });
+      toast(r.ok ? r.text + (r.warn ? ' · ' + r.warn : '') : '⚠️ ' + (r.error || 'Xato'));
+    } catch (e) { toast('⚠️ ' + e.message); }
+    open();
+  }
+
+  async function done() {
+    try {
+      const r = await api('plan', { op: 'done' });
+      toast(r.ok ? r.text : '⚠️ ' + (r.error || 'Xato'));
+      if (r.ok && typeof haptic === 'function') haptic('success');
+    } catch (e) { toast('⚠️ ' + e.message); return; }
+    hideSheet(); hidePill();
+  }
+
+  /** Ertangi kunni serverdan olib, röyxatni körsatadi */
+  async function open() {
+    hidePill();
+    try {
+      const r = await api('days', { from: tomorrowYmd(), count: 1 });
+      if (!r.ok) throw new Error(r.error || 'Reja olinmadi');
+      day = r.days[0];
+      render();
+    } catch (e) { toast('⚠️ ' + e.message); showPill(); }
+  }
+
+  function fromUrl() {
+    const q = new URLSearchParams(location.search);
+    if (q.get('reja') !== 'ertaga') return;
+    q.delete('reja');
+    const rest = q.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    setTimeout(open, 700);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fromUrl); else fromUrl();
+})();
