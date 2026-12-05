@@ -2,7 +2,10 @@
 // Ma'lumot Apps Script Web App'dan keladi.
 // Telegram içida: initData imzosi; alohida ilovada: parol bilan olingan token.
 
-const API_URL = 'https://script.google.com/macros/s/AKfycby-HPWDSm7ImB9E1gvnynj0pLlgyYkM6T-iVB5bvGE0hXVjckrF6Z_A1BXfKQu61dFC/exec';
+// Sinov: manzilda ?api=cf bölsa — yangi server (Cloudflare), aks holda eski (Apps Script)
+const API_URL = new URLSearchParams(location.search).get('api') === 'cf'
+  ? 'https://solih.abdullohabdujabborov08.workers.dev/api'
+  : 'https://script.google.com/macros/s/AKfycby-HPWDSm7ImB9E1gvnynj0pLlgyYkM6T-iVB5bvGE0hXVjckrF6Z_A1BXfKQu61dFC/exec';
 const tg = window.Telegram && window.Telegram.WebApp;
 const IN_TELEGRAM = !!(tg && tg.initData);
 const TOKEN_KEY = 'sy_token';
