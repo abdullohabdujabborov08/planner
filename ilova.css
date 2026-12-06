@@ -1,0 +1,68 @@
+/* Personal App — kun kartalari, yozma suhbat, sozlamalar, Face ID kiriş (ilova.js) */
+
+/* Tezkor tugmalar: 4 ta */
+.quick { grid-template-columns: repeat(4, 1fr); }
+.bar-ilova { gap: 6px; }
+
+/* ---------- Kun kartalari ---------- */
+#dayCards:empty { display: none; }
+.day-card {
+  margin-top: 14px; padding: 16px; border-radius: var(--radius); background: var(--surface);
+  border: 1px solid var(--line); animation: up .26s var(--ease);
+}
+.day-card.flash { border-color: var(--c6); box-shadow: 0 0 0 4px rgba(123, 189, 232, .18); }
+.dc-title { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 15.5px; }
+.dc-title .i { color: var(--c6); }
+.dc-text { margin: 8px 0 0; font-size: 14px; color: var(--c7); }
+.dc-plan { margin-top: 12px; }
+.dc-task {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px;
+  padding: 10px 12px; border-radius: 13px; background: rgba(0, 29, 57, .45); border: 1px solid var(--line);
+  font-size: 14px; color: var(--text);
+}
+.dc-task em { font-style: normal; color: var(--c5); margin-right: 4px; }
+.dc-task.busy { opacity: .45; pointer-events: none; }
+.dc-acts { display: flex; gap: 6px; flex: none; }
+.dc-acts button, .energy button {
+  min-width: 38px; height: 38px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--text); font-size: 16px; display: grid; place-items: center; transition: transform .15s, background .15s;
+}
+.dc-acts button:active, .energy button:active { transform: scale(.9); background: var(--surface-2); }
+.dc-en { margin-top: 14px; }
+.energy { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+.energy button { width: 100%; font-weight: 700; color: var(--c7); }
+.energy button.on { background: var(--c6); border-color: var(--c6); color: var(--c1); }
+
+/* ---------- Yozma suhbat ---------- */
+.chat-card { display: flex; flex-direction: column; height: 88vh; max-height: 88vh; }
+.chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 12px; -webkit-overflow-scrolling: touch; }
+.msg { display: flex; flex-direction: column; max-width: 86%; }
+.msg.me { align-self: flex-end; align-items: flex-end; }
+.msg.bot { align-self: flex-start; }
+.bubble {
+  padding: 10px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.4; white-space: pre-line; word-break: break-word;
+  background: var(--surface); border: 1px solid var(--line); color: var(--text);
+}
+.msg.me .bubble { background: var(--c2); border-color: var(--line-2); border-bottom-right-radius: 6px; }
+.msg.bot .bubble { border-bottom-left-radius: 6px; }
+.bubble.typing { color: var(--c5); animation: pulse 1.2s infinite; }
+.msg-btns { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; width: 100%; }
+.msg-row { display: flex; gap: 6px; }
+.msg-row button {
+  flex: 1; min-height: 38px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line-2);
+  background: rgba(123, 189, 232, .1); color: var(--c6); font-size: 13.5px; font-weight: 600;
+}
+.msg-row button:active { transform: scale(.95); background: var(--surface-2); }
+.chat-form { display: flex; gap: 8px; align-items: center; padding-top: 8px; border-top: 1px solid var(--line); }
+.chat-form input { margin-top: 0; flex: 1; }
+.chat-send { width: 50px; min-width: 50px; height: 48px; padding: 0; justify-content: center; }
+
+/* ---------- Sozlamalar ---------- */
+.set-h { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--c5); text-transform: uppercase; letter-spacing: .08em; margin: 24px 2px 10px; }
+.set-h .i { width: 16px; height: 16px; color: var(--c6); }
+#setSheet .btn-ghost, #setSheet .btn-accent { width: 100%; margin-bottom: 10px; }
+.pk-state { margin-top: 14px; }
+
+/* ---------- Kiriş: Face ID ---------- */
+.pk-login { width: 100%; margin-top: 10px; }
+.login-tip { margin-top: 14px; text-align: center; }
