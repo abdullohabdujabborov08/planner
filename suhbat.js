@@ -49,6 +49,8 @@
   // Suhbat xotirasi va qayta ulaniş
   let turnMe = '', turnBot = '';  // joriy navbatdagi gaplar
   let logQueue = [];              // serverga yuborilişi kerak bölgan gaplar
+  let turnMeUis = [];             // joriy navbatda ovozdan yozilgan gap pufakçalari (tuzatiş uçun)
+  let lastBot = '';               // Solihning oxirgi gapi (tuzatişga kontekst)
   let logBusy = null;             // yuborilayotgan sörov
   let resumeNext = false;         // keyingi ulaniş — davom (salomsiz)
   let retries = 0;                // ketma-ket avtomatik qayta ulanişlar
@@ -113,7 +115,7 @@
   function addText(who, text) {
     if (!text) return;
     // Matn böläk-böläk keladi: xom matnni yig'ib, har gal butunligiça aylantiramiz ("s" + "h" ikki böläkda kelişi mumkin)
-    if (who === 'me') { if (!meUi) { meUi = bubble('me', ''); meUi._raw = ''; } meUi._raw += text; meUi.textContent = newAlphabet(meUi._raw); }
+    if (who === 'me') { if (!meUi) { meUi = bubble('me', ''); meUi._raw = ''; turnMeUis.push(meUi); } meUi._raw += text; meUi.textContent = newAlphabet(meUi._raw); }
     else { if (!botUi) { botUi = bubble('bot', ''); botUi._raw = ''; } botUi._raw += text; botUi.textContent = newAlphabet(botUi._raw); }
     el('talkLog').scrollTop = el('talkLog').scrollHeight;
   }
@@ -224,10 +226,31 @@
 
   /** Tugagan navbatni (Abdulloh + Solih gapi) yuboriş navbatiga qöyamiz */
   function commitTurn() {
-    if (turnMe.trim()) logQueue.push({ who: 'me', text: turnMe.trim() });
-    if (turnBot.trim()) logQueue.push({ who: 'bot', text: turnBot.trim() });
+    if (turnMe.trim()) queueMe(turnMe.trim());
+    if (turnBot.trim()) { lastBot = turnBot.trim(); logQueue.push({ who: 'bot', text: lastBot }); }
     turnMe = ''; turnBot = '';
     if (logQueue.length) flushLog();
+  }
+
+  /**
+   * Abdullohning gapi: ovozdan yozilgan matn ba'zan rus/turk tiliga yoki kirillga ötib ketadi —
+   * serverda (liveFix) aynan aytilgan özbekça gapga tuzatib, pufakçada ham, xotirada ham almaştiramiz.
+   * Qölda yozilgan gap (pufakçasi ovozdan emas) tuzatilmaydi.
+   */
+  function queueMe(text) {
+    const uis = turnMeUis; turnMeUis = [];
+    const item = { who: 'me', text: text };
+    if (uis.length) {
+      item.p = api('liveFix', { text: text, prev: lastBot })
+        .then((r) => {
+          if (!r || !r.ok || !r.text) return;
+          item.text = r.text;
+          uis[0].textContent = r.text;
+          uis.slice(1).forEach((u) => u.remove());
+        })
+        .catch(() => {});
+    }
+    logQueue.push(item);
   }
 
   /** Navbatdagi gaplarni serverga yuboradi (xato bölsa keyinroq yana urinadi) */
@@ -236,7 +259,10 @@
     if (logBusy) return logBusy.then(() => (logQueue.length ? flushLog() : null));
     if (!logQueue.length) return Promise.resolve();
     const items = logQueue; logQueue = [];
-    logBusy = api('liveLog', { items: items })
+    // Avval gaplar tuzatilsin (6 soniyadan köp kutmaymiz)
+    const fixes = items.map((x) => x.p).filter(Boolean);
+    const wait = fixes.length ? Promise.race([Promise.all(fixes), new Promise((r) => setTimeout(r, 6000))]) : Promise.resolve();
+    logBusy = wait.then(() => api('liveLog', { items: items.map((x) => ({ who: x.who, text: x.text })) }))
       .then((r) => { if (!r || !r.ok) logQueue = items.concat(logQueue); })
       .catch(() => { logQueue = items.concat(logQueue); })
       .then(() => { logBusy = null; });
@@ -278,7 +304,7 @@
   async function runTools(calls) {
     setState('thinking', 'Solih');
     // Abdullohning gapi qurol natijasidan oldin yozilsin (tartib saqlansin)
-    if (turnMe.trim()) { logQueue.push({ who: 'me', text: turnMe.trim() }); turnMe = ''; }
+    if (turnMe.trim()) { queueMe(turnMe.trim()); turnMe = ''; }
     const responses = await Promise.all(calls.map(async (fc) => {
       const lb = TOOL_LABELS[fc.name] || ['sparkles', fc.name];
       chip(lb[0], lb[1]);
