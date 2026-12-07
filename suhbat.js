@@ -54,6 +54,8 @@
   let resumeNext = false;         // keyingi ulaniş — davom (salomsiz)
   let retries = 0;                // ketma-ket avtomatik qayta ulanişlar
   let guest = false;              // mehmon rejimi: Face ID tasdiqlanmadi
+  let analyser = null;            // Solih ovozi balandligi (gologramma oğzi uçun)
+  const holo = () => window.SolihHolo || null;
 
   // ---------- Oyna ----------
 
@@ -70,6 +72,7 @@
   function setState(s, text) {
     // "idle" va "recording" doira körinişida "listening" bilan bir xil
     el('talk').dataset.state = (s === 'idle' || s === 'recording') ? 'listening' : s;
+    if (holo()) holo().state(s);
     el('talk').classList.toggle('holding', s === 'recording');
     el('talkState').textContent = text;
     el('talkHint').textContent = HINTS[s] || '';
@@ -126,6 +129,14 @@
     if (!ctx) ctx = new AC();
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0);
+    if (!analyser) { analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.connect(ctx.destination); }
+    // Gologramma: Solih ekranda, oğzi uning haqiqiy ovoziga qarab oçiladi
+    if (holo()) {
+      holo().mount(el('talk'), el('talk').querySelector('.talk-orb-wrap'));
+      el('talk').classList.add('has-holo');
+      holo().level(() => analyser);
+      holo().cards([]); // vazifalar faqat Face ID'dan keyin (mehmon körmasin) — connect() da
+    }
     guest = false;
     verifyThenConnect(false);
   }
@@ -205,6 +216,7 @@
     ws = null; ready = false;
     el('talk').classList.add('hidden');
     document.body.classList.remove('talk-open');
+    if (holo()) holo().unmount();
     if (changed) {
       // Kalendar özgargan bölsa, ekrandagi rejani yangilaymiz
       try {
@@ -227,6 +239,7 @@
 
   /** resume = true: aloqa uzilib qayta ulanyapmiz — Solih salom bermaydi, suhbat davom etadi */
   async function connect(resume) {
+    if (!resume) holoCards();
     setState('connecting', 'Ulanmoqda…');
     resumeNext = !!resume;
     // Avval oxirgi gaplar serverga yozilsin — yangi ruxsatnomadagi xotiraga tuşadi
@@ -310,7 +323,7 @@
     if (!sc) return;
     if (sc.interrupted) { stopPlayback(); botUi = null; if (turnBot) turnBot += ' …(bölindi)'; commitTurn(); }
     if (sc.inputTranscription && sc.inputTranscription.text) { botUi = null; turnMe += sc.inputTranscription.text; addText('me', sc.inputTranscription.text); }
-    if (sc.outputTranscription && sc.outputTranscription.text) { clearWait(); meUi = null; turnBot += sc.outputTranscription.text; addText('bot', sc.outputTranscription.text); }
+    if (sc.outputTranscription && sc.outputTranscription.text) { clearWait(); meUi = null; turnBot += sc.outputTranscription.text; addText('bot', sc.outputTranscription.text); if (holo()) holo().say(sc.outputTranscription.text); }
     ((sc.modelTurn && sc.modelTurn.parts) || []).forEach((p) => {
       if (p.inlineData && p.inlineData.data && !holding) { clearWait(); play(p.inlineData.data); }
     });
@@ -330,6 +343,7 @@
     const responses = await Promise.all(calls.map(async (fc) => {
       const lb = TOOL_LABELS[fc.name] || ['sparkles', fc.name];
       chip(lb[0], lb[1]);
+      if (holo()) holo().gesture(fc.name === 'get_day_plan' || fc.name === 'check_time' ? 'point' : 'think');
       let result;
       try {
         const r = await api('liveTool', { name: fc.name, args: fc.args || {} });
@@ -345,6 +359,7 @@
       return { id: fc.id, name: fc.name, response: { result: result } };
     }));
     if (ws && ready) ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+    if (changed) holoCards();
     flushLog();
   }
 
@@ -446,6 +461,22 @@
 
   function clearWait() { clearTimeout(waitTimer); waitTimer = null; }
 
+  // ---------- Gologramma kartalari: bugungi yaqin vazifalar ----------
+
+  async function holoCards() {
+    if (!holo() || guest) { if (holo()) holo().cards([]); return; }
+    try {
+      const r = await api('days', { from: ymd(today(0)), count: 1 });
+      const items = ((r.days && r.days[0] && r.days[0].items) || []).filter((x) => x.kind === 'task' && x.status !== 'Bekor');
+      const d = new Date();
+      const now = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+      // Avval hali bajarilmagan va tugamagan vazifalar, yetmasa — bugungi qolganlari
+      const next = items.filter((x) => x.status !== 'Bajarildi' && x.end >= now);
+      const rest = items.filter((x) => next.indexOf(x) === -1);
+      holo().cards(next.concat(rest).slice(0, 3).map((x) => ({ start: x.start, title: String(x.title || '').replace(/^(✅|✖️)\s*/, ''), done: x.status === 'Bajarildi' })));
+    } catch (e) { /* kartalar majburiy emas */ }
+  }
+
   // ---------- Ovozni çaliş (24 kHz) ----------
 
   function play(b64) {
@@ -460,7 +491,7 @@
     }
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.connect(ctx.destination);
+    src.connect(analyser || ctx.destination);
     const at = Math.max(ctx.currentTime + 0.03, nextTime);
     src.start(at);
     nextTime = at + buf.duration;
