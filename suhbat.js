@@ -493,9 +493,8 @@
         h.table({ title: d.label, sub: d.weekday, isToday: d.date === ymd(today(0)),
           rows: d.items.filter((x) => x.status !== 'Bekor').map((x) => ({ time: x.start, end: x.end, title: clean(x.title), block: x.kind === 'block', done: x.status === 'Bajarildi' })) });
       }
-      // Jadval kelguncha Solih aytib ulgurgan vaqt — oxirgisini yoritamiz
-      const said = turnBot.match(TIME_RE);
-      if (said && said.length) setTimeout(() => h.tableHi(said[said.length - 1].replace('.', ':').padStart(5, '0')), 3000);
+      // Jadval kelguncha Solih aytib ulgurgan vaqtlar — tartib bilan birma-bir yoritamiz
+      (turnBot.match(TIME_RE) || []).slice(-4).forEach((t, i) => setTimeout(() => h.tableHi(t.replace('.', ':').padStart(5, '0')), 900 + i * 1400));
     } catch (e) { tableShown = false; }
   }
 
