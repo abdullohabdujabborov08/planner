@@ -56,7 +56,7 @@
   let guest = false;              // mehmon rejimi: Face ID tasdiqlanmadi
   let analyser = null;            // Solih ovozi balandligi (gologramma oğzi uçun)
   // 2026-12-07: iPhone'da xotira yetmay sahifa yopildi — gologramma yengil (canvas) versiyasigaça öçiq
-  const HOLO_ON = false;
+  const HOLO_ON = true;
   const holo = () => (HOLO_ON && window.SolihHolo) || null;
 
   // ---------- Oyna ----------
