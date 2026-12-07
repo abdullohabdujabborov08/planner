@@ -1,0 +1,31 @@
+/* Bosh sahifa: 4 ta tezkor tugma (2×2, kompyuterda bir qator) */
+.quick.quick-2 { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 700px) { .quick.quick-2 { grid-template-columns: repeat(4, 1fr); } }
+
+/* Takroriy / Qöşimça vazifalar oynasi */
+.bolim-card { max-height: 86vh; display: flex; flex-direction: column; }
+.bolim-body { overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px 8px; flex: 1; }
+.bolim-h { display: flex; align-items: center; gap: 8px; margin: 16px 2px 8px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--c5); }
+.bolim-h:first-child { margin-top: 4px; }
+.bolim-h .i { width: 16px; height: 16px; color: var(--c6); }
+.bolim-date { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--c7); }
+.bolim-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; margin-bottom: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.bolim-row .time { flex: none; font-size: 14px; color: var(--c5); font-variant-numeric: tabular-nums; }
+.bolim-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bolim-t b { font-size: 16px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bolim-t em { font-style: normal; font-size: 13px; color: var(--c6); }
+.bolim-row.done b { color: var(--c5); text-decoration: line-through; }
+.bolim-row.done .i.xs { color: var(--c6); }
+.bolim-empty { margin: 4px 2px 8px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.bolim-add { width: 100%; margin-top: 10px; min-height: 48px; }
+
+/* Namoz vaqtlari: 3 ustunli kartaçalar */
+.namoz { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.namoz-i { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.namoz-i b { font-size: 14px; font-weight: 600; color: var(--c7); }
+.namoz-i span { font-size: 18px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.namoz-i.past { opacity: .5; }
+.bolim-row .bolim-t { flex: 1; }
+.bolim-stop { flex: none; min-width: 44px; height: 44px; margin-right: -6px; border: 0; border-radius: 12px; background: none; color: var(--c5); display: grid; place-items: center; padding: 0 8px; font-size: 13px; font-weight: 600; }
+.bolim-stop.ask { background: var(--surface-2); color: var(--c7); }
+.bolim-stop:active:not(:disabled) { transform: scale(.9); }

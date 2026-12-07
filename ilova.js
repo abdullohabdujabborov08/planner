@@ -35,8 +35,6 @@
     // Kun kartalari — salomlaşuvdan keyin
     document.querySelector('#screen-home .hello').insertAdjacentHTML('afterend', '<div id="dayCards"></div>');
     // Tezkor tugmalar: 4-tugma — yozişiş
-    document.querySelector('.quick').insertAdjacentHTML('beforeend',
-      '<button id="qChat" class="quick-btn" type="button"><svg class="i"><use href="#i-chat"/></svg><span>Yozişiş</span></button>');
     // Kiriş ekrani: Face ID va parol maslahati
     el('loginBtn').insertAdjacentHTML('afterend',
       '<button type="button" id="pkLoginBtn" class="btn-ghost pk-login hidden"><svg class="i"><use href="#i-face"/></svg><span>Face ID bilan kiriş</span></button>');
@@ -362,7 +360,6 @@
     buildUi();
     el('chatBtn').onclick = openChat;
     el('chatBtn2').onclick = openChat;
-    el('qChat').onclick = openChat;
     el('chatClose').onclick = closeChat;
     el('chatSheet').onclick = (e) => { if (e.target.id === 'chatSheet') closeChat(); };
     el('chatForm').onsubmit = (e) => {

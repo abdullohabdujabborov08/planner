@@ -1123,7 +1123,6 @@ function init() {
   renderModules();
   initPress();
   $('qAdd').onclick = () => { go('planner'); openSheet(); };
-  $('qMic').onclick = () => { go('planner'); openSheet(false); startRecord(); };
   $('qCal').onclick = () => { setView('calendar'); go('planner'); };
   $('loginForm').onsubmit = login;
   $('logoutBtn').onclick = logout;
