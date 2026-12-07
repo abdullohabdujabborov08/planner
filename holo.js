@@ -90,16 +90,17 @@
   // ---------- Imo-işoralar ----------
   const env = function (t) { return Math.sin(Math.PI * Math.min(1, Math.max(0, t))); };
   const ACTS = {
-    present: { dur: 2.8, emo: 'happy', f: function (t) { return { arm: { r: -16 * env(t) }, head: { r: 5 * env(t), x: 6 * env(t) }, body: { y: -4 * env(t) } }; } },
-    point: { dur: 2.2, emo: 'happy', f: function (t) { return { arm: { r: -9 * env(t) }, head: { r: 3 * env(t), x: 4 * env(t) }, cards: env(t) }; } },
-    think: { dur: 3, emo: 'think', f: function (t) { return { head: { r: -7 * env(t), y: -3 * env(t) }, arm: { r: 7 * env(t) } }; } },
-    nod: { dur: 1.6, f: function (t) { const n = Math.sin(t * Math.PI * 6) * env(t); return { head: { y: 9 * Math.max(0, n), sy: 1 - 0.035 * Math.max(0, n) } }; } },
-    shake: { dur: 1.6, f: function (t) { const n = Math.sin(t * Math.PI * 6) * env(t); return { head: { x: 9 * n, sx: 1 - 0.03 * Math.abs(n), r: 1.5 * n } }; } },
-    agree: { dur: 2, emo: 'happy', f: function (t) { const n = Math.sin(t * Math.PI * 4) * env(t); return { head: { y: 7 * Math.max(0, n), r: 2 * env(t) }, arm: { r: -4 * env(t) } }; } },
-    happy: { dur: 2.2, emo: 'happy', f: function (t) { return { body: { y: -8 * Math.abs(Math.sin(t * Math.PI * 3)) * env(t) }, arm: { r: -6 * Math.sin(t * Math.PI * 4) * env(t) }, head: { r: 3 * env(t) } }; } },
-    doubt: { dur: 2.4, emo: 'worry', f: function (t) { const n = Math.sin(t * Math.PI * 4) * env(t); return { head: { r: -5 * env(t) + 2 * n, x: 4 * n }, arm: { r: 8 * env(t) } }; } },
-    greet: { dur: 2.4, emo: 'happy', f: function (t) { return { arm: { r: -6 * env(t) + 11 * Math.sin(t * Math.PI * 6) * env(t) }, head: { r: 4 * env(t) } }; } },
-    shrug: { dur: 1.8, emo: 'surprise', f: function (t) { return { body: { y: -10 * env(t) }, head: { y: 6 * env(t) }, arm: { r: 6 * env(t) } }; } }
+    // Qöl qimirlamaydi (Abdulloh, 2026-12-07): hamma işora bosh, qaraş (lk — yonga, lv — yuqori/past) va mimika bilan
+    present: { dur: 2.8, emo: 'happy', f: function (t) { const e = env(t), n = Math.sin(t * Math.PI * 4) * e; return { head: { lk: 0.85 * e, r: 5 * e, x: 3 * e, y: 4 * Math.max(0, n) }, body: { y: -3 * e } }; } },
+    point: { dur: 2.2, emo: 'happy', f: function (t) { const e = env(t), n = Math.sin(t * Math.PI * 4) * e; return { head: { lk: 0.65 * e, lv: 0.25 * e, r: 3 * e, y: 6 * Math.max(0, n) }, cards: e }; } },
+    think: { dur: 3, emo: 'think', f: function (t) { const e = env(t); return { head: { r: -7 * e, y: -3 * e, lk: -0.55 * e, lv: -0.8 * e } }; } },
+    nod: { dur: 1.6, f: function (t) { const n = Math.sin(t * Math.PI * 6) * env(t); return { head: { y: 9 * Math.max(0, n), sy: 1 - 0.035 * Math.max(0, n), lv: 0.4 * Math.max(0, n) } }; } },
+    shake: { dur: 1.6, f: function (t) { const n = Math.sin(t * Math.PI * 6) * env(t); return { head: { x: 7 * n, lk: 0.7 * n, r: 1.5 * n } }; } },
+    agree: { dur: 2, emo: 'happy', f: function (t) { const n = Math.sin(t * Math.PI * 4) * env(t); return { head: { y: 7 * Math.max(0, n), r: 3 * env(t), lk: 0.2 * env(t), lv: 0.3 * Math.max(0, n) } }; } },
+    happy: { dur: 2.2, emo: 'happy', f: function (t) { const e = env(t); return { body: { y: -8 * Math.abs(Math.sin(t * Math.PI * 3)) * e }, head: { r: 6 * Math.sin(t * Math.PI * 2) * e, lv: -0.2 * e } }; } },
+    doubt: { dur: 2.4, emo: 'worry', f: function (t) { const n = Math.sin(t * Math.PI * 4) * env(t); return { head: { r: -6 * env(t) + 2 * n, x: 3 * n, lk: -0.45 * env(t), lv: 0.2 * env(t) } }; } },
+    greet: { dur: 2.4, emo: 'happy', f: function (t) { const e = env(t), n = Math.sin(t * Math.PI * 4) * e; return { head: { r: 7 * e, y: 6 * Math.max(0, n), lv: 0.3 * Math.max(0, n) }, body: { y: -3 * e } }; } },
+    shrug: { dur: 1.8, emo: 'surprise', f: function (t) { const e = env(t); return { body: { y: -10 * e }, head: { y: 6 * e, r: -4 * e, lv: -0.3 * e } }; } }
   };
   const MOODS = [
     ['happy', /(z[öo]'?r|barakalla|ajoyib|xursand|tabrik|qoyil|zavq|yaxşi bö|yaxshi bo|mazza)/i],
@@ -125,6 +126,7 @@
   let minFrame = 16, slowAvg = 16, lite = false;
   const INTRO_SEC = 3.2;
   let intro = -1;
+  let look = 0, lookV = 0;
   let tbl = null, tblBody = null, tblOn = false, shift = 0, hiTimer = 0;
   const fp = Object.assign({}, EMO.calm);
   const orbs = [{ cx: 512, cy: 165, rx: 212, ry: 36, n: 4, sp: 0.35 }, { cx: 512, cy: 230, rx: 202, ry: 40, n: 3, sp: -0.5 }];
@@ -228,12 +230,15 @@
     const emo = (A && A.emo) || moodEmo || baseEmo;
     const target = talking ? readLevel() : 0;
     amp += (target - amp) * (1 - Math.pow(target > amp ? 0.0005 : 0.01, dt));
-    const body = m.body || {}, hm = m.head || {}, am = m.arm || {};
+    const body = m.body || {}, hm = m.head || {};
     shift += ((tblOn ? 1 : 0) - shift) * (1 - Math.pow(0.02, dt));
-    if (shift > 0.01) { am.r = (am.r || 0) - 7 * shift; hm.r = (hm.r || 0) + 2.5 * shift; }
+    if (shift > 0.01) hm.r = (hm.r || 0) + 2.5 * shift;
+    // Qaraş yönalişi silliq özgaradi: jadval oçiq bölsa — unga qaraydi, gapirganda biroz u yoq-bu yoqqa
+    const lkT = (hm.lk || 0) + 0.45 * shift + (talking ? 0.12 * Math.sin(T * 0.9) : 0), lvT = hm.lv || 0;
+    const kl = 1 - Math.pow(0.004, dt);
+    look += (lkT - look) * kl; lookV += (lvT - lookV) * kl;
     const by = 3 * Math.sin(T * 1.6) + (body.y || 0);
     const th = talking ? { r: 1.6 * Math.sin(T * 5.3) * amp, y: 2.5 * amp } : { r: 0, y: 0 };
-    const ta = talking ? 3.5 * Math.sin(T * 2.4) * Math.min(1, amp * 2) + 2 * amp : 0;
     const tg = EMO[emo], kk = 1 - Math.pow(0.003, dt);
     FK.forEach(function (key) { fp[key] += (tg[key] - fp[key]) * kk; });
     if (blinkT < 0 && T > nextBlink) blinkT = 0;
@@ -291,16 +296,12 @@
     c.strokeStyle = 'rgba(200,240,255,' + (0.25 + 0.2 * Math.sin(T * 2.2) + amp * 0.25).toFixed(2) + ')';
     c.lineWidth = 5; c.beginPath(); c.ellipse(PAD.cx, PAD.cy, 205, 34, 0, 0, Math.PI * 2); c.stroke();
     // Qöl
-    c.save();
-    c.translate(ARM.x + ARM.ox, ARM.y + ARM.oy + by);
-    c.rotate((1.6 * Math.sin(T * 1.1) + (am.r || 0) + ta) * Math.PI / 180);
-    c.drawImage(img.arm, -ARM.ox, -ARM.oy);
-    c.restore();
+    c.drawImage(img.arm, ARM.x, ARM.y + by); // qöl tananing qismi, qimirlamaydi
     // Bosh + yuz
     c.save();
-    c.translate(HEAD.x + HEAD.ox + (hm.x || 0), HEAD.y + HEAD.oy + by + (hm.y || 0) + th.y);
+    c.translate(HEAD.x + HEAD.ox + (hm.x || 0) + 8 * look, HEAD.y + HEAD.oy + by + (hm.y || 0) + th.y);
     c.rotate((1.2 * Math.sin(T * 0.7) + (hm.r || 0) + th.r) * Math.PI / 180);
-    c.scale(hm.sx || 1, hm.sy || 1);
+    c.scale((hm.sx || 1) * (1 - 0.06 * Math.abs(look)), hm.sy || 1);
     c.translate(-HEAD.ox, -HEAD.oy);
     c.drawImage(img.head, 0, 0);
     c.globalAlpha = intro >= 0 ? late : 1;
@@ -309,9 +310,12 @@
     if (!lite) { c.shadowColor = '#7BBDE8'; c.shadowBlur = 12 * v.dpr; }
     const a = fp.ang * Math.PI / 180;
     c.beginPath();
-    eye(c, -FACE.eyeU, 0, fp.rx * S, fp.t * S * blink, fp.b * S * blink, -a);
-    eye(c, FACE.eyeU, 0, fp.rx * S, fp.t * S * blink, fp.b * S * blink, a);
-    mouth(c, 0, FACE.mouthV, (fp.w - amp * 2) * S, (fp.c + amp * 7) * S, (fp.c2 - amp * 8) * S);
+    // Bosh yonga burilsa: közlar va oğiz şu tomonga siljiydi, uzoqdagi köz torayadi; yuqori/pastga qaraş — vertikal siljiş
+    const du = 17 * look, dv = 9 * lookV, gap = FACE.eyeU * (1 - 0.22 * Math.abs(look));
+    const fL = 1 - 0.35 * Math.max(0, look), fR = 1 - 0.35 * Math.max(0, -look);
+    eye(c, -gap + du, dv, fp.rx * S * fL, fp.t * S * blink, fp.b * S * blink, -a);
+    eye(c, gap + du, dv, fp.rx * S * fR, fp.t * S * blink, fp.b * S * blink, a);
+    mouth(c, du * 0.85, FACE.mouthV + dv * 0.7, (fp.w - amp * 2) * S * (1 - 0.15 * Math.abs(look)), (fp.c + amp * 7) * S, (fp.c2 - amp * 8) * S);
     c.fill();
     c.shadowBlur = 0;
     c.restore();
@@ -387,7 +391,7 @@
       return root;
     },
     /** Yopilganda: animatsiya töxtaydi va canvas xotirasi böşatiladi */
-    unmount: function () { mounted = false; tblOn = false; shift = 0; if (root) root.classList.remove('tbl-on'); stop(); if (cv) { cv.width = 1; cv.height = 1; } },
+    unmount: function () { mounted = false; tblOn = false; shift = 0; look = 0; lookV = 0; if (root) root.classList.remove('tbl-on'); stop(); if (cv) { cv.width = 1; cv.height = 1; } },
     pause: function (p) { paused = !!p; if (paused) stop(); else run(); },
     state: function (s) {
       talking = s === 'speaking';
