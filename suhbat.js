@@ -447,7 +447,9 @@
   // ---------- Gologramma jadvali: bugun / ertaga / hafta rejasi ----------
   // Abdulloh reja yoki jadval sörasa, Solih uni yonida gologramma jadval qilib körsatadi va qöli bilan işora qiladi.
 
-  const PLAN_ASK = /(reja|jadval|tartib|vazifa|i[şs]h?lar|i[şs]h?im|nima (qil|bor)|qanaqa|qaysi|band|böş|bo'sh|план|распис|дела|задач)/i;
+  // Kuçli sözlar özi yetarli; kuçsizlari (qanaqa, band...) faqat «bugun» kabi vaqt sözi bilan birga hisoblanadi
+  const PLAN_ASK = /(reja|jadval|tartib|vazifa|i[şs]h?lar|i[şs]h?im|план|распис|дела|задач)/i;
+  const PLAN_WEAK = /(nima (qil|bor)|qanaqa|qaysi|band|böş|bo'sh|у меня|что)/i;
   const WEEK_W = /(hafta|неделя|недел)/i;
   const TOMORROW_W = /(ertaga|ertangi|indinga|завтра)/i;
   const TODAY_W = /(bugun|hozir|сегодня)/i;
@@ -461,7 +463,8 @@
     if (tableShown) return;
     const ask = askText, bot = turnBot;
     const times = (bot.match(TIME_RE) || []).length;
-    const askPlan = PLAN_ASK.test(ask), botPlan = times >= 2;
+    const askPlan = PLAN_ASK.test(ask) || WEEK_W.test(ask) || TOMORROW_W.test(ask) || (TODAY_W.test(ask) && PLAN_WEAK.test(ask));
+    const botPlan = times >= 2;
     if (!askPlan && !botPlan) { if (ask.trim() && !times) h.table(null); return; } // boşqa mavzu — jadval yopiladi
     const period = (t) => (WEEK_W.test(t) ? 'week' : TOMORROW_W.test(t) ? 'tomorrow' : TODAY_W.test(t) ? 'today' : '');
     const p = period(ask) || period(bot) || 'today';
@@ -490,6 +493,9 @@
         h.table({ title: d.label, sub: d.weekday, isToday: d.date === ymd(today(0)),
           rows: d.items.filter((x) => x.status !== 'Bekor').map((x) => ({ time: x.start, end: x.end, title: clean(x.title), block: x.kind === 'block', done: x.status === 'Bajarildi' })) });
       }
+      // Jadval kelguncha Solih aytib ulgurgan vaqt — oxirgisini yoritamiz
+      const said = turnBot.match(TIME_RE);
+      if (said && said.length) setTimeout(() => h.tableHi(said[said.length - 1].replace('.', ':').padStart(5, '0')), 3000);
     } catch (e) { tableShown = false; }
   }
 
