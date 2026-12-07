@@ -434,7 +434,7 @@
     if (!holo() || guest) { if (holo()) holo().cards([]); return; }
     try {
       const r = await api('days', { from: ymd(today(0)), count: 1 });
-      const items = ((r.days && r.days[0] && r.days[0].items) || []).filter((x) => x.kind === 'task' && x.status !== 'Bekor');
+      const items = ((r.days && r.days[0] && r.days[0].items) || []).filter((x) => x.kind === 'task' && x.group !== 'prayer' && x.status !== 'Bekor'); // namozlar kartalarda emas
       const d = new Date();
       const now = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
       // Avval hali bajarilmagan va tugamagan vazifalar, yetmasa — bugungi qolganlari
@@ -484,14 +484,14 @@
       if (kind === 'week') {
         h.table({ title: 'Haftalik reja', sub: days[0].label + ' — ' + days[days.length - 1].label, week: true,
           rows: days.map((d) => {
-            const tasks = d.items.filter((x) => x.kind === 'task' && x.status !== 'Bekor');
+            const tasks = d.items.filter((x) => x.kind === 'task' && x.group !== 'prayer' && x.status !== 'Bekor');
             const blocks = d.items.filter((x) => x.kind === 'block');
             return { time: d.weekday + ' ' + Number(d.date.slice(8)), title: tasks.length ? tasks.slice(0, 2).map((x) => clean(x.title)).join(', ') + (tasks.length > 2 ? ' +' + (tasks.length - 2) : '') : (blocks.length ? blocks.map((x) => x.title).slice(0, 2).join(', ') : 'Böş kun'), note: tasks.length ? tasks.length + ' ta' : '', block: !tasks.length };
           }) });
       } else {
         const d = days[0];
         h.table({ title: d.label, sub: d.weekday, isToday: d.date === ymd(today(0)),
-          rows: d.items.filter((x) => x.status !== 'Bekor').map((x) => ({ time: x.start, end: x.end, title: clean(x.title), block: x.kind === 'block', done: x.status === 'Bajarildi' })) });
+          rows: d.items.filter((x) => x.status !== 'Bekor').map((x) => ({ time: x.start, end: x.end, title: clean(x.title), block: x.kind === 'block' || x.group === 'prayer', done: x.status === 'Bajarildi' })) }); // namoz — kun tartibining qismi (xira qator)
       }
       // Jadval kelguncha Solih aytib ulgurgan vaqtlar — tartib bilan birma-bir yoritamiz
       (turnBot.match(TIME_RE) || []).slice(-4).forEach((t, i) => setTimeout(() => h.tableHi(t.replace('.', ':').padStart(5, '0')), 100 + i * 1400));
