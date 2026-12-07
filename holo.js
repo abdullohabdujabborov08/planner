@@ -109,6 +109,8 @@
   let act = null, actT = 0, baseEmo = 'calm', moodEmo = null, moodUntil = 0;
   let talking = false, levelFn = null, amp = 0, blink = 1, blinkT = -1, nextBlink = 1.5, glitch = 0;
   let lastGesture = 0, T = 0, last = 0, lastDraw = 0;
+  let minFrame = 16, slowAvg = 16, lite = false; // 60 fps maqsad; sekinlaşsa 30 fps va kam zarra
+  function setLite() { lite = true; minFrame = 33; P = P.slice(0, 70); }
   // Paydo bölis («şişadan çiqqan jin»): diskdan nur, tana pastdan yuqoriga buralib şakllanadi, oxirida yuz yonadi
   const INTRO_SEC = 3.2;
   let intro = -1; // -1 — tugagan, 0..1 — jarayon
@@ -212,7 +214,9 @@
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    if (now - lastDraw < 30) return;
+    if (now - lastDraw < minFrame) return;
+    // Unumdorlik: kadrlar sekinlaşsa (telefon band yoki qiziyapti) — yengil rejimga ötamiz
+    if (lastDraw) { slowAvg = slowAvg * 0.95 + (now - lastDraw) * 0.05; if (!lite && slowAvg > 28 && T > 4) setLite(); }
     lastDraw = now;
     const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; T += dt;
     let m = {};
@@ -271,6 +275,7 @@
     cx.clearRect(0, 0, W, H);
     cx.lineCap = 'round';
     P.forEach(function (p) {
+      if (lite && p.w > 2) return;
       p.y += p.v * dt * (1 + amp * 0.8); if (p.y > 1345) p.y = 830 + Math.random() * 40;
       const f = Math.min(1, (p.y - 830) / 80) * Math.min(1, (1350 - p.y) / 70);
       cx.strokeStyle = 'rgba(150,215,255,' + (p.a * f * 0.8).toFixed(3) + ')'; cx.lineWidth = p.w;
@@ -397,5 +402,7 @@
       });
     }
   };
+  // Sahifa yaşirin bölsa animatsiya töxtaydi
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else run(); });
   window.SolihHolo = api;
 })();
