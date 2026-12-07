@@ -4,7 +4,8 @@
 // çiziladi (devicePixelRatio ≤ 2): blend/filter qatlamlari yöq, xotira ~5–10 MB.
 // Oğiz Solihning haqiqiy ovoziga qarab oçiladi (AnalyserNode). His-tuyğu va imo-işora Solihning gapidan
 // va suhbat holatidan avtomatik tanlanadi. Paydo bölis: disk → nur ustuni → tana pastdan yuqoriga → yuz.
-// Foydalaniş (suhbat.js): SolihHolo.mount(el, before), .unmount(), .state(s), .level(fn), .say(matn), .gesture(nom), .cards(röyxat)
+// Foydalaniş (suhbat.js): SolihHolo.mount(el, before), .unmount(), .state(s), .level(fn), .say(matn), .gesture(nom), .cards(röyxat),
+// .table(jadval|null) — reja söralganda gologramma jadval, .tableHi('15:00') — aytilgan qatorni yoritiş
 (function () {
   const BG = '#001936';
   const CROP = { x: 150, y: 90, w: 724, h: 1375 };                      // körinadigan qism (rasm koordinatalarida)
@@ -29,6 +30,29 @@
     '.holo-stage .card.hi{box-shadow:0 0 18px rgba(123,189,232,.9)}',
     '.holo-stage .card.off{opacity:0}',
     '.holo-stage .hclock{position:absolute;left:10px;top:15%;width:clamp(44px,14%,64px);transition:opacity .4s}',
+    // Gologramma jadvali (reja söralganda Solihning qöli yonida paydo böladi)
+    '.holo-stage .htable{position:absolute;right:6px;top:3%;width:57%;max-height:90%;display:flex;flex-direction:column;border-radius:12px;border:1.5px solid rgba(123,189,232,.9);background:linear-gradient(180deg,rgba(10,65,116,.55),rgba(0,29,57,.35));box-shadow:0 0 18px rgba(123,189,232,.45),inset 0 0 22px rgba(123,189,232,.18);color:#BDD8E9;font:500 13px/1.25 Inter,system-ui,sans-serif;transform-origin:0% 85%;transform:scale(.15,.05);opacity:0;transition:transform .55s cubic-bezier(.2,.9,.3,1.15),opacity .35s;pointer-events:none;overflow:hidden}',
+    '.holo-stage .htable::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(189,216,233,.06) 0 1px,transparent 1px 4px);animation:hscan 3.5s linear infinite}',
+    '@keyframes hscan{from{background-position:0 0}to{background-position:0 40px}}',
+    '.holo-stage.tbl-on .htable{transform:none;opacity:1;pointer-events:auto}',
+    '.holo-stage.tbl-on .hcards,.holo-stage.tbl-on .hclock{opacity:0!important;transition:opacity .3s}',
+    '.holo-stage .htable header{padding:8px 10px 6px;border-bottom:1px solid rgba(123,189,232,.35);display:flex;align-items:baseline;gap:6px}',
+    '.holo-stage .htable header b{font-weight:700;color:#fff;font-size:14px;white-space:nowrap}',
+    '.holo-stage .htable header span{color:#7BBDE8;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.holo-stage .htable .tb{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0 6px}',
+    '.holo-stage .htable .tr{display:flex;gap:8px;align-items:center;padding:5px 10px;border-bottom:1px solid rgba(123,189,232,.12);opacity:0;transform:translateX(14px);transition:opacity .3s,transform .3s,background .3s,box-shadow .3s}',
+    '.holo-stage.tbl-on .htable .tr{opacity:1;transform:none}',
+    '.holo-stage .htable .tr time{flex:none;width:44px;font-weight:700;color:#7BBDE8;font-variant-numeric:tabular-nums}',
+    '.holo-stage .htable.week .tr time{width:52px}',
+    '.holo-stage .htable .tr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.holo-stage .htable .tr em{flex:none;font-style:normal;color:#7BBDE8;font-size:13px}',
+    '.holo-stage .htable .tr.block{opacity:.62}',
+    '.holo-stage.tbl-on .htable .tr.block{opacity:.62}',
+    '.holo-stage .htable .tr.block span{font-style:italic}',
+    '.holo-stage .htable .tr.done span{text-decoration:line-through;color:#7BBDE8}',
+    '.holo-stage .htable .tr.now{background:rgba(123,189,232,.16)}',
+    '.holo-stage .htable .tr.hi{background:rgba(189,216,233,.28);box-shadow:inset 3px 0 0 #fff}',
+    '.holo-stage .htable .empty{padding:14px 10px;color:#7BBDE8}',
     '.talk.has-holo{background:' + BG + '}',
     '.talk.has-holo .talk-orb-wrap{padding:4px 0 6px;gap:8px}',
     '.talk.has-holo .talk-orb{width:84px;height:84px}',
@@ -66,6 +90,7 @@
   // ---------- Imo-işoralar ----------
   const env = function (t) { return Math.sin(Math.PI * Math.min(1, Math.max(0, t))); };
   const ACTS = {
+    present: { dur: 2.8, emo: 'happy', f: function (t) { return { arm: { r: -16 * env(t) }, head: { r: 5 * env(t), x: 6 * env(t) }, body: { y: -4 * env(t) } }; } },
     point: { dur: 2.2, emo: 'happy', f: function (t) { return { arm: { r: -9 * env(t) }, head: { r: 3 * env(t), x: 4 * env(t) }, cards: env(t) }; } },
     think: { dur: 3, emo: 'think', f: function (t) { return { head: { r: -7 * env(t), y: -3 * env(t) }, arm: { r: 7 * env(t) } }; } },
     nod: { dur: 1.6, f: function (t) { const n = Math.sin(t * Math.PI * 6) * env(t); return { head: { y: 9 * Math.max(0, n), sy: 1 - 0.035 * Math.max(0, n) } }; } },
@@ -100,6 +125,7 @@
   let minFrame = 16, slowAvg = 16, lite = false;
   const INTRO_SEC = 3.2;
   let intro = -1;
+  let tbl = null, tblBody = null, tblOn = false, shift = 0, hiTimer = 0;
   const fp = Object.assign({}, EMO.calm);
   const orbs = [{ cx: 512, cy: 165, rx: 212, ry: 36, n: 4, sp: 0.35 }, { cx: 512, cy: 230, rx: 202, ry: 40, n: 3, sp: -0.5 }];
   let P = [];
@@ -145,6 +171,9 @@
       mk('i', {}, c); const dv = mk('div', {}, c); mk('b', {}, dv); mk('span', {}, dv);
       return c;
     });
+    tbl = mk('div', { class: 'htable' }, root);
+    mk('header', {}, tbl); tblBody = mk('div', { class: 'tb' }, tbl);
+    tbl.addEventListener('click', function () { api.table(null); });
     P = [];
     for (let i = 0; i < 120; i++) {
       const x0 = 345 + Math.random() * 335;
@@ -200,6 +229,8 @@
     const target = talking ? readLevel() : 0;
     amp += (target - amp) * (1 - Math.pow(target > amp ? 0.0005 : 0.01, dt));
     const body = m.body || {}, hm = m.head || {}, am = m.arm || {};
+    shift += ((tblOn ? 1 : 0) - shift) * (1 - Math.pow(0.02, dt));
+    if (shift > 0.01) { am.r = (am.r || 0) - 7 * shift; hm.r = (hm.r || 0) + 2.5 * shift; }
     const by = 3 * Math.sin(T * 1.6) + (body.y || 0);
     const th = talking ? { r: 1.6 * Math.sin(T * 5.3) * amp, y: 2.5 * amp } : { r: 0, y: 0 };
     const ta = talking ? 3.5 * Math.sin(T * 2.4) * Math.min(1, amp * 2) + 2 * amp : 0;
@@ -236,7 +267,11 @@
     c.clearRect(0, 0, W, H);
     c.fillStyle = BG; c.fillRect(0, 0, W, H);
     if (imgReady < 3) return;
-    c.setTransform(v.k, 0, 0, v.k, v.tx, v.ty);
+    if (shift > 0.001) {
+      // Jadval oçiq: Solih chaproqqa surilib, biroz kiçrayadi (disk markazi atrofida)
+      const ks = v.k * (1 - 0.12 * shift), px = v.tx + PAD.cx * v.k, py = v.ty + PAD.cy * v.k;
+      c.setTransform(ks, 0, 0, ks, px - PAD.cx * ks - shift * W * 0.3, py - PAD.cy * ks);
+    } else c.setTransform(v.k, 0, 0, v.k, v.tx, v.ty);
     if (sx !== 1) { c.translate(PAD.cx, PAD.cy); c.scale(sx, 0.9 + 0.1 * sx); c.translate(-PAD.cx, -PAD.cy); }
     const bright = Math.min(1, fp.glow) * (Math.random() < 0.012 ? 0.8 : 1);
     // Rasmlar qora fonli nur qatlamlari — «lighter» (qöşiş) bilan çiziladi, qora joylar körinmaydi
@@ -352,7 +387,7 @@
       return root;
     },
     /** Yopilganda: animatsiya töxtaydi va canvas xotirasi böşatiladi */
-    unmount: function () { mounted = false; stop(); if (cv) { cv.width = 1; cv.height = 1; } },
+    unmount: function () { mounted = false; tblOn = false; shift = 0; if (root) root.classList.remove('tbl-on'); stop(); if (cv) { cv.width = 1; cv.height = 1; } },
     pause: function (p) { paused = !!p; if (paused) stop(); else run(); },
     state: function (s) {
       talking = s === 'speaking';
@@ -372,6 +407,47 @@
     },
     /** Sinov uçun: paydo bölisni p (0..1) holatida bitta kadr çiziş */
     introAt: function (p) { if (ctx && mounted) { intro = p; fit(); draw(0.016); } },
+    /** Gologramma jadvali. data: { title, sub, rows:[{time, end, title, block, done, note}], week, isToday } yoki null — yopiş */
+    table: function (data) {
+      if (!root) build();
+      if (!data) { if (tblOn) { tblOn = false; root.classList.remove('tbl-on'); } return; }
+      const hd = tbl.querySelector('header');
+      hd.textContent = '';
+      mk('b', {}, hd).textContent = data.title || 'Reja';
+      mk('span', {}, hd).textContent = data.sub || '';
+      tbl.classList.toggle('week', !!data.week);
+      tblBody.textContent = '';
+      const d = new Date(), now = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+      const rows = data.rows || [];
+      if (!rows.length) mk('div', { class: 'empty' }, tblBody).textContent = 'Hozirça hech narsa rejalaştirilmagan';
+      rows.forEach(function (r, i) {
+        const cls = 'tr' + (r.block ? ' block' : '') + (r.done ? ' done' : '') + (data.isToday && r.end && r.time <= now && now < r.end ? ' now' : '');
+        const row = mk('div', { class: cls, 'data-t': r.time || '' }, tblBody);
+        row.style.transitionDelay = (0.25 + i * 0.07).toFixed(2) + 's';
+        mk('time', {}, row).textContent = r.time || '';
+        mk('span', {}, row).textContent = (r.done ? '✓ ' : '') + (r.title || '');
+        if (r.note) mk('em', {}, row).textContent = r.note;
+      });
+      tblBody.scrollTop = 0;
+      const nowRow = tblBody.querySelector('.now');
+      if (nowRow) setTimeout(function () { tblBody.scrollTop = Math.max(0, nowRow.offsetTop - 40); }, 700);
+      root.classList.remove('tbl-on'); void tbl.offsetWidth;
+      tblOn = true; root.classList.add('tbl-on');
+      lastGesture = -10; api.gesture('present');
+    },
+    /** Solih aytgan vaqt qatorini yoritadi va unga işora qiladi */
+    tableHi: function (hm) {
+      if (!tblOn || !tblBody) return;
+      const row = tblBody.querySelector('.tr[data-t="' + hm + '"]');
+      if (!row) return;
+      tblBody.querySelectorAll('.tr.hi').forEach(function (x) { x.classList.remove('hi'); });
+      row.classList.add('hi');
+      row.style.transitionDelay = '0s';
+      const top = row.offsetTop, bh = tblBody.clientHeight;
+      if (top < tblBody.scrollTop || top > tblBody.scrollTop + bh - 30) tblBody.scrollTop = Math.max(0, top - bh / 3);
+      clearTimeout(hiTimer); hiTimer = setTimeout(function () { row.classList.remove('hi'); }, 3000);
+      api.gesture('point');
+    },
     cards: function (list) {
       if (!root) build();
       cards.forEach(function (c, i) {

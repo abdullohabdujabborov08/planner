@@ -48,6 +48,7 @@
   let armTimer = null, tailTimer = null, waitTimer = null;
   // Suhbat xotirasi va qayta ulaniş
   let turnMe = '', turnBot = '';  // joriy navbatdagi gaplar
+  let askText = '', tableShown = false; // gologramma jadvali: joriy navbatdagi savol va körsatilganmi
   let logQueue = [];              // serverga yuborilişi kerak bölgan gaplar
   let turnMeUis = [];             // joriy navbatda ovozdan yozilgan gap pufakçalari (tuzatiş uçun)
   let lastBot = '';               // Solihning oxirgi gapi (tuzatişga kontekst)
@@ -157,7 +158,7 @@
     ws = null; ready = false;
     el('talk').classList.add('hidden');
     document.body.classList.remove('talk-open');
-    if (holo()) holo().unmount();
+    if (holo()) { holo().table(null); holo().unmount(); }
     if (changed) {
       // Kalendar özgargan bölsa, ekrandagi rejani yangilaymiz
       try {
@@ -228,7 +229,7 @@
   function commitTurn() {
     if (turnMe.trim()) queueMe(turnMe.trim());
     if (turnBot.trim()) { lastBot = turnBot.trim(); logQueue.push({ who: 'bot', text: lastBot }); }
-    turnMe = ''; turnBot = '';
+    turnMe = ''; turnBot = ''; askText = ''; tableShown = false;
     if (logQueue.length) flushLog();
   }
 
@@ -287,8 +288,8 @@
     const sc = m.serverContent;
     if (!sc) return;
     if (sc.interrupted) { stopPlayback(); botUi = null; if (turnBot) turnBot += ' …(bölindi)'; commitTurn(); }
-    if (sc.inputTranscription && sc.inputTranscription.text) { botUi = null; turnMe += sc.inputTranscription.text; addText('me', sc.inputTranscription.text); }
-    if (sc.outputTranscription && sc.outputTranscription.text) { clearWait(); meUi = null; turnBot += sc.outputTranscription.text; addText('bot', sc.outputTranscription.text); if (holo()) holo().say(sc.outputTranscription.text); }
+    if (sc.inputTranscription && sc.inputTranscription.text) { botUi = null; turnMe += sc.inputTranscription.text; askText += sc.inputTranscription.text; addText('me', sc.inputTranscription.text); }
+    if (sc.outputTranscription && sc.outputTranscription.text) { clearWait(); meUi = null; turnBot += sc.outputTranscription.text; addText('bot', sc.outputTranscription.text); if (holo()) { holo().say(sc.outputTranscription.text); holoTableCheck(sc.outputTranscription.text); } }
     ((sc.modelTurn && sc.modelTurn.parts) || []).forEach((p) => {
       if (p.inlineData && p.inlineData.data && !holding) { clearWait(); play(p.inlineData.data); }
     });
@@ -309,6 +310,7 @@
       const lb = TOOL_LABELS[fc.name] || ['sparkles', fc.name];
       chip(lb[0], lb[1]);
       if (holo()) holo().gesture(fc.name === 'get_day_plan' || fc.name === 'check_time' ? 'point' : 'think');
+      if (fc.name === 'get_day_plan' && fc.args && fc.args.date) holoTable('day', String(fc.args.date));
       let result;
       try {
         const r = await api('liveTool', { name: fc.name, args: fc.args || {} });
@@ -337,7 +339,7 @@
     meUi = null; botUi = null;
     bubble('me', t);
     commitTurn();
-    turnMe = t;
+    turnMe = t; askText = t;
     ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: t }] }], turnComplete: true } }));
     el('talkText').value = '';
     setState('thinking', 'Solih');
@@ -440,6 +442,55 @@
       const rest = items.filter((x) => next.indexOf(x) === -1);
       holo().cards(next.concat(rest).slice(0, 3).map((x) => ({ start: x.start, title: String(x.title || '').replace(/^(✅|✖️)\s*/, ''), done: x.status === 'Bajarildi' })));
     } catch (e) { /* kartalar majburiy emas */ }
+  }
+
+  // ---------- Gologramma jadvali: bugun / ertaga / hafta rejasi ----------
+  // Abdulloh reja yoki jadval sörasa, Solih uni yonida gologramma jadval qilib körsatadi va qöli bilan işora qiladi.
+
+  const PLAN_ASK = /(reja|jadval|tartib|vazifa|i[şs]h?lar|i[şs]h?im|nima (qil|bor)|qanaqa|qaysi|band|böş|bo'sh|план|распис|дела|задач)/i;
+  const WEEK_W = /(hafta|неделя|недел)/i;
+  const TOMORROW_W = /(ertaga|ertangi|indinga|завтра)/i;
+  const TODAY_W = /(bugun|hozir|сегодня)/i;
+  const TIME_RE = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/g;
+
+  /** Solih gapirayotganda: savol reja haqida bölsa — jadvalni oçamiz; aytilgan vaqt qatorini yoritamiz */
+  function holoTableCheck(chunk) {
+    const h = holo();
+    if (!h || guest) return;
+    (String(chunk).match(TIME_RE) || []).forEach((t) => h.tableHi(t.replace('.', ':').padStart(5, '0')));
+    if (tableShown) return;
+    const ask = askText, bot = turnBot;
+    const times = (bot.match(TIME_RE) || []).length;
+    const askPlan = PLAN_ASK.test(ask), botPlan = times >= 2;
+    if (!askPlan && !botPlan) { if (ask.trim() && !times) h.table(null); return; } // boşqa mavzu — jadval yopiladi
+    const period = (t) => (WEEK_W.test(t) ? 'week' : TOMORROW_W.test(t) ? 'tomorrow' : TODAY_W.test(t) ? 'today' : '');
+    const p = period(ask) || period(bot) || 'today';
+    holoTable(p === 'week' ? 'week' : 'day', ymd(today(p === 'tomorrow' ? 1 : 0)));
+  }
+
+  /** Jadval ma'lumotini olib gologrammaga beramiz. kind: 'day' | 'week' */
+  async function holoTable(kind, from) {
+    const h = holo();
+    if (!h || guest) return;
+    tableShown = true;
+    try {
+      const r = await api('days', { from: from, count: kind === 'week' ? 7 : 1 });
+      const days = r.days || [];
+      if (!days.length || !el('talk') || el('talk').classList.contains('hidden')) return;
+      const clean = (t) => String(t || '').replace(/^(✅|✖️)\s*/, '');
+      if (kind === 'week') {
+        h.table({ title: 'Haftalik reja', sub: days[0].label + ' — ' + days[days.length - 1].label, week: true,
+          rows: days.map((d) => {
+            const tasks = d.items.filter((x) => x.kind === 'task' && x.status !== 'Bekor');
+            const blocks = d.items.filter((x) => x.kind === 'block');
+            return { time: d.weekday + ' ' + Number(d.date.slice(8)), title: tasks.length ? tasks.slice(0, 2).map((x) => clean(x.title)).join(', ') + (tasks.length > 2 ? ' +' + (tasks.length - 2) : '') : (blocks.length ? blocks.map((x) => x.title).slice(0, 2).join(', ') : 'Böş kun'), note: tasks.length ? tasks.length + ' ta' : '', block: !tasks.length };
+          }) });
+      } else {
+        const d = days[0];
+        h.table({ title: d.label, sub: d.weekday, isToday: d.date === ymd(today(0)),
+          rows: d.items.filter((x) => x.status !== 'Bekor').map((x) => ({ time: x.start, end: x.end, title: clean(x.title), block: x.kind === 'block', done: x.status === 'Bajarildi' })) });
+      }
+    } catch (e) { tableShown = false; }
   }
 
   // ---------- Ovozni çaliş (24 kHz) ----------
