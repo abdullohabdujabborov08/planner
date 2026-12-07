@@ -450,7 +450,8 @@
 
   /** Gologramma amal kartoçkasi matni: Solih nima qilganini qisqa körsatadi */
   function actionCard(name, a, ok) {
-    const when = [a.new_date || a.date ? String(a.new_date || a.date).slice(5).split('-').reverse().join('.') : '', a.new_start || a.start || ''].filter(Boolean).join(' · ');
+    const dt = String(a.new_date || a.date || ''), dd = /^\d{4}-\d{2}-\d{2}$/.test(dt) ? dt.slice(5).split('-').reverse().join('.') : '';
+    const when = [dd, a.new_start || a.start || ''].filter(Boolean).join(' · ');
     if (!ok) return { title: 'Bajarilmadi', text: a.title || a.block || '', ok: false };
     if (name === 'add_task') return { title: 'Qöşildi', text: (a.title || '') + (when ? ' · ' + when : '') };
     if (name === 'move_task') return { title: 'Köçirildi', text: (a.title || '') + (when ? ' → ' + when : '') };
