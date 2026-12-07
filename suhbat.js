@@ -186,7 +186,7 @@
     resumeNext = !!resume;
     // Avval oxirgi gaplar serverga yozilsin — yangi ruxsatnomadagi xotiraga tuşadi
     commitTurn();
-    await Promise.race([flushLog(), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
+    await Promise.race([flushLog(), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
     let r;
     try {
       // ptt: true — server ruxsatnomada avtomatik "gap tugadi" aniqlaşni öçiradi
