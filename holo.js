@@ -10,7 +10,6 @@
   const BG = '#001936';
   const CROP = { x: 150, y: 90, w: 724, h: 1375 };                      // körinadigan qism (rasm koordinatalarida)
   const HEAD = { x: 400, y: 95, w: 225, h: 280, ox: 112, oy: 260 };     // pivot — böyin
-  const ARM = { x: 640, y: 430, w: 230, h: 735, ox: 60, oy: 40 };       // pivot — yelka
   const PAD = { cx: 512, cy: 1385 };                                    // proyektor diski
   const MAX_DPR = 2;
   const f1 = (n) => n.toFixed(1);
@@ -30,7 +29,7 @@
     '.holo-stage .card.hi{box-shadow:0 0 18px rgba(123,189,232,.9)}',
     '.holo-stage .card.off{opacity:0}',
     '.holo-stage .hclock{position:absolute;left:10px;top:15%;width:clamp(44px,14%,64px);transition:opacity .4s}',
-    // Gologramma jadvali (reja söralganda Solihning qöli yonida paydo böladi)
+    // Gologramma jadvali (reja söralganda Solihning yonida paydo böladi)
     '.holo-stage .htable{position:absolute;right:6px;top:3%;width:57%;max-height:90%;display:flex;flex-direction:column;border-radius:12px;border:1.5px solid rgba(123,189,232,.9);background:linear-gradient(180deg,rgba(10,65,116,.55),rgba(0,29,57,.35));box-shadow:0 0 18px rgba(123,189,232,.45),inset 0 0 22px rgba(123,189,232,.18);color:#BDD8E9;font:500 13px/1.25 Inter,system-ui,sans-serif;transform-origin:0% 85%;transform:scale(.15,.05);opacity:0;transition:transform .55s cubic-bezier(.2,.9,.3,1.15),opacity .35s;pointer-events:none;overflow:hidden}',
     '.holo-stage .htable::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(189,216,233,.06) 0 1px,transparent 1px 4px);animation:hscan 3.5s linear infinite}',
     '@keyframes hscan{from{background-position:0 0}to{background-position:0 40px}}',
@@ -90,7 +89,7 @@
   // ---------- Imo-işoralar ----------
   const env = function (t) { return Math.sin(Math.PI * Math.min(1, Math.max(0, t))); };
   const ACTS = {
-    // Qöl qimirlamaydi (Abdulloh, 2026-12-07): hamma işora bosh, qaraş (lk — yonga, lv — yuqori/past) va mimika bilan
+    // Solihda qöl yöq (Abdulloh, 2026-12-07): hamma işora bosh, qaraş (lk — yonga, lv — yuqori/past) va mimika bilan
     present: { dur: 2.8, emo: 'happy', f: function (t) { const e = env(t), n = Math.sin(t * Math.PI * 4) * e; return { head: { lk: 0.85 * e, r: 5 * e, x: 3 * e, y: 4 * Math.max(0, n) }, body: { y: -3 * e } }; } },
     point: { dur: 2.2, emo: 'happy', f: function (t) { const e = env(t), n = Math.sin(t * Math.PI * 4) * e; return { head: { lk: 0.65 * e, lv: 0.25 * e, r: 3 * e, y: 6 * Math.max(0, n) }, cards: e }; } },
     think: { dur: 3, emo: 'think', f: function (t) { const e = env(t); return { head: { r: -7 * e, y: -3 * e, lk: -0.55 * e, lv: -0.8 * e } }; } },
@@ -146,10 +145,10 @@
     root = mk('div', { class: 'holo-stage', 'aria-hidden': 'true' });
     cv = mk('canvas', { class: 'hcv' }, root);
     ctx = cv.getContext('2d');
-    ['base', 'head', 'arm'].forEach(function (k) {
+    ['base', 'head'].forEach(function (k) {
       const im = new Image();
       im.onload = function () { imgReady++; };
-      im.src = 'holo/' + k + '.jpg';
+      im.src = 'holo/' + k + '.jpg?v=29'; // ?v — yangi rasm eski keşdan olinmasin
       img[k] = im;
     });
     // Halo nuqtasi — bir marta tayyorlanadigan kiçik rasm
@@ -271,7 +270,7 @@
     c.globalAlpha = 1;
     c.clearRect(0, 0, W, H);
     c.fillStyle = BG; c.fillRect(0, 0, W, H);
-    if (imgReady < 3) return;
+    if (imgReady < 2) return;
     if (shift > 0.001) {
       // Jadval oçiq: Solih chaproqqa surilib, biroz kiçrayadi (disk markazi atrofida)
       const ks = v.k * (1 - 0.12 * shift), px = v.tx + PAD.cx * v.k, py = v.ty + PAD.cy * v.k;
@@ -295,8 +294,6 @@
     // Disk halqasi
     c.strokeStyle = 'rgba(200,240,255,' + (0.25 + 0.2 * Math.sin(T * 2.2) + amp * 0.25).toFixed(2) + ')';
     c.lineWidth = 5; c.beginPath(); c.ellipse(PAD.cx, PAD.cy, 205, 34, 0, 0, Math.PI * 2); c.stroke();
-    // Qöl
-    c.drawImage(img.arm, ARM.x, ARM.y + by); // qöl tananing qismi, qimirlamaydi
     // Bosh + yuz
     c.save();
     c.translate(HEAD.x + HEAD.ox + (hm.x || 0) + 8 * look, HEAD.y + HEAD.oy + by + (hm.y || 0) + th.y);
