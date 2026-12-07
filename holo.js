@@ -1,4 +1,4 @@
-// Solih gologrammasi — jonli suhbat ekranidagi personaj (Abdulloh tasdiqlagan 2.5D etalon, 2026-12-07).
+// Solih gologrammasi — jonli suhbat ekranidagi personaj. 2026-12-07: Abdulloh talabi bilan ÖĞRIDAN (frontal) köriniş.
 // Etalon rasmi qatlamlarga ajratilgan (tana, bosh, qöl) va kod bilan jonlantirilgan:
 // nafas, nur oqimi, halo, soat, kartalar (bugungi haqiqiy vazifalar) va nur mimikasi.
 // Oğiz Solihning HAQIQIY ovoziga qarab oçiladi (AnalyserNode). His-tuyğu va imo-işora
@@ -6,13 +6,17 @@
 // Foydalaniş (suhbat.js): SolihHolo.mount(el), .state(s), .level(fn), .say(matn), .gesture(nom), .cards(röyxat), .pause(bool)
 (function () {
   const W = 1024, H = 1536;
-  const CROP = { x: 40, y: 110, w: 960, h: 1310 }; // ekranda körinadigan qism (personaj + disk + kartalar)
+  const CROP = { x: 150, y: 90, w: 724, h: 1375 }; // ekranda körinadigan qism (personaj + disk)
+  // Etalon rasmi (1024×1536) qatlamlari: bosh va qöl alohida harakatlanadi, qolgani — base
+  const HEAD = { x: 400, y: 95, w: 225, h: 280, ox: 112, oy: 260 };   // pivot — böyin
+  const ARM = { x: 640, y: 430, w: 230, h: 735, ox: 60, oy: 40 };     // pivot — yelka
+  const PAD = { cx: 512, cy: 1385 };                                  // proyektor diski
   const NS = 'http://www.w3.org/2000/svg';
   const f1 = (n) => n.toFixed(1);
 
   // ---------- Uslub ----------
   const CSS = [
-    '.holo-stage{position:relative;width:100%;height:clamp(230px,44vh,470px);overflow:hidden;flex:none;contain:strict}',
+    '.holo-stage{position:relative;width:100%;height:clamp(250px,48vh,520px);overflow:hidden;flex:none;contain:strict}',
     '.holo-stage .holo{position:absolute;left:0;top:0;width:1024px;height:1536px;transform-origin:0 0}',
     '.holo-stage .glow{position:absolute;inset:0;mix-blend-mode:screen}',
     '.holo-stage .glow>*,.holo-stage .part>*{position:absolute}',
@@ -25,11 +29,15 @@
     '.holo-stage .fx{left:0;top:0;pointer-events:none}',
     '.holo-stage .face path{fill:#F2FAFF}',
     '.holo-stage .face g{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px #BDD8E9) drop-shadow(0 0 22px #7BBDE8)}',
-    '.holo-stage .card{white-space:nowrap;display:flex;align-items:center;gap:12px;padding:0 14px;border-radius:14px;border:3px solid #6fd0ff;background:linear-gradient(180deg,rgba(40,140,230,.32),rgba(20,90,180,.22));box-shadow:0 0 18px rgba(90,190,255,.75),inset 0 0 16px rgba(90,190,255,.35);color:#e8f7ff;font:500 22px/1.15 Inter,system-ui,sans-serif;transition:box-shadow .3s,opacity .4s;overflow:hidden}',
-    '.holo-stage .card i{width:26px;height:26px;border-radius:50%;background:#bfeaff;box-shadow:0 0 12px #7fd4ff;flex:none}',
-    '.holo-stage .card.done i{background:transparent;border:3px solid #bfeaff}',
-    '.holo-stage .card b{display:block;font-weight:700;font-size:25px;color:#8fdcff}',
-    '.holo-stage .card span{display:block;max-width:118px;overflow:hidden;text-overflow:ellipsis}',
+    '.holo-stage .hcards{position:absolute;right:8px;top:13%;width:clamp(96px,27%,150px);display:flex;flex-direction:column;gap:9px;z-index:2}',
+    '.holo-stage .card{white-space:nowrap;display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:10px;border:1.5px solid #6fd0ff;background:linear-gradient(180deg,rgba(40,140,230,.30),rgba(20,90,180,.20));box-shadow:0 0 10px rgba(90,190,255,.6),inset 0 0 8px rgba(90,190,255,.3);color:#e8f7ff;font:500 11px/1.2 Inter,system-ui,sans-serif;transition:box-shadow .3s,opacity .4s;overflow:hidden}',
+    '.holo-stage .card:nth-child(2){margin-left:12px}',
+    '.holo-stage .card i{width:9px;height:9px;border-radius:50%;background:#bfeaff;box-shadow:0 0 6px #7fd4ff;flex:none}',
+    '.holo-stage .card.done i{background:transparent;border:1.5px solid #bfeaff}',
+    '.holo-stage .card div{min-width:0}',
+    '.holo-stage .card b{display:block;font-weight:700;font-size:12.5px;color:#8fdcff}',
+    '.holo-stage .card span{display:block;overflow:hidden;text-overflow:ellipsis}',
+    '.holo-stage .hclock{position:absolute;left:10px;top:15%;width:clamp(44px,14%,64px);z-index:2;filter:drop-shadow(0 0 6px #6fd0ff)}',
     '.holo-stage .card.hi{box-shadow:0 0 34px rgba(120,210,255,1),inset 0 0 22px rgba(120,210,255,.5)}',
     '.holo-stage .card.off{opacity:0}',
     '.talk.has-holo .talk-orb-wrap{padding:4px 0 6px;gap:8px}',
@@ -41,7 +49,7 @@
   ].join('\n');
 
   // ---------- Mimika (Mimika 2.0 geometriyasi, bosh qatlami koordinatalarida) ----------
-  const FACE = { ox: 464.6 - 276, oy: 311.5 - 129, R: 110.9, yaw: 26 * Math.PI / 180, roll: -6 * Math.PI / 180, eyeU: 43.7, mouthV: 89.6 };
+  const FACE = { ox: 112, oy: 133, R: 80, yaw: 0, roll: 0, eyeU: 31.5, mouthV: 64 }; // öğridan: köz çizigi rasmda y=228
   const S = FACE.R / 52;
   const EMO = {
     calm: { rx: 5, t: 10, b: 10, ang: 0, w: 11, c: 4, c2: 1, glow: 1 },
@@ -101,8 +109,13 @@
   let act = null, actT = 0, baseEmo = 'calm', moodEmo = null, moodUntil = 0;
   let talking = false, levelFn = null, amp = 0, blink = 1, blinkT = -1, nextBlink = 1.5, glitch = 0;
   let lastGesture = 0, T = 0, last = 0, lastDraw = 0;
+  // Paydo bölis («şişadan çiqqan jin»): diskdan nur, tana pastdan yuqoriga buralib şakllanadi, oxirida yuz yonadi
+  const INTRO_SEC = 3.2;
+  let intro = -1; // -1 — tugagan, 0..1 — jarayon
+  const SPIRAL = [];
+  for (let i = 0; i < 90; i++) SPIRAL.push({ a: Math.random() * Math.PI * 2, h: Math.random(), sp: 2 + Math.random() * 3, v: 0.25 + Math.random() * 0.5, s: 1.5 + Math.random() * 3 });
   const fp = Object.assign({}, EMO.calm);
-  const orbs = [{ cx: 405, cy: 262, rx: 228, ry: 70, rot: -10, n: 4, sp: 0.35 }, { cx: 412, cy: 292, rx: 196, ry: 56, rot: 9, n: 3, sp: -0.5 }];
+  const orbs = [{ cx: 512, cy: 165, rx: 212, ry: 36, rot: 0, n: 4, sp: 0.35 }, { cx: 512, cy: 230, rx: 202, ry: 40, rot: 0, n: 3, sp: -0.5 }];
   let P = [];
 
   function mk(tag, attrs, parent, svg) {
@@ -127,42 +140,43 @@
     mk('stop', { offset: '0', 'stop-color': '#ffffff' }, rg, true);
     mk('stop', { offset: '.35', 'stop-color': '#bfeaff' }, rg, true);
     mk('stop', { offset: '1', 'stop-color': '#3fa9ff', 'stop-opacity': '0' }, rg, true);
-    mk('ellipse', { cx: 790, cy: 470, rx: 205, ry: 160, fill: 'none', stroke: '#6fc8ff', 'stroke-width': 2.5, 'stroke-dasharray': '3 12', 'stroke-linecap': 'round', opacity: '.55', transform: 'rotate(-8 790 470)' }, fx, true);
-    parts.pad = mk('ellipse', { cx: 512, cy: 1300, rx: 150, ry: 26, fill: 'none', stroke: '#c8f0ff', 'stroke-width': 5 }, fx, true);
+    parts.pad = mk('ellipse', { cx: PAD.cx, cy: PAD.cy, rx: 205, ry: 34, fill: 'none', stroke: '#c8f0ff', 'stroke-width': 5 }, fx, true);
     parts.halo = [];
     orbs.forEach(function (o) { const l = []; for (let j = 0; j < o.n; j++) l.push(mk('circle', { r: j ? 7 : 11, fill: 'url(#holoDot)' }, fx, true)); parts.halo.push(l); });
-    // Soat — hozirgi vaqt
-    const ck = mk('svg', { class: 'fx', viewBox: '0 0 1024 1536', width: W, height: H, style: 'filter:drop-shadow(0 0 10px #6fd0ff)' }, glow, true);
-    mk('circle', { cx: 800, cy: 292, r: 72, fill: 'rgba(20,90,180,.18)', stroke: '#bfeaff', 'stroke-width': 7 }, ck, true);
-    mk('circle', { cx: 800, cy: 292, r: 88, fill: 'none', stroke: '#6fc8ff', 'stroke-width': 2, 'stroke-dasharray': '2 9', opacity: '.6' }, ck, true);
+    // Qöl va bosh (mimika bilan)
+    const box = function (b) { return 'left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px;height:' + b.h + 'px;transform-origin:' + b.ox + 'px ' + b.oy + 'px'; };
+    parts.arm = mk('div', { class: 'part', style: box(ARM) }, glow);
+    mk('img', { src: 'holo/arm.jpg', alt: '', style: 'left:0;top:0;width:' + ARM.w + 'px;height:' + ARM.h + 'px' }, parts.arm);
+    parts.head = mk('div', { class: 'part', style: box(HEAD) }, glow);
+    mk('img', { src: 'holo/head.jpg', alt: '', style: 'left:0;top:0;width:' + HEAD.w + 'px;height:' + HEAD.h + 'px' }, parts.head);
+    const face = mk('svg', { class: 'face', viewBox: '0 0 ' + HEAD.w + ' ' + HEAD.h, width: HEAD.w, height: HEAD.h, style: 'left:0;top:0;overflow:visible' }, parts.head, true);
+    const g = mk('g', {}, face, true);
+    parts.faceG = face;
+    parts.eL = mk('path', {}, g, true); parts.eR = mk('path', {}, g, true); parts.mo = mk('path', {}, g, true);
+    mk('div', { class: 'scan' }, glow);
+    // Soat va kartalar — sahna ustida, oddiy ölçamda (telefonda öqiladigan bölsin)
+    const ck = mk('svg', { class: 'hclock', viewBox: '-4 -4 208 208' }, root, true);
+    parts.clock = ck;
+    mk('circle', { cx: 100, cy: 100, r: 72, fill: 'rgba(20,90,180,.18)', stroke: '#bfeaff', 'stroke-width': 7 }, ck, true);
+    mk('circle', { cx: 100, cy: 100, r: 88, fill: 'none', stroke: '#6fc8ff', 'stroke-width': 2, 'stroke-dasharray': '2 9', opacity: '.6' }, ck, true);
     for (let i = 0; i < 12; i++) {
       const a = i * Math.PI / 6, r1 = i % 3 ? 60 : 54;
-      mk('line', { x1: 800 + Math.sin(a) * r1, y1: 292 - Math.cos(a) * r1, x2: 800 + Math.sin(a) * 66, y2: 292 - Math.cos(a) * 66, stroke: '#bfeaff', 'stroke-width': i % 3 ? 2 : 5, 'stroke-linecap': 'round' }, ck, true);
+      mk('line', { x1: 100 + Math.sin(a) * r1, y1: 100 - Math.cos(a) * r1, x2: 100 + Math.sin(a) * 66, y2: 100 - Math.cos(a) * 66, stroke: '#bfeaff', 'stroke-width': i % 3 ? 2 : 5, 'stroke-linecap': 'round' }, ck, true);
     }
-    parts.hh = mk('line', { x1: 800, y1: 292, x2: 800, y2: 252, stroke: '#e8f7ff', 'stroke-width': 7, 'stroke-linecap': 'round' }, ck, true);
-    parts.mh = mk('line', { x1: 800, y1: 292, x2: 800, y2: 236, stroke: '#e8f7ff', 'stroke-width': 5, 'stroke-linecap': 'round' }, ck, true);
-    mk('circle', { cx: 800, cy: 292, r: 7, fill: '#e8f7ff' }, ck, true);
-    // Kartalar (bugungi yaqin vazifalar)
-    const CARD_POS = [[600, 386, 192, 92], [810, 446, 190, 92], [668, 536, 192, 92]]; // telefonda öqilişi uçun etalondan biroz katta
-    parts.cards = CARD_POS.map(function (p) {
-      const c = mk('div', { class: 'card off', style: 'left:' + p[0] + 'px;top:' + p[1] + 'px;width:' + p[2] + 'px;height:' + p[3] + 'px' }, glow);
+    parts.hh = mk('line', { x1: 100, y1: 100, x2: 100, y2: 60, stroke: '#e8f7ff', 'stroke-width': 7, 'stroke-linecap': 'round' }, ck, true);
+    parts.mh = mk('line', { x1: 100, y1: 100, x2: 100, y2: 44, stroke: '#e8f7ff', 'stroke-width': 5, 'stroke-linecap': 'round' }, ck, true);
+    mk('circle', { cx: 100, cy: 100, r: 7, fill: '#e8f7ff' }, ck, true);
+    const hc = mk('div', { class: 'hcards' }, root);
+    parts.cards = [0, 1, 2].map(function () {
+      const c = mk('div', { class: 'card off' }, hc);
       mk('i', {}, c); const d = mk('div', {}, c); mk('b', {}, d); mk('span', {}, d);
       return c;
     });
-    // Qöl va bosh (mimika bilan)
-    parts.arm = mk('div', { class: 'part', style: 'left:614px;top:614px;width:377px;height:334px;transform-origin:41px 286px' }, glow);
-    mk('img', { src: 'holo/arm.jpg', alt: '', style: 'left:0;top:0;width:377px;height:334px' }, parts.arm);
-    parts.head = mk('div', { class: 'part', style: 'left:276px;top:129px;width:287px;height:358px;transform-origin:144px 349px' }, glow);
-    mk('img', { src: 'holo/head.jpg', alt: '', style: 'left:0;top:0;width:287px;height:358px' }, parts.head);
-    const face = mk('svg', { class: 'face', viewBox: '0 0 287 358', width: 287, height: 358, style: 'left:0;top:0;overflow:visible' }, parts.head, true);
-    const g = mk('g', {}, face, true);
-    parts.eL = mk('path', {}, g, true); parts.eR = mk('path', {}, g, true); parts.mo = mk('path', {}, g, true);
-    mk('div', { class: 'scan' }, glow);
     parts.ctx = parts.flow.getContext('2d');
     P = [];
     for (let i = 0; i < 150; i++) {
-      const x0 = 260 + Math.random() * 350;
-      P.push({ x: 435 + (x0 - 435) * (0.55 + Math.random() * 0.45), y: 880 + Math.random() * 400, v: 90 + Math.random() * 160, l: 14 + Math.random() * 46, a: 0.25 + Math.random() * 0.75, w: Math.random() < 0.2 ? 3 : 2 });
+      const x0 = 345 + Math.random() * 335;
+      P.push({ x: 512 + (x0 - 512) * (0.55 + Math.random() * 0.45), y: 830 + Math.random() * 480, v: 90 + Math.random() * 160, l: 14 + Math.random() * 46, a: 0.25 + Math.random() * 0.75, w: Math.random() < 0.2 ? 3 : 2 });
     }
   }
 
@@ -202,6 +216,7 @@
     lastDraw = now;
     const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; T += dt;
     let m = {};
+    if (intro >= 0) { intro += dt / INTRO_SEC; if (intro >= 1) { intro = -1; endIntro(); } }
     if (act) { const A = ACTS[act]; actT += dt / A.dur; m = A.f(actT); if (actT >= 1) { act = null; m = {}; } }
     const A = act ? ACTS[act] : null;
     if (moodEmo && T > moodUntil) moodEmo = null;
@@ -256,15 +271,77 @@
     cx.clearRect(0, 0, W, H);
     cx.lineCap = 'round';
     P.forEach(function (p) {
-      p.y += p.v * dt * (1 + amp * 0.8); if (p.y > 1290) p.y = 890 + Math.random() * 40;
-      const f = Math.min(1, (p.y - 890) / 80) * Math.min(1, (1295 - p.y) / 70);
+      p.y += p.v * dt * (1 + amp * 0.8); if (p.y > 1345) p.y = 830 + Math.random() * 40;
+      const f = Math.min(1, (p.y - 830) / 80) * Math.min(1, (1350 - p.y) / 70);
       cx.strokeStyle = 'rgba(150,215,255,' + (p.a * f * 0.8).toFixed(3) + ')'; cx.lineWidth = p.w;
       cx.beginPath(); cx.moveTo(p.x, p.y - p.l); cx.lineTo(p.x, p.y); cx.stroke();
     });
+    if (intro >= 0) drawIntro(cx, intro);
     // Soat
     const d = new Date();
-    parts.hh.setAttribute('transform', 'rotate(' + ((d.getHours() % 12) * 30 + d.getMinutes() * 0.5) + ' 800 292)');
-    parts.mh.setAttribute('transform', 'rotate(' + (d.getMinutes() * 6) + ' 800 292)');
+    parts.hh.setAttribute('transform', 'rotate(' + ((d.getHours() % 12) * 30 + d.getMinutes() * 0.5) + ' 100 100)');
+    parts.mh.setAttribute('transform', 'rotate(' + (d.getMinutes() * 6) + ' 100 100)');
+  }
+
+  const sm = function (a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+  /** Paydo bölis kadri: p = 0..1 */
+  function drawIntro(cx, p) {
+    // 1) 0–0.18: faqat disk yonadi; 2) 0.15–0.85: tana pastdan yuqoriga şakllanadi (tor → keng); 3) 0.8–1: yuz, kartalar, soat
+    const rise = sm(0.15, 0.85, p);
+    const edge = 1450 - rise * 1380;                 // şakllaniş çizigi (y)
+    const pct = function (y) { return (y / H * 100).toFixed(2) + '%'; };
+    const mask = 'linear-gradient(to bottom, transparent ' + pct(edge - 90) + ', #000 ' + pct(edge + 10) + ')';
+    glow.style.webkitMaskImage = mask; glow.style.maskImage = mask;
+    const sx = 0.45 + 0.55 * sm(0.1, 0.9, p);
+    glow.style.transformOrigin = PAD.cx + 'px ' + PAD.cy + 'px';
+    glow.style.transform = 'scale(' + sx.toFixed(3) + ',' + (0.9 + 0.1 * sm(0.1, 0.9, p)).toFixed(3) + ')';
+    const late = sm(0.8, 1, p);
+    parts.faceG.style.opacity = late.toFixed(2);
+    parts.clock.style.opacity = late.toFixed(2);
+    parts.cards.forEach(function (c, i) { c.style.opacity = c.classList.contains('off') ? '' : sm(0.82 + i * 0.05, 0.95 + i * 0.05, p).toFixed(2); });
+    // Disk pulsi va miltillaş
+    glow.style.filter = 'brightness(' + (1.15 + 0.5 * (1 - rise) * (Math.random() < 0.15 ? 0.4 : 1)).toFixed(2) + ')';
+    // Buralib köţariladigan nur zarralari (jin tutuni)
+    const top = Math.max(edge, 120);
+    SPIRAL.forEach(function (q) {
+      q.h += q.v * 0.03; if (q.h > 1) q.h = 0;
+      q.a += q.sp * 0.03;
+      const y = PAD.cy - q.h * (PAD.cy - top);
+      const r = 30 + q.h * 230 * sx;
+      const x = PAD.cx + Math.cos(q.a) * r;
+      const al = Math.sin(Math.PI * q.h) * (1 - late);
+      cx.fillStyle = 'rgba(190,235,255,' + al.toFixed(3) + ')';
+      cx.beginPath(); cx.arc(x, y + Math.sin(q.a) * r * 0.18, q.s, 0, Math.PI * 2); cx.fill();
+    });
+    // Şakllaniş çizigidagi yorqin halqa
+    if (rise > 0 && rise < 1) {
+      cx.strokeStyle = 'rgba(200,240,255,' + (0.8 * (1 - late)).toFixed(2) + ')';
+      cx.lineWidth = 6;
+      cx.beginPath(); cx.ellipse(PAD.cx, edge, 280 * sx, 24, 0, 0, Math.PI * 2); cx.stroke();
+    }
+  }
+
+  function endIntro() {
+    glow.style.webkitMaskImage = ''; glow.style.maskImage = '';
+    glow.style.transform = '';
+    parts.faceG.style.opacity = ''; parts.clock.style.opacity = '';
+    parts.cards.forEach(function (c) { c.style.opacity = ''; });
+  }
+
+  function startIntro() {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !parts.faceG) return;
+    intro = 0; act = null; glitch = 0;
+    SPIRAL.forEach(function (q) { q.h = Math.random() * 0.3; });
+    api.gesture && setTimeout(function () { if (mounted) api.gesture('greet'); }, INTRO_SEC * 1000 + 100);
+    drawIntroStart();
+  }
+  // Birinçi kadrdan oldin ham yaşirin bölsin (miltillab körinmasin)
+  function drawIntroStart() {
+    const mask = 'linear-gradient(to bottom, transparent 99%, #000 100%)';
+    glow.style.webkitMaskImage = mask; glow.style.maskImage = mask;
+    parts.faceG.style.opacity = '0'; parts.clock.style.opacity = '0';
   }
 
   function run() { if (!raf && !paused && mounted) { last = 0; raf = requestAnimationFrame(frame); } }
@@ -276,7 +353,10 @@
     mount: function (parent, before) {
       if (!root) { build(); if (window.ResizeObserver) new ResizeObserver(fit).observe(root); window.addEventListener('resize', fit); }
       if (root.parentNode !== parent) parent.insertBefore(root, before || parent.firstChild);
-      mounted = true; fit(); run();
+      const fresh = !mounted;
+      mounted = true; fit();
+      if (fresh) { lastGesture = -10; startIntro(); }
+      run();
       return root;
     },
     unmount: function () { mounted = false; stop(); },
@@ -302,6 +382,8 @@
       for (let i = 0; i < MOODS.length; i++) if (MOODS[i][1].test(s)) { api.mood(MOODS[i][0], 6); break; }
       for (let i = 0; i < GESTURES.length; i++) if (GESTURES[i][1].test(s)) { api.gesture(GESTURES[i][0]); break; }
     },
+    /** Sinov uçun: paydo bölisni p (0..1) holatida körsatiş */
+    introAt: function (p) { if (parts.faceG) { intro = p; drawIntro(parts.ctx, p); } },
     /** Kartalar: [{ start: '15:00', title: 'Creatine', done: false }] (3 tagaça) */
     cards: function (list) {
       if (!root) build();
