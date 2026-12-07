@@ -50,11 +50,17 @@ function setToken(t) {
 /** Apps Script'ga POST (text/plain — CORS "preflight"siz) */
 async function api(action, payload = {}) {
   const auth = IN_TELEGRAM ? { initData: tg.initData } : { token: getToken() };
-  const res = await fetch(API_URL + '?api=1', {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(Object.assign({ action }, auth, payload))
-  });
+  let res;
+  try {
+    res = await fetch(API_URL + '?api=1', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action }, auth, payload))
+    });
+  } catch (e) {
+    // Inglizça "Failed to fetch" örniga tuşunarli xabar
+    throw new Error('Internet bilan aloqa yöq');
+  }
   const data = await res.json();
   if (data.error === 'auth') {
     if (!IN_TELEGRAM) { setToken(null); go('login'); }
@@ -144,7 +150,7 @@ async function loadHome() {
     writeCache(data.days);
     renderSummary(data.days[0]);
   } catch (e) {
-    if (!cached) $('sumNext').textContent = '⚠️ ' + e.message;
+    if (!cached) $('sumNext').innerHTML = ico('alert', 'xs') + esc(e.message);
   }
 }
 
@@ -184,7 +190,7 @@ async function loadPlanner() {
     render(data.days);
   } catch (e) {
     if (!cached) {
-      list.innerHTML = '<div class="error">⚠️ ' + esc(e.message) + '<button class="btn-ghost" id="retryBtn">' + ico('refresh') + '<span>Qayta urinib köriş</span></button></div>';
+      list.innerHTML = '<div class="error">' + ico('alert', 'xs') + esc(e.message) + '<button class="btn-ghost" id="retryBtn">' + ico('refresh') + '<span>Qayta urinib köriş</span></button></div>';
       $('retryBtn').onclick = loadPlanner;
     } else {
       toast('⚠️ Internet yöq — oxirgi saqlangan reja');
@@ -967,7 +973,7 @@ function esc(s) {
 
 let toastTimer;
 // Xabar boşidagi emoji örniga palitradagi ikonka
-const TOAST_ICONS = [['⚠️', 'alert'], ['✅', 'check-circle'], ['➡️', 'arrow'], ['🔔', 'bell'], ['📨', 'send'], ['🎙', 'mic'], ['↩️', 'refresh'], ['🔁', 'repeat']];
+const TOAST_ICONS = [['⚠️', 'alert'], ['✅', 'check-circle'], ['➡️', 'arrow'], ['🔔', 'bell'], ['📨', 'send'], ['🎙', 'mic'], ['↩️', 'refresh'], ['🔁', 'repeat'], ['✖️', 'ban']];
 
 function toast(text) {
   const t = $('toast');

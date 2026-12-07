@@ -62,7 +62,7 @@ body.talk-open { overflow: hidden; }
 .tmsg.sys { align-self: center; max-width: 92%; background: none; color: var(--c5); font-size: 13px; text-align: center; padding: 4px 8px; }
 .tchip {
   align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
-  font-size: 12.5px; color: var(--c5); border: 1px dashed var(--line-2);
+  font-size: 13px; color: var(--c5); border: 1px dashed var(--line-2);
 }
 .tchip .i { width: 14px; height: 14px; }
 

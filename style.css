@@ -10,13 +10,16 @@
   --c7: #BDD8E9;   /* muz — asosiy matn */
 
   --bg: var(--c1);
-  --text: #F2F8FC;
+  /* Hamma ranglar faqat palitradan (c1–c7) yoki ularning aralaşmasidan */
+  --text: color-mix(in srgb, var(--c7) 22%, #fff);
   --text-2: var(--c7);
   --muted: rgba(189, 216, 233, .62);
   --surface: rgba(10, 65, 116, .34);
   --surface-2: rgba(10, 65, 116, .58);
-  --surface-solid: #052F56;
-  --sheet: #03284B;
+  --surface-solid: color-mix(in srgb, var(--c2) 45%, var(--c1));
+  --block-bg: color-mix(in srgb, var(--c2) 55%, var(--c1));
+  --block-hard: color-mix(in srgb, var(--c2) 60%, var(--c3));
+  --sheet: color-mix(in srgb, var(--c2) 30%, var(--c1));
   --line: rgba(110, 162, 179, .22);
   --line-2: rgba(123, 189, 232, .42);
   --accent: var(--c6);
@@ -100,7 +103,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .btn-ghost.del .i { color: var(--c5); }
 
 .icon-btn {
-  width: 42px; height: 42px; border-radius: 13px; border: 1px solid var(--line);
+  width: 44px; height: 44px; border-radius: 13px; border: 1px solid var(--line);
   background: var(--surface); display: grid; place-items: center; padding: 0; color: var(--c7);
 }
 .icon-btn:active:not(:disabled) { transform: scale(.88); background: var(--surface-2); }
@@ -144,7 +147,7 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .summary {
   width: 100%; text-align: left; border: 1px solid rgba(123, 189, 232, .25); border-radius: var(--radius); padding: 18px;
-  background: linear-gradient(140deg, var(--c2), #164e80 55%, var(--c3));
+  background: linear-gradient(140deg, var(--c2), color-mix(in srgb, var(--c2) 70%, var(--c3)) 55%, var(--c3));
   box-shadow: 0 16px 40px rgba(0, 10, 25, .45), inset 0 1px 0 rgba(189, 216, 233, .15);
 }
 .summary:active:not(:disabled) { transform: scale(.985); }
@@ -169,7 +172,7 @@ button:focus:not(:focus-visible) { outline: none; }
 @media (hover: hover) { .quick-btn:hover { border-color: var(--line-2); background: var(--surface-2); } }
 
 .section {
-  display: flex; align-items: center; gap: 8px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .1em;
+  display: flex; align-items: center; gap: 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .1em;
   color: var(--c5); margin: 26px 2px 12px;
 }
 .section .i { width: 16px; height: 16px; }
@@ -204,7 +207,7 @@ button:focus:not(:focus-visible) { outline: none; }
 }
 .tab {
   flex: 1; border: 0; background: none; padding: 7px 0 6px; border-radius: 12px; color: var(--c5);
-  font-weight: 600; font-size: 12.5px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font-weight: 600; font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 3px;
 }
 .tab .i { width: 19px; height: 19px; }
 .tab.active { background: linear-gradient(150deg, var(--c3), var(--c2)); color: var(--text); box-shadow: 0 4px 14px rgba(0, 10, 25, .35); }
@@ -215,7 +218,7 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .day { border-radius: var(--radius); margin-bottom: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
 .day-head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 9px; font-weight: 700; color: var(--text); }
-.day-head span { color: var(--c5); font-weight: 600; font-size: 12.5px; }
+.day-head span { color: var(--c5); font-weight: 600; font-size: 13px; }
 .empty { padding: 4px 16px 16px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .empty .i { width: 18px; height: 18px; color: var(--c5); }
 
@@ -232,16 +235,18 @@ button:focus:not(:focus-visible) { outline: none; }
 .item.late .time::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 5px 1px 0; border-radius: 50%; background: var(--c6); box-shadow: 0 0 0 3px rgba(123, 189, 232, .2); }
 .item .title .i.xs { color: var(--c6); }
 
+/* Körinişi 26px doira, lekin bosiş maydoni 44px (iPhone talabi): şaffof çet + içki halqa */
 .check {
-  width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid rgba(189, 216, 233, .45);
-  background: none; padding: 0; display: grid; place-items: center; color: var(--c1);
+  width: 44px; height: 44px; margin: -9px; flex: none; border-radius: 50%; border: 9px solid transparent;
+  background: none; background-clip: padding-box; box-shadow: inset 0 0 0 2px rgba(189, 216, 233, .45);
+  padding: 0; display: grid; place-items: center; color: var(--c1);
 }
 .check .i { width: 14px; height: 14px; stroke-width: 3; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .25s var(--ease); }
 .check:active:not(:disabled) { transform: scale(.82); }
-@media (hover: hover) { .check:hover { border-color: var(--c6); background: rgba(123, 189, 232, .12); } .check:hover .i { opacity: .5; transform: scale(1); color: var(--c6); } }
-.item.done .check { background: var(--c6); border-color: var(--c6); }
+@media (hover: hover) { .check:hover { box-shadow: inset 0 0 0 2px var(--c6); background: rgba(123, 189, 232, .12); } .check:hover .i { opacity: .5; transform: scale(1); color: var(--c6); } }
+.item.done .check { background: var(--c6); background-clip: padding-box; box-shadow: inset 0 0 0 2px var(--c6); }
 .item.done .check .i { opacity: 1; transform: scale(1); color: var(--c1); }
-.more { width: 34px; height: 34px; border: 0; border-radius: 10px; background: none; color: var(--c5); padding: 0; display: grid; place-items: center; }
+.more { width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--c5); padding: 0; display: grid; place-items: center; }
 .more:active:not(:disabled) { transform: scale(.88); background: var(--surface-2); }
 @media (hover: hover) { .more:hover { background: var(--surface-2); color: var(--c7); } }
 
@@ -351,16 +356,16 @@ label { display: block; font-size: 13px; color: var(--c5); margin-bottom: 12px; 
 .cal-toolbar h2 em { font-style: normal; color: var(--c5); font-weight: 600; }
 .cal.loading .cal-toolbar h2 { animation: pulse 1.2s infinite; }
 .seg { display: flex; padding: 3px; border-radius: 13px; background: rgba(0, 29, 57, .55); border: 1px solid var(--line); }
-.seg button { white-space: nowrap; border: 0; background: none; padding: 7px 12px; border-radius: 10px; color: var(--c5); font-weight: 600; font-size: 13px; }
+.seg button { white-space: nowrap; border: 0; background: none; padding: 7px 12px; min-height: 38px; border-radius: 10px; color: var(--c5); font-weight: 600; font-size: 13px; }
 .seg button.active { background: linear-gradient(150deg, var(--c3), var(--c2)); color: var(--text); }
 @media (hover: hover) { .seg button:not(.active):hover { color: var(--c7); background: rgba(10, 65, 116, .35); } }
 .pill {
   display: flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); background: var(--surface);
-  border-radius: 13px; padding: 7px 13px; font-weight: 700; font-size: 13px; color: var(--c7); min-height: 36px;
+  border-radius: 13px; padding: 7px 13px; font-weight: 700; font-size: 13px; color: var(--c7); min-height: 44px;
 }
 .pill .i { width: 16px; height: 16px; color: var(--c6); }
 @media (hover: hover) { .pill:hover { background: var(--surface-2); border-color: var(--c6); } }
-.icon-btn.sm { width: 36px; height: 36px; border-radius: 11px; }
+.icon-btn.sm { width: 44px; height: 44px; border-radius: 11px; }
 .icon-btn.sm .i { width: 18px; height: 18px; }
 
 .cal-scroll {
@@ -368,29 +373,29 @@ label { display: block; font-size: 13px; color: var(--c5); margin-bottom: 12px; 
   border: 1px solid var(--line); border-radius: var(--radius); background: rgba(0, 18, 36, .45);
 }
 .cal-head, .cal-body { display: grid; grid-template-columns: var(--gutter) repeat(var(--n, 7), minmax(0, 1fr)); }
-.cal-head { position: sticky; top: 0; z-index: 6; background: #03284B; border-bottom: 1px solid var(--line); }
-.cal-corner { font-size: 10px; color: var(--c5); display: grid; place-items: end center; padding-bottom: 10px; }
+.cal-head { position: sticky; top: 0; z-index: 6; background: var(--sheet); border-bottom: 1px solid var(--line); }
+.cal-corner { font-size: 13px; color: var(--c5); display: grid; place-items: end center; padding-bottom: 10px; }
 .cal-dh {
   border: 0; background: none; padding: 7px 2px 5px; display: flex; flex-wrap: wrap; align-items: center;
   justify-content: center; column-gap: 6px; color: var(--c7); border-radius: 0;
 }
 .cal-dh:active:not(:disabled) { transform: none; background: rgba(123, 189, 232, .08); }
 @media (hover: hover) { .cal-dh:hover { background: rgba(123, 189, 232, .06); } }
-.cal-dh span { font-size: 12px; color: var(--c5); font-weight: 600; }
+.cal-dh span { font-size: 13px; color: var(--c5); font-weight: 600; }
 .cal-dh b { font-size: 17px; font-weight: 600; min-width: 28px; height: 28px; line-height: 28px; border-radius: 9px; padding: 0 4px; color: var(--text); }
-.cal-dh small { width: 100%; font-size: 10.5px; color: var(--c5); line-height: 1.3; }
+.cal-dh small { width: 100%; font-size: 13px; color: var(--c5); line-height: 1.3; }
 .cal-dh.today span { color: var(--c6); }
 .cal-dh.today b { background: var(--c6); color: var(--c1); box-shadow: 0 4px 14px rgba(123, 189, 232, .35); }
 
 .cal-gutter, .cal-col { position: relative; height: calc(24 * var(--hour, 48px)); }
 .cal-gutter span {
   position: absolute; right: 8px; transform: translateY(-50%);
-  font-size: 11px; color: var(--c5); font-variant-numeric: tabular-nums;
+  font-size: 13px; color: var(--c5); font-variant-numeric: tabular-nums;
 }
 .cal-gutter span.near { visibility: hidden; }
 .now-label {
   position: absolute; right: 3px; transform: translateY(-50%); z-index: 3; font-style: normal;
-  font-size: 10.5px; font-weight: 800; background: var(--c6); color: var(--c1);
+  font-size: 13px; font-weight: 800; background: var(--c6); color: var(--c1);
   padding: 1px 5px; border-radius: 6px; font-variant-numeric: tabular-nums;
 }
 .cal-col {
@@ -409,15 +414,15 @@ label { display: block; font-size: 13px; color: var(--c5); margin-bottom: 12px; 
 /* Bloklar va vazifalar (ustma-ust tuşganda ham aniq körinişi uçun ranglar tiniq) */
 .ev {
   position: absolute; z-index: 1; border: 0; margin: 0; text-align: left; padding: 3px 6px; border-radius: 8px;
-  display: flex; flex-direction: column; gap: 1px; font-size: 12px; line-height: 1.25; color: var(--text);
+  display: flex; flex-direction: column; gap: 1px; font-size: 13px; line-height: 1.25; color: var(--text);
 }
 .ev b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ev span { font-size: 11px; color: rgba(189, 216, 233, .75); font-weight: 400; }
+.ev span { font-size: 13px; color: rgba(189, 216, 233, .75); font-weight: 400; }
 .ev:active:not(:disabled) { transform: scale(.97); filter: brightness(1.2); }
 @media (hover: hover) { .ev:hover { filter: brightness(1.18); z-index: 3; } }
-.ev.block { background: #06335C; border-left: 3px solid var(--c3); color: var(--c7); }
+.ev.block { background: var(--block-bg); border-left: 3px solid var(--c3); color: var(--c7); }
 .ev.block b { color: var(--c7); }
-.ev.block.hard { background: #20548A; border-left-color: var(--c6); }
+.ev.block.hard { background: var(--block-hard); border-left-color: var(--c6); }
 .ev.block.hard b { color: var(--text); }
 .ev.task { z-index: 2; background: var(--c6); border-left: 3px solid var(--c2); color: var(--c1); box-shadow: 0 0 0 1px var(--c1), 0 4px 12px rgba(0, 10, 25, .4); }
 .ev.task b { color: var(--c1); }
@@ -430,11 +435,11 @@ label { display: block; font-size: 13px; color: var(--c5); margin-bottom: 12px; 
 /* Kiçik oylik kalendar */
 .mini-head { display: flex; justify-content: space-between; align-items: center; margin: 4px 2px 8px; color: var(--text); }
 .mini-head span { display: flex; gap: 4px; }
-.mini-nav { width: 30px; height: 30px; border: 0; border-radius: 9px; background: none; color: var(--c5); display: grid; place-items: center; padding: 0; }
+.mini-nav { width: 44px; height: 44px; border: 0; border-radius: 9px; background: none; color: var(--c5); display: grid; place-items: center; padding: 0; }
 .mini-nav .i { width: 16px; height: 16px; }
 @media (hover: hover) { .mini-nav:hover { background: var(--surface-2); color: var(--c7); } }
 .mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
-.mini .mh { font-size: 11px; color: var(--c5); padding: 4px 0; font-weight: 600; }
+.mini .mh { font-size: 13px; color: var(--c5); padding: 4px 0; font-weight: 600; }
 .mini button { border: 0; background: none; height: 30px; border-radius: 9px; font-size: 13px; color: var(--c7); padding: 0; }
 .mini button:active:not(:disabled) { transform: scale(.88); }
 @media (hover: hover) { .mini button:hover { background: var(--surface-2); } }
@@ -443,10 +448,10 @@ label { display: block; font-size: 13px; color: var(--c5); margin-bottom: 12px; 
 .mini button.today { background: var(--c6); color: var(--c1); font-weight: 800; }
 .legend { margin-top: 20px; display: grid; gap: 9px; font-size: 13px; color: var(--c7); padding: 0 4px; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; }
-.lg-block { background: #06335C; border-left: 3px solid var(--c3); }
-.lg-hard { background: #20548A; border-left: 3px solid var(--c6); }
+.lg-block { background: var(--block-bg); border-left: 3px solid var(--c3); }
+.lg-hard { background: var(--block-hard); border-left: 3px solid var(--c6); }
 .lg-task { background: var(--c6); border-left: 3px solid var(--c2); }
-.cal-hint { margin: 18px 4px 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.cal-hint { margin: 18px 4px 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
 .cal-hint p { margin: 0 0 8px; display: flex; gap: 7px; align-items: flex-start; }
 .cal-hint .i { width: 15px; height: 15px; color: var(--c5); margin-top: 1px; }
 kbd { font: 600 11px/1 inherit; padding: 2px 5px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--surface); color: var(--c7); }
@@ -460,16 +465,16 @@ kbd { font: 600 11px/1 inherit; padding: 2px 5px; border-radius: 5px; border: 1p
 
 /* Telefon */
 @media (max-width: 600px) {
-  .cal { --gutter: 42px; }
+  .cal { --gutter: 52px; }
   .cal-toolbar h2 { font-size: 19px; flex-basis: 100%; }
   .cal-toolbar .seg { flex: 1; }
   .cal-toolbar .seg button { flex: 1; }
   .cal-toolbar .seg button { padding: 7px 8px; }
-  .cal-toolbar .pill { padding: 0; width: 36px; justify-content: center; }
+  .cal-toolbar .pill { padding: 0; width: 44px; justify-content: center; }
   .cal-toolbar .pill span { display: none; }
-  .ev { padding: 2px 4px; font-size: 11px; }
-  .ev span { font-size: 10px; }
-  .cal-gutter span { right: 5px; font-size: 10px; }
+  .ev { padding: 2px 4px; font-size: 13px; }
+  .ev span { font-size: 13px; }
+  .cal-gutter span { right: 5px; font-size: 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

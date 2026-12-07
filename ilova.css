@@ -24,7 +24,7 @@
 .dc-task.busy { opacity: .45; pointer-events: none; }
 .dc-acts { display: flex; gap: 6px; flex: none; }
 .dc-acts button, .energy button {
-  min-width: 38px; height: 38px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface);
+  min-width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
   color: var(--text); font-size: 16px; display: grid; place-items: center; transition: transform .15s, background .15s;
 }
 .dc-acts button:active, .energy button:active { transform: scale(.9); background: var(--surface-2); }
@@ -66,3 +66,8 @@
 /* ---------- Kiriş: Face ID ---------- */
 .pk-login { width: 100%; margin-top: 10px; }
 .login-tip { margin-top: 14px; text-align: center; }
+
+/* Kun yakuni: statistika qatori ikonkalar bilan */
+.dc-stat { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.dc-stat .i.xs, .dc-en .i.xs { color: var(--c6); }
+.dc-acts button .i { width: 18px; height: 18px; }

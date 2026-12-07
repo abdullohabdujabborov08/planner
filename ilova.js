@@ -41,7 +41,7 @@
     el('loginBtn').insertAdjacentHTML('afterend',
       '<button type="button" id="pkLoginBtn" class="btn-ghost pk-login hidden"><svg class="i"><use href="#i-face"/></svg><span>Face ID bilan kiriş</span></button>');
     el('loginErr').insertAdjacentHTML('afterend',
-      '<p class="hint login-tip">Parol yöqmi? Telegram\'da Solih botiga <b>/parol 123456</b> yozing yoki bot menyusidagi «📅 Reja» → ⚙️ Sozlamalar\'dan qöying.</p>');
+      '<p class="hint login-tip">Parol yöqmi? Telegram\'da Solih botiga <b>/parol 123456</b> yozing yoki bot menyusidagi «Reja» → «Sozlamalar»\'dan qöying.</p>');
 
     document.body.insertAdjacentHTML('beforeend',
       // Yozma suhbat oynasi
@@ -91,10 +91,10 @@
     }
     if (evening && (d.left.length || !d.energy)) {
       html += '<div id="cardKech" class="day-card"><b class="dc-title"><svg class="i"><use href="#i-moon"/></svg>Kun yakuni</b>' +
-        '<p class="dc-text">✅ Bajarildi: ' + d.done + ' · ⏳ Qolgan: ' + d.left.length + (d.left.length ? ' — belgilab çiqing' : '') + '</p>' +
+        '<p class="dc-text dc-stat"><span><svg class="i xs"><use href="#i-check-circle"/></svg>Bajarildi: ' + d.done + '</span><span><svg class="i xs"><use href="#i-clock"/></svg>Qolgan: ' + d.left.length + (d.left.length ? ' — belgilab çiqing' : '') + '</span></p>' +
         d.left.map((t) => '<div class="dc-task" data-id="' + esc(t.id) + '"><span><em>' + esc(t.start) + '</em> ' + esc(t.title) + '</span>' +
-          '<span class="dc-acts"><button data-a="done" title="Bajarildi">✅</button><button data-a="tomorrow" title="Ertaga">➡️</button><button data-a="delete" title="Bekor">✖️</button></span></div>').join('') +
-        '<p class="dc-text dc-en">⚡ Bugungi energiyangiz:</p><div class="energy">' +
+          '<span class="dc-acts"><button data-a="done" title="Bajarildi" aria-label="Bajarildi"><svg class="i"><use href="#i-check"/></svg></button><button data-a="tomorrow" title="Ertaga" aria-label="Ertaga"><svg class="i"><use href="#i-arrow"/></svg></button><button data-a="delete" title="Bekor" aria-label="Bekor"><svg class="i"><use href="#i-ban"/></svg></button></span></div>').join('') +
+        '<p class="dc-text dc-en"><svg class="i xs"><use href="#i-sparkles"/></svg>Bugungi energiyangiz:</p><div class="energy">' +
         [1, 2, 3, 4, 5].map((n) => '<button data-e="' + n + '" class="' + (d.energy === n ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div>';
     }
     if (evening && d.weekly) {
@@ -191,7 +191,7 @@
       (r.messages || []).forEach((m) => chat.push({ who: 'bot', text: m.text, buttons: m.buttons || [] }));
       chatChanged = true;
     } catch (e) {
-      chat.push({ who: 'bot', text: '⚠️ ' + e.message, buttons: [] });
+      chat.push({ who: 'bot', text: 'Xatolik: ' + e.message, buttons: [] });
     } finally {
       chatBusy = false;
       chatSave();
@@ -247,7 +247,7 @@
     el('sPassState').textContent = s.hasPassword ? 'Parol örnatilgan. Yangisini yozsangiz, boşqa qurilmalardan çiqib ketiladi.' : 'Parol hali yöq — alohida ilovaga (bosh ekrandan) kiriş uçun qöying.';
     const pk = el('sPkBox');
     pk.classList.toggle('hidden', !canPasskey());
-    el('sPkState').textContent = s.passkeys ? '✅ Face ID bilan kiriş yoqilgan (' + s.passkeys + ' ta qurilma).' : 'Face ID yoqilsa, ilovaga parolsiz, yuzingiz bilan kirasiz.';
+    el('sPkState').textContent = s.passkeys ? 'Face ID bilan kiriş yoqilgan (' + s.passkeys + ' ta qurilma).' : 'Face ID yoqilsa, ilovaga parolsiz, yuzingiz bilan kirasiz.';
     el('sPkDel').classList.toggle('hidden', !s.passkeys);
   }
 
