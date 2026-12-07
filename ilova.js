@@ -58,6 +58,7 @@
       '<div class="row"><label><span class="lb"><svg class="i"><use href="#i-sunrise"/></svg>Ertalabki reja</span><input id="sMorning" type="time"></label>' +
       '<label><span class="lb"><svg class="i"><use href="#i-moon"/></svg>Keçki hisobot</span><input id="sEvening" type="time"></label></div>' +
       '<label><span class="lb"><svg class="i"><use href="#i-calendar"/></svg>Ertangi reja eslatmasi</span><input id="sPlan" type="time"></label>' +
+      '<label class="switch-row"><span class="lb"><svg class="i"><use href="#i-moon"/></svg>Namoz vaqtlari kun rejasida</span><input id="sNamoz" type="checkbox" class="switch"></label>' +
       '<button id="sSave" class="btn-accent" type="button"><svg class="i"><use href="#i-check"/></svg><span>Saqlaş</span></button>' +
       '<h3 class="set-h"><svg class="i"><use href="#i-lock"/></svg>Ilovaga kiriş</h3>' +
       '<p id="sPassState" class="hint"></p>' +
@@ -242,6 +243,7 @@
     el('sMorning').value = s.morning;
     el('sEvening').value = s.evening;
     el('sPlan').value = s.plan;
+    el('sNamoz').checked = s.namoz !== false;
     el('sPassState').textContent = s.hasPassword ? 'Parol örnatilgan. Yangisini yozsangiz, boşqa qurilmalardan çiqib ketiladi.' : 'Parol hali yöq — alohida ilovaga (bosh ekrandan) kiriş uçun qöying.';
     const pk = el('sPkBox');
     pk.classList.toggle('hidden', !canPasskey());
@@ -253,7 +255,7 @@
     const b = el('sSave');
     setBusy(b, true, 'Saqlanmoqda…');
     try {
-      const r = await api('settings', { set: { name: el('sName').value, morning: el('sMorning').value, evening: el('sEvening').value, plan: el('sPlan').value } });
+      const r = await api('settings', { set: { name: el('sName').value, morning: el('sMorning').value, evening: el('sEvening').value, plan: el('sPlan').value, namoz: el('sNamoz').checked } });
       if (!r.ok) throw new Error(r.error);
       fillSettings(r.settings);
       haptic('success');
