@@ -9,6 +9,8 @@
 // app.js dagi api(), haptic(), toast(), ico() va currentRoute() dan foydalanadi.
 (function () {
   const WS_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
+  // Tezlik: Gemini serveriga oldindan ulanib qöyamiz (DNS + TLS), suhbat oçilganda shu vaqt yutiladi
+  try { const pc = document.createElement('link'); pc.rel = 'preconnect'; pc.href = 'https://generativelanguage.googleapis.com'; pc.crossOrigin = 'anonymous'; document.head.appendChild(pc); } catch (e) { /* */ }
   const IN_RATE = 16000;   // Gemini'ga: 16 kHz PCM
   const OUT_RATE = 24000;  // Gemini'dan: 24 kHz PCM
   const VOICE = 'Puck';    // Abdulloh tanlagan ovoz (12-03: Achird → Puck)
@@ -319,7 +321,9 @@
         result = 'XATO: ' + e.message;
       }
       if (WRITE_TOOLS.indexOf(fc.name) !== -1) {
-        if (!/^XATO|topilmadi|Saqlanmadi/.test(result)) { changed = true; haptic('success'); }
+        const okRes = !/^XATO|topilmadi|Saqlanmadi/.test(result);
+        if (okRes) { changed = true; haptic('success'); }
+        if (holo()) holo().action(actionCard(fc.name, fc.args || {}, okRes));
         // Bajarilgan amal xotiraga: Solih uni qayta bajarmaydi
         logQueue.push({ who: 'tool', text: fc.name + ' ' + JSON.stringify(fc.args || {}) + ' → ' + String(result).slice(0, 200) });
       }
@@ -442,6 +446,17 @@
       const rest = items.filter((x) => next.indexOf(x) === -1);
       holo().cards(next.concat(rest).slice(0, 3).map((x) => ({ start: x.start, title: String(x.title || '').replace(/^(✅|✖️)\s*/, ''), done: x.status === 'Bajarildi' })));
     } catch (e) { /* kartalar majburiy emas */ }
+  }
+
+  /** Gologramma amal kartoçkasi matni: Solih nima qilganini qisqa körsatadi */
+  function actionCard(name, a, ok) {
+    const when = [a.new_date || a.date ? String(a.new_date || a.date).slice(5).split('-').reverse().join('.') : '', a.new_start || a.start || ''].filter(Boolean).join(' · ');
+    if (!ok) return { title: 'Bajarilmadi', text: a.title || a.block || '', ok: false };
+    if (name === 'add_task') return { title: 'Qöşildi', text: (a.title || '') + (when ? ' · ' + when : '') };
+    if (name === 'move_task') return { title: 'Köçirildi', text: (a.title || '') + (when ? ' → ' + when : '') };
+    if (name === 'set_task_status') return { title: a.status === 'Bekor' ? 'Bekor qilindi' : 'Bajarildi', text: a.title || '' };
+    if (name === 'change_block') return { title: 'Jadval özgardi', text: (a.block || '') + (when ? ' → ' + when : '') };
+    return { title: 'Bajarildi', text: '' };
   }
 
   // ---------- Gologramma jadvali: bugun / ertaga / hafta rejasi ----------
@@ -582,7 +597,11 @@
     if (!capturing) { resPos = 0; return; }
     let sum = 0;
     for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
-    if (holding) el('talkOrb').style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / input.length) * 6).toFixed(2));
+    if (holding) {
+      const lv = Math.min(1, Math.sqrt(sum / input.length) * 6);
+      el('talkOrb').style.setProperty('--lvl', lv.toFixed(2));
+      if (holo()) holo().micLevel(lv);
+    }
     const ratio = ctx.sampleRate / IN_RATE;
     let pos = resPos;
     while (pos + ratio <= input.length) {

@@ -52,6 +52,16 @@
     '.holo-stage .htable .tr.now{background:rgba(123,189,232,.16)}',
     '.holo-stage .htable .tr.hi{background:rgba(189,216,233,.28);box-shadow:inset 3px 0 0 #fff}',
     '.holo-stage .htable .empty{padding:14px 10px;color:#7BBDE8}',
+    // Amal kartoçkasi: Solih vazifa qöşsa / köçirsa / belgilasa — boşi ustida qisqa paydo böladi
+    '.holo-stage .hact{position:absolute;left:50%;top:60%;max-width:78%;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:12px;border:1.5px solid #BDD8E9;background:rgba(10,65,116,.6);box-shadow:0 0 20px rgba(123,189,232,.65);color:#fff;font:500 13px/1.25 Inter,system-ui,sans-serif;transform:translate(-50%,16px) scale(.85);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .35s;pointer-events:none;z-index:3}',
+    '.holo-stage .hact.on{transform:translate(-50%,0) scale(1);opacity:1}',
+    '.holo-stage .hact i{flex:none;width:22px;height:22px;border-radius:50%;background:#7BBDE8;position:relative}',
+    '.holo-stage .hact i::after{content:"";position:absolute;left:7px;top:4px;width:6px;height:10px;border:solid #001D39;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}',
+    '.holo-stage .hact.bad i{background:#4E8EA2}',
+    '.holo-stage .hact.bad i::after{left:10px;top:4px;width:0;height:12px;border-width:0 2.5px 0 0;transform:none}',
+    '.holo-stage .hact div{min-width:0}',
+    '.holo-stage .hact b{display:block;font-weight:700;color:#BDD8E9}',
+    '.holo-stage .hact span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.talk.has-holo{background:' + BG + '}',
     '.talk.has-holo .talk-orb-wrap{padding:4px 0 6px;gap:8px}',
     '.talk.has-holo .talk-orb{width:84px;height:84px}',
@@ -101,18 +111,28 @@
     greet: { dur: 2.4, emo: 'happy', f: function (t) { const e = env(t), n = Math.sin(t * Math.PI * 4) * e; return { head: { r: 7 * e, y: 6 * Math.max(0, n), lv: 0.3 * Math.max(0, n) }, body: { y: -3 * e } }; } },
     shrug: { dur: 1.8, emo: 'surprise', f: function (t) { const e = env(t); return { body: { y: -10 * e }, head: { y: 6 * e, r: -4 * e, lv: -0.3 * e } }; } }
   };
+  // Solihning gapi har xil yozuvda kelişi mumkin (yangi lotin ş/ö/ğ, eski sh/o'/g', kirill) —
+  // avval bitta şaklga keltiramiz (eski lotin: sh, ch, o', g'), keyin sözlarni qidiramiz.
+  const CYR = { 'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'j', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'x', 'ц': 's', 'ч': 'ch', 'ш': 'sh', 'щ': 'sh', 'ъ': "'", 'ы': 'i', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya', 'ў': "o'", 'қ': 'q', 'ғ': "g'", 'ҳ': 'h' };
+  function norm(t) {
+    return String(t || '').toLowerCase()
+      .replace(/[а-яёўқғҳ]/g, function (ch) { return CYR[ch] != null ? CYR[ch] : ch; })
+      .replace(/ş/g, 'sh').replace(/ç/g, 'ch').replace(/ö/g, "o'").replace(/ğ/g, "g'")
+      .replace(/[‘’ʻʼ\u0060´]/g, "'");
+  }
   const MOODS = [
-    ['happy', /(z[öo]'?r|barakalla|ajoyib|xursand|tabrik|qoyil|zavq|yaxşi bö|yaxshi bo|mazza)/i],
-    ['worry', /(afsus|ke[çc]h?ik|xavotir|qiyin|muammo|uzr|ke[çc]h?irasiz|[çc]h?ar[çc]h?a|kasal|ötib ketdi|o'tib ketdi)/i],
-    ['surprise', /(voy|rostdanmi|nahotki|hayron|qiziq-a)/i],
-    ['serious', /(muhim|diqqat|unutmang|şart|shart|albatta qiling|e'tibor)/i],
-    ['think', /(menimça|menimcha|öylab|o'ylab|balki|ehtimol|keling,? körib|ko'rib çiq)/i]
+    ['happy', /(zo'r|barakalla|ofarin|ajoyib|a'lo|xursand|tabrik|qoyil|zavq|yaxshi bo'l|juda yaxshi|mazza|super|zo'rsiz|malades|molodes)/],
+    ['worry', /(afsus|kechik|xavotir|qiyin|muammo|uzr|kechirasiz|charcha|kasal|o'tib ketdi|unutib|bo'lmadi|xato)/],
+    ['surprise', /(voy|vau|rostdanmi|nahotki|hayron|qiziq-a|ana xolos|qarang-a|ie,|iye)/],
+    ['serious', /(muhim|diqqat|unutmang|shart|albatta qiling|e'tibor|esingizdan chiqmasin|esda tuting)/],
+    ['think', /(menimcha|o'ylab|o'ylay|balki|ehtimol|keling,? ko'r|ko'rib chiq|bir soniya|hmm|tekshirib)/]
   ];
   const GESTURES = [
-    ['nod', /^\s*(ha|albatta|xöp|xop|töğri|to'g'ri|mayli|bö?ldi|bo'ldi)\b/i],
-    ['shake', /^\s*(yöq|yo'q|afsus)\b/i],
-    ['greet', /(assalomu|salom|xayrli (tong|kun|keç))/i],
-    ['point', /(\b\d{1,2}[:.]\d{2}\b|bugungi reja|rejangiz|vazifa)/i]
+    ['nod', /^\s*(ha\b|albatta|xo'p|xop\b|to'g'ri|mayli|bo'ldi|bo'pti|tushundim|qabul qildim|bajarildi|tayyor)/],
+    ['shake', /^\s*(yo'q|afsus|bo'lmaydi|unday emas)/],
+    ['greet', /(assalomu|salom|xayrli (tong|kun|kech)|xush kelibsiz|ko'rishguncha|xayr\b)/],
+    ['shrug', /(bilmadim|aniq emas|bilmayman)/],
+    ['point', /(\b\d{1,2}[:.]\d{2}\b|bugungi reja|rejangiz|vazifa)/]
   ];
 
   // ---------- Holat ----------
@@ -126,6 +146,7 @@
   const INTRO_SEC = 3.2;
   let intro = -1;
   let look = 0, lookV = 0;
+  let userLvl = 0, think = 0, scanY = 0, idleLook = 0, idleUntil = 0, nextIdle = 6, actEl = null, actTimer = 0;
   let tbl = null, tblBody = null, tblOn = false, shift = 0, hiTimer = 0;
   const fp = Object.assign({}, EMO.calm);
   const orbs = [{ cx: 512, cy: 165, rx: 212, ry: 36, n: 4, sp: 0.35 }, { cx: 512, cy: 230, rx: 202, ry: 40, n: 3, sp: -0.5 }];
@@ -140,17 +161,23 @@
     return e;
   }
 
-  function build() {
-    if (!document.getElementById('holoCss')) { const st = mk('style', { id: 'holoCss' }, document.head); st.textContent = CSS; }
-    root = mk('div', { class: 'holo-stage', 'aria-hidden': 'true' });
-    cv = mk('canvas', { class: 'hcv' }, root);
-    ctx = cv.getContext('2d');
+  /** Rasmlar — bir marta; ilova oçilgaç böş vaqtda oldindan yuklanadi, şunda suhbat oçilişi kutmaydi */
+  function loadImgs() {
+    if (img.base) return;
     ['base', 'head'].forEach(function (k) {
       const im = new Image();
       im.onload = function () { imgReady++; };
       im.src = 'holo/' + k + '.jpg?v=29'; // ?v — yangi rasm eski keşdan olinmasin
       img[k] = im;
     });
+  }
+
+  function build() {
+    if (!document.getElementById('holoCss')) { const st = mk('style', { id: 'holoCss' }, document.head); st.textContent = CSS; }
+    root = mk('div', { class: 'holo-stage', 'aria-hidden': 'true' });
+    cv = mk('canvas', { class: 'hcv' }, root);
+    ctx = cv.getContext('2d');
+    loadImgs();
     // Halo nuqtasi — bir marta tayyorlanadigan kiçik rasm
     dot = document.createElement('canvas'); dot.width = dot.height = 48;
     const d = dot.getContext('2d'), g = d.createRadialGradient(24, 24, 0, 24, 24, 24);
@@ -172,6 +199,7 @@
       mk('i', {}, c); const dv = mk('div', {}, c); mk('b', {}, dv); mk('span', {}, dv);
       return c;
     });
+    actEl = mk('div', { class: 'hact' }, root); mk('i', {}, actEl); const ad = mk('div', {}, actEl); mk('b', {}, ad); mk('span', {}, ad);
     tbl = mk('div', { class: 'htable' }, root);
     mk('header', {}, tbl); tblBody = mk('div', { class: 'tb' }, tbl);
     tbl.addEventListener('click', function () { api.table(null); });
@@ -233,7 +261,16 @@
     shift += ((tblOn ? 1 : 0) - shift) * (1 - Math.pow(0.02, dt));
     if (shift > 0.01) hm.r = (hm.r || 0) + 2.5 * shift;
     // Qaraş yönalişi silliq özgaradi: jadval oçiq bölsa — unga qaraydi, gapirganda biroz u yoq-bu yoqqa
-    const lkT = (hm.lk || 0) + 0.45 * shift + (talking ? 0.12 * Math.sin(T * 0.9) : 0), lvT = hm.lv || 0;
+    // Böş turganda vaqti-vaqti bilan soat yoki kartalar tomonga qarab qöyadi (tirik körinişi uçun)
+    const quiet = !talking && baseEmo === 'calm' && !act && !tblOn && intro < 0;
+    if (quiet && T > nextIdle) { idleLook = Math.random() < 0.5 ? -0.4 : 0.4; idleUntil = T + 1.3; nextIdle = T + 7 + Math.random() * 6; }
+    if (!quiet || T > idleUntil) idleLook = 0;
+    // Tinglaş: Abdulloh gapirayotganda boşini biroz egib, ovoziga qarab "eşitadi"
+    const listening = baseEmo === 'listen';
+    userLvl *= Math.pow(0.02, dt);
+    if (listening) { hm.r = (hm.r || 0) - 3; hm.y = (hm.y || 0) + 2 + 3 * userLvl; }
+    think += ((baseEmo === 'think' ? 1 : 0) - think) * (1 - Math.pow(0.05, dt));
+    const lkT = (hm.lk || 0) + 0.45 * shift + idleLook + (talking ? 0.12 * Math.sin(T * 0.9) : 0), lvT = (hm.lv || 0) - 0.35 * think;
     const kl = 1 - Math.pow(0.004, dt);
     look += (lkT - look) * kl; lookV += (lvT - lookV) * kl;
     const by = 3 * Math.sin(T * 1.6) + (body.y || 0);
@@ -318,13 +355,23 @@
     c.restore();
     // Halo nuqtalari
     c.globalCompositeOperation = 'lighter';
+    // Öylayotganda halo tezroq aylanadi; tinglayotganda Abdullohning ovoziga qarab yonadi
     orbs.forEach(function (o) {
+      o.ph = (o.ph || 0) + dt * o.sp * (1 + 2.2 * think + (listening ? 1.5 * userLvl : 0));
       for (let j = 0; j < o.n; j++) {
-        const t = T * o.sp + j / o.n * Math.PI * 2, r = j ? 14 : 22;
-        c.globalAlpha = (0.55 + 0.45 * Math.sin(t)) * bright;
+        const t = o.ph + j / o.n * Math.PI * 2, r = (j ? 14 : 22) * (1 + 0.5 * userLvl);
+        c.globalAlpha = Math.min(1, (0.55 + 0.45 * Math.sin(t)) * bright + 0.4 * userLvl);
         c.drawImage(dot, o.cx + Math.cos(t) * o.rx - r, o.cy + by + Math.sin(t) * o.ry - r, r * 2, r * 2);
       }
     });
+    // Öylaş: tana böylab pastdan yuqoriga skaner halqasi yuradi
+    if (think > 0.02) {
+      scanY = (scanY + dt * 520) % 1250;
+      const y = PAD.cy - 40 - scanY, w = 150 + 60 * Math.sin((scanY / 1250) * Math.PI);
+      c.globalAlpha = 0.55 * think * Math.sin((scanY / 1250) * Math.PI);
+      c.strokeStyle = '#BDD8E9'; c.lineWidth = 3;
+      c.beginPath(); c.ellipse(PAD.cx, y + by, w, 16, 0, 0, Math.PI * 2); c.stroke();
+    }
     c.globalAlpha = 1;
     if (intro >= 0) drawIntro(c, edge, sx, late);
     // Fon — hammasining orqasida
@@ -396,13 +443,27 @@
       if (s === 'thinking' && !act && Math.random() < 0.5) api.gesture('think');
     },
     level: function (fn) { levelFn = fn; },
+    /** Abdullohning mikrofon darajasi (0..1) — tinglayotganda halo va bosh unga javob beradi */
+    micLevel: function (v) { userLvl = Math.max(userLvl, Math.min(1, +v || 0)); },
+    /** Amal kartoçkasi: { title: 'Qöşildi', text: 'Dökonga boriş · 15:00', ok: true } */
+    action: function (a) {
+      if (!root || !a) return;
+      actEl.querySelector('b').textContent = a.title || '';
+      actEl.querySelector('span').textContent = a.text || '';
+      actEl.classList.toggle('bad', a.ok === false);
+      actEl.classList.remove('on'); void actEl.offsetWidth; actEl.classList.add('on');
+      clearTimeout(actTimer); actTimer = setTimeout(function () { actEl.classList.remove('on'); }, 3800);
+      lastGesture = -10; api.gesture(a.ok === false ? 'doubt' : 'agree');
+      if (a.ok !== false) api.mood('happy', 4);
+    },
+    preload: loadImgs,
     gesture: function (k) {
       if (!ACTS[k] || T - lastGesture < 2.5) return;
       lastGesture = T; act = k; actT = 0;
     },
     mood: function (k, sec) { if (EMO[k]) { moodEmo = k; moodUntil = T + (sec || 6); } },
     say: function (text) {
-      const s = String(text || '');
+      const s = norm(text);
       for (let i = 0; i < MOODS.length; i++) if (MOODS[i][1].test(s)) { api.mood(MOODS[i][0], 6); break; }
       for (let i = 0; i < GESTURES.length; i++) if (GESTURES[i][1].test(s)) { api.gesture(GESTURES[i][0]); break; }
     },
@@ -463,4 +524,5 @@
   };
   document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else run(); });
   window.SolihHolo = api;
+  window.addEventListener('load', function () { setTimeout(loadImgs, 2000); });
 })();
