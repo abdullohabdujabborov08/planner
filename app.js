@@ -154,15 +154,18 @@ async function loadHome() {
   }
 }
 
+// Hisoblagiçlarda namoz sanalmaydi (server hisobotidagi kabi)
+const countable = (x) => x.kind === 'task' && x.group !== 'prayer';
+
 function renderSummary(day) {
-  const tasks = day.items.filter((x) => x.kind === 'task');
+  const tasks = day.items.filter(countable);
   const done = tasks.filter((x) => x.status === 'Bajarildi').length;
   $('sumCount').textContent = tasks.length ? done + '/' + tasks.length : '0';
   $('sumBar').style.width = tasks.length ? Math.round(done / tasks.length * 100) + '%' : '0';
   const hm = nowHM();
   const next = tasks.find((x) => x.status !== 'Bajarildi' && x.end >= hm);
   $('sumNext').textContent = next ? 'Keyingi: ' + next.start + ' — ' + next.title
-    : tasks.length ? 'Bugungi vazifalar tugadi 👏' : 'Bugun vazifa yöq. Qöşiş uçun bosing.';
+    : tasks.length ? 'Bugungi vazifalar tugadi' : 'Bugun vazifa yöq. Qöşiş uçun bosing.';
 }
 
 // ---------- Rejalaştiruvçi ----------
@@ -205,7 +208,7 @@ function render(days) {
   days.forEach((day) => {
     // Hafta körinişida doimiy bloklar yaşiriladi — faqat vazifalar
     const items = view === 'week' ? day.items.filter((x) => x.kind === 'task') : day.items;
-    const tasks = day.items.filter((x) => x.kind === 'task');
+    const tasks = day.items.filter(countable);
     const done = tasks.filter((x) => x.status === 'Bajarildi').length;
 
     const box = document.createElement('section');
@@ -427,7 +430,7 @@ function renderCalendar(days) {
   let head = '<div class="cal-corner">GMT+5</div>';
   days.forEach((d) => {
     const dt = parseYmd(d.date);
-    const tasks = d.items.filter((x) => x.kind === 'task' && x.status !== 'Bekor');
+    const tasks = d.items.filter((x) => countable(x) && x.status !== 'Bekor');
     const done = tasks.filter((x) => x.status === 'Bajarildi').length;
     head += '<button type="button" class="cal-dh' + (d.date === todayKey ? ' today' : '') + '" data-date="' + d.date + '">' +
       '<span>' + WD_SHORT[dt.getDay()] + '</span><b>' + dt.getDate() + '</b>' +

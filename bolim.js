@@ -169,7 +169,7 @@
     if (r.days.size >= 7) return 'Har kuni';
     const order = [1, 2, 3, 4, 5, 6, 0];
     const list = order.filter((d) => r.days.has(d));
-    if (list.length === 5 && !r.days.has(6) && !r.days.has(0)) return 'Ish kunlari';
+    if (list.length === 5 && !r.days.has(6) && !r.days.has(0)) return 'Iş kunlari';
     return list.map((d) => WD[d]).join(', ');
   }
 
