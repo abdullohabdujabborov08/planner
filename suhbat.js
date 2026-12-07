@@ -494,7 +494,7 @@
           rows: d.items.filter((x) => x.status !== 'Bekor').map((x) => ({ time: x.start, end: x.end, title: clean(x.title), block: x.kind === 'block', done: x.status === 'Bajarildi' })) });
       }
       // Jadval kelguncha Solih aytib ulgurgan vaqtlar — tartib bilan birma-bir yoritamiz
-      (turnBot.match(TIME_RE) || []).slice(-4).forEach((t, i) => setTimeout(() => h.tableHi(t.replace('.', ':').padStart(5, '0')), 900 + i * 1400));
+      (turnBot.match(TIME_RE) || []).slice(-4).forEach((t, i) => setTimeout(() => h.tableHi(t.replace('.', ':').padStart(5, '0')), 100 + i * 1400));
     } catch (e) { tableShown = false; }
   }
 
