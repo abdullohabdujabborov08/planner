@@ -1,6 +1,5 @@
-/* Bosh sahifa: 4 ta tezkor tugma (2×2, kompyuterda bir qator) */
-.quick.quick-2 { grid-template-columns: repeat(2, 1fr); }
-@media (min-width: 700px) { .quick.quick-2 { grid-template-columns: repeat(4, 1fr); } }
+/* Bosh sahifa: Kalendar, Takroriy, Qöşimça — 3 ta teng tugma */
+.quick.quick-2 { grid-template-columns: repeat(3, 1fr); }
 
 /* Takroriy / Qöşimça vazifalar oynasi */
 .bolim-card { max-height: 86vh; display: flex; flex-direction: column; }

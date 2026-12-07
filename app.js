@@ -229,7 +229,7 @@ function renderItem(it, isToday) {
   const row = document.createElement('div');
   const isDone = it.status === 'Bajarildi';
   const late = it.kind === 'task' && !isDone && (it.status === 'Keçikdi' || (isToday && it.end < nowHM()));
-  row.className = 'item ' + it.kind + (it.kind === 'block' && !it.soft ? ' hard' : '') + (isDone ? ' done' : '') + (late ? ' late' : '');
+  row.className = 'item ' + it.kind + (it.kind === 'block' && !it.soft ? ' hard' : '') + (isDone ? ' done' : '') + (late ? ' late' : '') + (it.group === 'prayer' ? ' prayer' : '');
   row.innerHTML = (it.kind === 'block' ? '<span class="dot"><i></i></span>' : '') +
     '<span class="time">' + it.start + '–' + it.end + '</span><span class="title">' + (it.rec ? ico('repeat', 'xs') : '') + esc(it.title) + '</span>';
   wrap.appendChild(row);

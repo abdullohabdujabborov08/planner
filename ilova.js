@@ -28,10 +28,9 @@
   function buildUi() {
     // Bosh ekran: sarlavhaga yozişiş va sozlamalar tugmalari
     const homeBar = document.querySelector('#screen-home .bar');
-    el('logoutBtn').insertAdjacentHTML('beforebegin', btnIcon('chatBtn', 'chat', 'Solih bilan yozişiş') + btnIcon('setBtn', 'gear', 'Sozlamalar'));
+    el('logoutBtn').insertAdjacentHTML('beforebegin', btnIcon('setBtn', 'gear', 'Sozlamalar'));
     homeBar.classList.add('bar-ilova');
     // Rejalaştiruvçi: yozişiş tugmasi
-    el('refreshBtn').insertAdjacentHTML('beforebegin', btnIcon('chatBtn2', 'chat', 'Solih bilan yozişiş'));
     // Kun kartalari — salomlaşuvdan keyin
     document.querySelector('#screen-home .hello').insertAdjacentHTML('afterend', '<div id="dayCards"></div>');
     // Tezkor tugmalar: 4-tugma — yozişiş
@@ -360,8 +359,6 @@
   function init() {
     addIcons();
     buildUi();
-    el('chatBtn').onclick = openChat;
-    el('chatBtn2').onclick = openChat;
     el('chatClose').onclick = closeChat;
     el('chatSheet').onclick = (e) => { if (e.target.id === 'chatSheet') closeChat(); };
     el('chatForm').onsubmit = (e) => {
