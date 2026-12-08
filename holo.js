@@ -20,7 +20,7 @@
     '.holo-stage{position:relative;width:100%;height:clamp(250px,50vh,560px);overflow:hidden;flex:none}',
     '.holo-stage canvas.hcv{position:absolute;left:0;top:0;width:100%;height:100%;display:block}',
     '.holo-stage .hcards{position:absolute;right:10px;top:34%;width:clamp(96px,27%,150px);display:flex;flex-direction:column;gap:9px}',
-    '.holo-stage .card{white-space:nowrap;display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:10px;border:1.5px solid #7BBDE8;background:rgba(10,65,116,.45);box-shadow:0 0 10px rgba(123,189,232,.45);color:#BDD8E9;font:500 13px/1.2 Inter,system-ui,sans-serif;transition:opacity .4s,box-shadow .3s;overflow:hidden}',
+    '.holo-stage .card{white-space:nowrap;display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:10px;border:1.5px solid #7BBDE8;background:rgba(6,45,88,.9);box-shadow:0 0 10px rgba(123,189,232,.45);color:#BDD8E9;font:500 13px/1.2 Inter,system-ui,sans-serif;transition:opacity .4s,box-shadow .3s;overflow:hidden}',
     '.holo-stage .card:nth-child(2){margin-left:12px}',
     '.holo-stage .card i{width:9px;height:9px;border-radius:50%;background:#BDD8E9;flex:none}',
     '.holo-stage .card.done i{background:transparent;border:1.5px solid #BDD8E9}',
@@ -31,7 +31,7 @@
     '.holo-stage .card.off{opacity:0}',
     '.holo-stage .hclock{position:absolute;left:14px;top:38%;width:clamp(44px,14%,64px);transition:opacity .4s}',
     // Gologramma jadvali (reja söralganda Solihning yonida paydo böladi)
-    '.holo-stage .htable{position:absolute;right:6px;top:3%;width:57%;max-height:90%;display:flex;flex-direction:column;border-radius:12px;border:1.5px solid rgba(123,189,232,.9);background:linear-gradient(180deg,rgba(10,65,116,.55),rgba(0,29,57,.35));box-shadow:0 0 18px rgba(123,189,232,.45),inset 0 0 22px rgba(123,189,232,.18);color:#BDD8E9;font:500 13px/1.25 Inter,system-ui,sans-serif;transform-origin:0% 85%;transform:scale(.15,.05);opacity:0;transition:transform .55s cubic-bezier(.2,.9,.3,1.15),opacity .35s;pointer-events:none;overflow:hidden}',
+    '.holo-stage .htable{position:absolute;right:6px;top:3%;width:57%;max-height:90%;display:flex;flex-direction:column;border-radius:12px;border:1.5px solid rgba(123,189,232,.9);background:linear-gradient(180deg,rgba(10,65,116,.92),rgba(0,29,57,.88));box-shadow:0 0 18px rgba(123,189,232,.45),inset 0 0 22px rgba(123,189,232,.18);color:#BDD8E9;font:500 13px/1.25 Inter,system-ui,sans-serif;transform-origin:0% 85%;transform:scale(.15,.05);opacity:0;transition:transform .55s cubic-bezier(.2,.9,.3,1.15),opacity .35s;pointer-events:none;overflow:hidden}',
     '.holo-stage .htable::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(189,216,233,.06) 0 1px,transparent 1px 4px);animation:hscan 3.5s linear infinite}',
     '@keyframes hscan{from{background-position:0 0}to{background-position:0 40px}}',
     '.holo-stage.tbl-on .htable{transform:none;opacity:1;pointer-events:auto}',
@@ -311,8 +311,8 @@
     if (imgReady < 2) return;
     if (shift > 0.001) {
       // Jadval oçiq: Solih chaproqqa surilib, biroz kiçrayadi (disk markazi atrofida)
-      const ks = v.k * (1 - 0.2 * shift), px = v.tx + PAD.cx * v.k, py = v.ty + ANCHOR_Y * v.k;
-      c.setTransform(ks, 0, 0, ks, px - PAD.cx * ks - shift * W * 0.27, py - ANCHOR_Y * ks);
+      const ks = v.k * (1 - 0.4 * shift), px = v.tx + PAD.cx * v.k, py = v.ty + ANCHOR_Y * v.k;
+      c.setTransform(ks, 0, 0, ks, px - PAD.cx * ks - shift * W * 0.22, py - ANCHOR_Y * ks - shift * H * 0.1); // Solih çap yarimda to'liq qoladi (x ≥ 0)
     } else c.setTransform(v.k, 0, 0, v.k, v.tx, v.ty);
     if (sx !== 1) { c.translate(PAD.cx, ANCHOR_Y); c.scale(sx, 0.9 + 0.1 * sx); c.translate(-PAD.cx, -ANCHOR_Y); }
     const bright = Math.min(1, fp.glow) * (Math.random() < 0.012 ? 0.8 : 1);
