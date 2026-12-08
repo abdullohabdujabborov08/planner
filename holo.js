@@ -8,17 +8,18 @@
 // .table(jadval|null) — reja söralganda gologramma jadval, .tableHi('15:00') — aytilgan qatorni yoritiş
 (function () {
   const BG = '#001936';
-  const CROP = { x: 150, y: 90, w: 724, h: 1375 };                      // körinadigan qism (rasm koordinatalarida)
+  const CROP = { x: 300, y: 55, w: 424, h: 560 };                       // körinadigan qism: portret (bosh + yelka), Abdulloh B1, 2026-12-08
   const HEAD = { x: 400, y: 95, w: 225, h: 280, ox: 112, oy: 260 };     // pivot — böyin
-  const PAD = { cx: 512, cy: 1385 };                                    // proyektor diski
+  const PAD = { cx: 512, cy: 1385 };
+  const ANCHOR_Y = CROP.y + CROP.h;                                     // kiçrayiş / surilişda tayanç — kadrning pastki markazi                                    // proyektor diski
   const MAX_DPR = 2;
   const f1 = (n) => n.toFixed(1);
 
   // ---------- Uslub (faqat yengil HTML: sahna, soat, kartalar) ----------
   const CSS = [
-    '.holo-stage{position:relative;width:100%;height:clamp(250px,48vh,520px);overflow:hidden;flex:none}',
+    '.holo-stage{position:relative;width:100%;height:clamp(250px,50vh,560px);overflow:hidden;flex:none}',
     '.holo-stage canvas.hcv{position:absolute;left:0;top:0;width:100%;height:100%;display:block}',
-    '.holo-stage .hcards{position:absolute;right:8px;top:13%;width:clamp(96px,27%,150px);display:flex;flex-direction:column;gap:9px}',
+    '.holo-stage .hcards{position:absolute;right:10px;top:34%;width:clamp(96px,27%,150px);display:flex;flex-direction:column;gap:9px}',
     '.holo-stage .card{white-space:nowrap;display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:10px;border:1.5px solid #7BBDE8;background:rgba(10,65,116,.45);box-shadow:0 0 10px rgba(123,189,232,.45);color:#BDD8E9;font:500 13px/1.2 Inter,system-ui,sans-serif;transition:opacity .4s,box-shadow .3s;overflow:hidden}',
     '.holo-stage .card:nth-child(2){margin-left:12px}',
     '.holo-stage .card i{width:9px;height:9px;border-radius:50%;background:#BDD8E9;flex:none}',
@@ -28,7 +29,7 @@
     '.holo-stage .card span{display:block;overflow:hidden;text-overflow:ellipsis}',
     '.holo-stage .card.hi{box-shadow:0 0 18px rgba(123,189,232,.9)}',
     '.holo-stage .card.off{opacity:0}',
-    '.holo-stage .hclock{position:absolute;left:10px;top:15%;width:clamp(44px,14%,64px);transition:opacity .4s}',
+    '.holo-stage .hclock{position:absolute;left:14px;top:38%;width:clamp(44px,14%,64px);transition:opacity .4s}',
     // Gologramma jadvali (reja söralganda Solihning yonida paydo böladi)
     '.holo-stage .htable{position:absolute;right:6px;top:3%;width:57%;max-height:90%;display:flex;flex-direction:column;border-radius:12px;border:1.5px solid rgba(123,189,232,.9);background:linear-gradient(180deg,rgba(10,65,116,.55),rgba(0,29,57,.35));box-shadow:0 0 18px rgba(123,189,232,.45),inset 0 0 22px rgba(123,189,232,.18);color:#BDD8E9;font:500 13px/1.25 Inter,system-ui,sans-serif;transform-origin:0% 85%;transform:scale(.15,.05);opacity:0;transition:transform .55s cubic-bezier(.2,.9,.3,1.15),opacity .35s;pointer-events:none;overflow:hidden}',
     '.holo-stage .htable::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(189,216,233,.06) 0 1px,transparent 1px 4px);animation:hscan 3.5s linear infinite}',
@@ -53,7 +54,7 @@
     '.holo-stage .htable .tr.hi{background:rgba(189,216,233,.28);box-shadow:inset 3px 0 0 #fff}',
     '.holo-stage .htable .empty{padding:14px 10px;color:#7BBDE8}',
     // Amal kartoçkasi: Solih vazifa qöşsa / köçirsa / belgilasa — boşi ustida qisqa paydo böladi
-    '.holo-stage .hact{position:absolute;left:50%;top:60%;max-width:78%;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:12px;border:1.5px solid #BDD8E9;background:rgba(10,65,116,.6);box-shadow:0 0 20px rgba(123,189,232,.65);color:#fff;font:500 13px/1.25 Inter,system-ui,sans-serif;transform:translate(-50%,16px) scale(.85);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .35s;pointer-events:none;z-index:3}',
+    '.holo-stage .hact{position:absolute;left:50%;top:74%;max-width:78%;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:12px;border:1.5px solid #BDD8E9;background:rgba(10,65,116,.6);box-shadow:0 0 20px rgba(123,189,232,.65);color:#fff;font:500 13px/1.25 Inter,system-ui,sans-serif;transform:translate(-50%,16px) scale(.85);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .35s;pointer-events:none;z-index:3}',
     '.holo-stage .hact.on{transform:translate(-50%,0) scale(1);opacity:1}',
     '.holo-stage .hact i{flex:none;width:22px;height:22px;border-radius:50%;background:#7BBDE8;position:relative}',
     '.holo-stage .hact i::after{content:"";position:absolute;left:7px;top:4px;width:6px;height:10px;border:solid #001D39;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}',
@@ -145,7 +146,7 @@
   let minFrame = 16, slowAvg = 16, lite = false;
   const INTRO_SEC = 3.2;
   let intro = -1;
-  let look = 0, lookV = 0;
+  let look = 0, lookV = 0, fadeG = null, fadeH = 0;
   let userLvl = 0, think = 0, scanY = 0, idleLook = 0, idleUntil = 0, nextIdle = 6, actEl = null, actTimer = 0;
   let tbl = null, tblBody = null, tblOn = false, shift = 0, hiTimer = 0;
   const fp = Object.assign({}, EMO.calm);
@@ -294,7 +295,7 @@
     // Paydo bölis parametrlari
     const p = intro >= 0 ? intro : 1;
     const rise = sm(0.15, 0.85, p), late = sm(0.8, 1, p);
-    const edge = 1450 - rise * 1380, sx = 0.45 + 0.55 * sm(0.1, 0.9, p);
+    const edge = (CROP.y + CROP.h + 60) - rise * (CROP.h + 80), sx = 0.45 + 0.55 * sm(0.1, 0.9, p);
     if (intro >= 0) {
       clock.style.opacity = late.toFixed(2);
       cards.forEach(function (c, i) { c.style.opacity = c.classList.contains('off') ? '' : sm(0.82 + i * 0.05, 0.95 + i * 0.05, p).toFixed(2); });
@@ -310,10 +311,10 @@
     if (imgReady < 2) return;
     if (shift > 0.001) {
       // Jadval oçiq: Solih chaproqqa surilib, biroz kiçrayadi (disk markazi atrofida)
-      const ks = v.k * (1 - 0.12 * shift), px = v.tx + PAD.cx * v.k, py = v.ty + PAD.cy * v.k;
-      c.setTransform(ks, 0, 0, ks, px - PAD.cx * ks - shift * W * 0.3, py - PAD.cy * ks);
+      const ks = v.k * (1 - 0.2 * shift), px = v.tx + PAD.cx * v.k, py = v.ty + ANCHOR_Y * v.k;
+      c.setTransform(ks, 0, 0, ks, px - PAD.cx * ks - shift * W * 0.27, py - ANCHOR_Y * ks);
     } else c.setTransform(v.k, 0, 0, v.k, v.tx, v.ty);
-    if (sx !== 1) { c.translate(PAD.cx, PAD.cy); c.scale(sx, 0.9 + 0.1 * sx); c.translate(-PAD.cx, -PAD.cy); }
+    if (sx !== 1) { c.translate(PAD.cx, ANCHOR_Y); c.scale(sx, 0.9 + 0.1 * sx); c.translate(-PAD.cx, -ANCHOR_Y); }
     const bright = Math.min(1, fp.glow) * (Math.random() < 0.012 ? 0.8 : 1);
     // Rasmlar qora fonli nur qatlamlari — «lighter» (qöşiş) bilan çiziladi, qora joylar körinmaydi
     c.globalCompositeOperation = 'lighter';
@@ -366,9 +367,9 @@
     });
     // Öylaş: tana böylab pastdan yuqoriga skaner halqasi yuradi
     if (think > 0.02) {
-      scanY = (scanY + dt * 520) % 1250;
-      const y = PAD.cy - 40 - scanY, w = 150 + 60 * Math.sin((scanY / 1250) * Math.PI);
-      c.globalAlpha = 0.55 * think * Math.sin((scanY / 1250) * Math.PI);
+      scanY = (scanY + dt * 260) % CROP.h;
+      const ph = scanY / CROP.h, y = ANCHOR_Y - scanY, w = 150 + 60 * Math.sin(ph * Math.PI);
+      c.globalAlpha = 0.55 * think * Math.sin(ph * Math.PI);
       c.strokeStyle = '#BDD8E9'; c.lineWidth = 3;
       c.beginPath(); c.ellipse(PAD.cx, y + by, w, 16, 0, 0, Math.PI * 2); c.stroke();
     }
@@ -376,6 +377,11 @@
     if (intro >= 0) drawIntro(c, edge, sx, late);
     // Fon — hammasining orqasida
     c.setTransform(1, 0, 0, 1, 0, 0);
+    // Portret: tananing pastki qismi silliq xiralaşib yöqoladi (keskin kesilmaydi)
+    c.globalCompositeOperation = 'destination-in';
+    // (destination-in: töldirilmagan joy öçadi — şuning uçun butun canvas'ni töldiramiz)
+    if (!fadeG || fadeH !== H) { fadeH = H; fadeG = c.createLinearGradient(0, 0, 0, H); fadeG.addColorStop(0, 'rgba(0,0,0,1)'); fadeG.addColorStop(0.68, 'rgba(0,0,0,1)'); fadeG.addColorStop(1, 'rgba(0,0,0,0)'); }
+    c.fillStyle = fadeG; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'destination-over';
     c.fillStyle = BG; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'source-over';
@@ -394,7 +400,7 @@
     SPIRAL.forEach(function (q) {
       q.h += q.v * 0.03; if (q.h > 1) q.h = 0;
       q.a += q.sp * 0.03;
-      const y = PAD.cy - q.h * (PAD.cy - top), r = 30 + q.h * 230 * sx;
+      const y = ANCHOR_Y + 60 - q.h * (ANCHOR_Y + 60 - top), r = 30 + q.h * 230 * sx;
       c.fillStyle = 'rgba(190,235,255,' + (Math.sin(Math.PI * q.h) * (1 - late)).toFixed(3) + ')';
       c.beginPath(); c.arc(PAD.cx + Math.cos(q.a) * r, y + Math.sin(q.a) * r * 0.18, q.s, 0, Math.PI * 2); c.fill();
     });
