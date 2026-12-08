@@ -158,6 +158,9 @@ async function loadHome() {
 const countable = (x) => x.kind === 'task' && x.group !== 'prayer';
 
 function renderSummary(day) {
+  // Boşqa fayllar (goya.js) uçun: bugungi kun ma'lumoti
+  window.lastToday = day;
+  document.dispatchEvent(new CustomEvent('today-data', { detail: day }));
   const tasks = day.items.filter(countable);
   const done = tasks.filter((x) => x.status === 'Bajarildi').length;
   $('sumCount').textContent = tasks.length ? done + '/' + tasks.length : '0';
@@ -219,7 +222,7 @@ function render(days) {
     if (!items.length) {
       box.insertAdjacentHTML('beforeend', '<div class="empty">' + ico('moon') + (view === 'week' ? 'Vazifa yöq' : 'Reja böş — qöşiş uçun pastdagi + tugmasi') + '</div>');
     }
-    items.forEach((it) => box.appendChild(renderItem(it, day.date === todayKey)));
+    items.forEach((it) => { it._date = day.date; box.appendChild(renderItem(it, day.date === todayKey)); });
     list.appendChild(box);
   });
 }
@@ -229,7 +232,7 @@ function renderItem(it, isToday) {
   const row = document.createElement('div');
   const isDone = it.status === 'Bajarildi';
   const late = it.kind === 'task' && !isDone && (it.status === 'Keçikdi' || (isToday && it.end < nowHM()));
-  row.className = 'item ' + it.kind + (it.kind === 'block' && !it.soft ? ' hard' : '') + (isDone ? ' done' : '') + (late ? ' late' : '') + (it.group === 'prayer' ? ' prayer' : '');
+  row.className = 'item ' + it.kind + (it.kind === 'block' && !it.soft ? ' hard' : '') + (isDone ? ' done' : '') + (late ? ' late' : '') + (it.group === 'prayer' ? ' prayer' : '') + (it.top ? ' top' : '');
   row.innerHTML = (it.kind === 'block' ? '<span class="dot"><i></i></span>' : '') +
     '<span class="time">' + it.start + '–' + it.end + '</span><span class="title">' + (it.rec ? ico('repeat', 'xs') : '') + esc(it.title) + '</span>';
   wrap.appendChild(row);
@@ -261,11 +264,13 @@ function toggleMenu(it, wrap) {
   openMenu = it.id;
   const m = document.createElement('div');
   m.className = 'menu';
-  m.innerHTML = '<button data-a="tomorrow">' + ico('arrow') + 'Ertaga köçiriş</button><button data-a="delete" class="del">' + ico('ban') + 'Bekor qiliş</button>';
+  m.innerHTML = (it.group !== 'prayer' && window.setTopTask ? '<button data-a="top">' + ico('star') + (it.top ? 'Asosiy iş ✓' : 'Asosiy iş') + '</button>' : '') +
+    '<button data-a="tomorrow">' + ico('arrow') + 'Ertaga köçiriş</button><button data-a="delete" class="del">' + ico('ban') + 'Bekor qiliş</button>';
   m.onclick = (e) => {
     const t = e.target.closest('button');
     const a = t && t.dataset.a;
-    if (a === 'delete') confirmAsk('«' + it.title + '» bekor qilinsinmi?', () => act('delete', it));
+    if (a === 'top') window.setTopTask(it);
+    else if (a === 'delete') confirmAsk('«' + it.title + '» bekor qilinsinmi?', () => act('delete', it));
     else if (a) act(a, it);
   };
   wrap.appendChild(m);

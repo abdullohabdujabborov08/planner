@@ -79,6 +79,8 @@
     let d;
     try { d = await api('digest'); } catch (e) { return; }
     if (my !== cardReq || !d || !d.ok) return;
+    window.lastDigest = d;
+    document.dispatchEvent(new CustomEvent('digest-data', { detail: d }));
     const now = hmNow();
     const evening = now >= d.evening || now < '04:00';
     let html = '';
@@ -238,6 +240,7 @@
   }
 
   function fillSettings(s) {
+    document.dispatchEvent(new CustomEvent('settings-data', { detail: s }));
     el('sName').value = s.name || '';
     el('sMorning').value = s.morning;
     el('sEvening').value = s.evening;

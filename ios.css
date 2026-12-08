@@ -101,7 +101,7 @@ body { background: var(--c1); }
 .item.block .title { font-size: 15px; }
 .item.block .dot { width: 26px; }
 .item.late .time { color: var(--c6); }
-.menu { background: var(--surface); padding: 0 16px 12px 56px; position: relative; }
+.menu { background: var(--surface); padding: 0 16px 12px 56px; position: relative; flex-wrap: wrap; }
 .menu button { border: 0; background: var(--surface-2); min-height: 40px; }
 
 /* Suzuvçi tugmalar */

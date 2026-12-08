@@ -1,0 +1,61 @@
+/* 14 ğoya — A bosqiç: Top-1 kartasi, ob-havo, seriya, Sozlamalardagi havolalar (A · Toza iOS uslubida) */
+
+/* Bugungi asosiy iş */
+.top-card {
+  width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; margin-bottom: 12px;
+  border: 0; border-radius: var(--radius); padding: 14px 16px; min-height: 72px;
+  background: var(--surface); color: var(--text); box-shadow: inset 3px 0 0 var(--c6);
+}
+.top-card:active:not(:disabled) { transform: scale(.985); }
+.top-ico { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--c6); color: var(--c1); }
+.top-ico .i { width: 22px; height: 22px; fill: currentColor; }
+.top-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.top-t small { font-size: 13px; font-weight: 600; color: var(--c6); }
+.top-t b { font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-t em { font-style: normal; font-size: 14px; color: var(--c5); }
+.top-card .chev { width: 18px; height: 18px; color: var(--c5); }
+.top-card.empty { box-shadow: none; border: 1.5px dashed rgba(123, 189, 232, .35); background: none; }
+.top-card.empty .top-ico { background: var(--surface); color: var(--c6); }
+.top-card.empty .top-ico .i { fill: none; }
+.top-card.empty b { font-size: 16px; white-space: normal; }
+.top-card.done b { text-decoration: line-through; color: var(--c5); }
+
+.top-list { display: grid; gap: 8px; }
+.top-pick {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 14px; text-align: left;
+  border: 0; border-radius: 14px; background: var(--surface-2); color: var(--text);
+}
+.top-pick .time { flex: none; font-size: 14px; color: var(--c5); font-variant-numeric: tabular-nums; }
+.top-pick b { flex: 1; font-size: 16px; font-weight: 600; }
+.top-pick .i { color: var(--c6); }
+
+/* Rejada asosiy iş qatori */
+.item.top { box-shadow: inset 3px 0 0 var(--c6); }
+.item.top .title { font-weight: 700; }
+.item.top .title::after { content: ' ★'; color: var(--c6); }
+
+/* Ob-havo — salomlaşiş yonida kiçik yorliq */
+.hello { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+.hello h1 { grid-column: 1 / -1; grid-row: 2; }
+.weather {
+  grid-column: 2; grid-row: 1; margin-bottom: 4px; display: flex; align-items: center; gap: 5px;
+  font-size: 14px; color: var(--c7); padding: 6px 10px; border-radius: 999px; background: var(--surface);
+}
+.weather .i { width: 18px; height: 18px; color: var(--c6); }
+.weather b { color: var(--text); font-weight: 700; }
+.weather.warn { box-shadow: inset 0 0 0 1px var(--c6); }
+
+/* Odat seriyasi nuqtalari */
+.streak { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.streak i { width: 8px; height: 8px; border-radius: 50%; background: var(--c1); box-shadow: inset 0 0 0 1px rgba(189, 216, 233, .25); }
+.streak i.on { background: var(--c6); box-shadow: none; }
+.streak i.today { outline: 1.5px solid rgba(123, 189, 232, .5); outline-offset: 1px; }
+.streak small { margin-left: 6px; font-size: 13px; color: var(--c6); font-weight: 600; }
+
+/* Sozlamalar: iPhone kalendari va Siri */
+.link-btn { text-decoration: none; margin-bottom: 8px; }
+#sLinks .btn-ghost { margin-bottom: 8px; }
+.hint.small { font-size: 13px; }
+.steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--c7); line-height: 1.45; }
+.steps b { color: var(--text); }
+.steps code { font-size: 13px; padding: 1px 5px; border-radius: 5px; background: var(--c1); color: var(--c6); }

@@ -124,10 +124,17 @@
     html += '<h3 class="bolim-h"><svg class="i"><use href="#i-repeat"/></svg>Har kungi va haftalik işlar</h3>';
     html += items.length
       ? items.map((x) => '<div class="bolim-row" data-id="' + esc(x.id) + '"><span class="time">' + esc(x.time || '—') + '</span>' +
-        '<span class="bolim-t"><b>' + esc(x.title) + '</b><em>' + esc(x.ruleText || '') + (x.duration ? ' · ' + dur(x.duration) : '') + '</em></span>' +
+        '<span class="bolim-t"><b>' + esc(x.title) + '</b><em>' + esc(x.ruleText || '') + (x.duration ? ' · ' + dur(x.duration) : '') + '</em>' + streak(x.streak) + '</span>' +
         '<button class="bolim-stop" type="button" aria-label="Töxtatiş" title="Töxtatiş"><svg class="i"><use href="#i-ban"/></svg></button></div>').join('')
       : '<p class="bolim-empty">Takroriy vazifa hali yöq. Masalan: «har kuni 20:00 da kreativ iş».</p>';
     return html;
+  }
+
+  // Odat seriyasi: ketma-ket kunlar soni va oxirgi 7 kun nuqtalari
+  function streak(st) {
+    if (!st || !Array.isArray(st.last7)) return '';
+    return '<span class="streak">' + st.last7.map((ok, i) => '<i class="' + (ok ? 'on' : '') + (i === st.last7.length - 1 ? ' today' : '') + '"></i>').join('') +
+      (st.count > 1 ? '<small>' + st.count + ' kun ketma-ket</small>' : '') + '</span>';
   }
 
   // Davomiylik: 90 → «1 soat 30 daq»
