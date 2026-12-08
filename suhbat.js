@@ -51,6 +51,10 @@
   let armTimer = null, tailTimer = null, waitTimer = null;
   // Suhbat xotirasi va qayta ulaniş
   let turnMe = '', turnBot = '';  // joriy navbatdagi gaplar
+  // #haftalik bilan oçilgan bölsa — eslab qolamiz (app.js yuklanişda manzilni #home ga almaştiradi); bir marta işlatiladi
+  let forceWeekly = (function () {
+    try { const nav = performance.getEntriesByType('navigation')[0]; return /#haftalik/.test(location.hash) || !!(nav && /#haftalik/.test(nav.name)); } catch (e) { return false; }
+  })();
   let talkMode = 'chat', weekly = null;  // 'weekly' — yakşanba haftalik suhbat (10-ğoya)
   let askText = '', tableShown = false; // gologramma jadvali: joriy navbatdagi savol va körsatilganmi
   let logQueue = [];              // serverga yuborilişi kerak bölgan gaplar
@@ -467,7 +471,8 @@
   async function pickMode() {
     talkMode = 'chat'; weekly = null;
     if (guest) return;
-    const force = /haftalik/.test(location.hash || '');
+    const force = forceWeekly || /haftalik/.test(location.hash || '');
+    forceWeekly = false;
     if (!force && new Date().getDay() !== 0) return;
     try {
       const w = await Promise.race([api('weekStats', {}), new Promise((res) => setTimeout(() => res(null), 2500))]);
