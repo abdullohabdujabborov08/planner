@@ -837,6 +837,7 @@ function fillForm(t, auto, warn, heard) {
   if (heard) notes.push('🎙 «' + heard + '»');
   if (auto === 'free') notes.push('🕒 Vaqtni böş oraliqqa özim qöydim.');
   if (auto === 'soft') notes.push('🕒 Böş vaqt yöq, iş/yöl vaqtiga qöydim.');
+  if (t.deadline) notes.push('Muddat: ' + shortDate(t.deadline) + ' gaça — katta bölsa, Solih uni bir neça kunga böladi.');
   if (t.suggestedMin) notes.push('Odatda bu iş ~' + minText(t.suggestedMin) + ' oladi (oldingi safarlardan).');
   if (warn) notes.push(warn);
   showWarn(notes.join('\n'));
