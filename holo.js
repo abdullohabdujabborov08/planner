@@ -29,6 +29,18 @@
     '.holo-stage .card span{display:block;overflow:hidden;text-overflow:ellipsis}',
     '.holo-stage .card.hi{box-shadow:0 0 18px rgba(123,189,232,.9)}',
     '.holo-stage .card.off{opacity:0}',
+    // Kunning asosiy işi (Top-1): birinçi karta, yorqinroq va «Asosiy» belgisi bilan
+    '.holo-stage .card.top{border-color:#fff;box-shadow:0 0 16px rgba(189,216,233,.85);background:rgba(10,65,116,.95)}',
+    '.holo-stage .card.top{position:relative;overflow:visible;margin-top:8px}',
+    '.holo-stage .card.top::before{content:"Asosiy";position:absolute;right:8px;top:-11px;padding:0 6px;border-radius:6px;background:#BDD8E9;color:#001D39;font:700 13px/18px Inter,system-ui,sans-serif}',
+    '.holo-stage .card.top i{background:#fff;box-shadow:0 0 8px #fff}',
+    // Ob-havo belgisi — soat ostida (ma'lumot bölmasa yaşirin)
+    '.holo-stage .hwx{position:absolute;left:10px;top:calc(38% + clamp(48px,15%,70px));display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:9px;border:1px solid rgba(123,189,232,.6);background:rgba(6,45,88,.85);color:#BDD8E9;font:600 13px/1.2 Inter,system-ui,sans-serif;max-width:30%;transition:opacity .4s}',
+    '.holo-stage .hwx.off{opacity:0}',
+    '.holo-stage .hwx.rain{border-color:#7BBDE8;box-shadow:0 0 10px rgba(123,189,232,.6)}',
+    '.holo-stage .hwx svg{flex:none;width:16px;height:16px}',
+    '.holo-stage .hwx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.holo-stage.tbl-on .hwx{opacity:0}',
     '.holo-stage .hclock{position:absolute;left:14px;top:38%;width:clamp(44px,14%,64px);transition:opacity .4s}',
     // Gologramma jadvali (reja söralganda Solihning yonida paydo böladi)
     '.holo-stage .htable{position:absolute;right:6px;top:3%;width:57%;max-height:90%;display:flex;flex-direction:column;border-radius:12px;border:1.5px solid rgba(123,189,232,.9);background:linear-gradient(180deg,rgba(10,65,116,.92),rgba(0,29,57,.88));box-shadow:0 0 18px rgba(123,189,232,.45),inset 0 0 22px rgba(123,189,232,.18);color:#BDD8E9;font:500 13px/1.25 Inter,system-ui,sans-serif;transform-origin:0% 85%;transform:scale(.15,.05);opacity:0;transition:transform .55s cubic-bezier(.2,.9,.3,1.15),opacity .35s;pointer-events:none;overflow:hidden}',
@@ -146,6 +158,7 @@
   let minFrame = 16, slowAvg = 16, lite = false;
   const INTRO_SEC = 3.2;
   let intro = -1;
+  let wx = null, wxDrops = null;
   let look = 0, lookV = 0, fadeG = null, fadeH = 0;
   let userLvl = 0, think = 0, scanY = 0, idleLook = 0, idleUntil = 0, nextIdle = 6, actEl = null, actTimer = 0;
   let tbl = null, tblBody = null, tblOn = false, shift = 0, hiTimer = 0;
@@ -194,6 +207,12 @@
     hh = mk('line', { x1: 100, y1: 100, x2: 100, y2: 60, stroke: '#ffffff', 'stroke-width': 7, 'stroke-linecap': 'round' }, clock, true);
     mh = mk('line', { x1: 100, y1: 100, x2: 100, y2: 44, stroke: '#ffffff', 'stroke-width': 5, 'stroke-linecap': 'round' }, clock, true);
     mk('circle', { cx: 100, cy: 100, r: 7, fill: '#ffffff' }, clock, true);
+    // Ob-havo: kiçik bulut belgisi + harorat
+    wx = mk('div', { class: 'hwx off' }, root);
+    const ws = mk('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: '#BDD8E9', 'stroke-width': 2, 'stroke-linecap': 'round' }, wx, true);
+    mk('path', { d: 'M7 17h10a4 4 0 0 0 0-8 6 6 0 0 0-11.3 1.5A3.3 3.3 0 0 0 7 17z' }, ws, true);
+    wxDrops = mk('path', { d: 'M9 20l-1 2M13 20l-1 2M17 20l-1 2' }, ws, true);
+    mk('span', {}, wx);
     const hc = mk('div', { class: 'hcards' }, root);
     cards = [0, 1, 2].map(function () {
       const c = mk('div', { class: 'card off' }, hc);
@@ -525,7 +544,18 @@
         c.querySelector('b').textContent = it.start || '';
         c.querySelector('span').textContent = it.title || '';
         c.classList.toggle('done', !!it.done);
+        c.classList.toggle('top', !!it.top);
       });
+    },
+    /** Ob-havo: { temp, text, rain } yoki null — yaşiriş */
+    weather: function (w) {
+      if (!root) build();
+      const ok = w && (w.temp != null || w.text);
+      wx.classList.toggle('off', !ok);
+      if (!ok) return;
+      wx.classList.toggle('rain', !!w.rain);
+      wxDrops.style.display = w.rain ? '' : 'none';
+      wx.querySelector('span').textContent = (w.temp != null ? Math.round(w.temp) + '°' : '') + (w.text ? ' ' + w.text : '');
     }
   };
   document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else run(); });

@@ -444,7 +444,13 @@
       // Avval hali bajarilmagan va tugamagan vazifalar, yetmasa — bugungi qolganlari
       const next = items.filter((x) => x.status !== 'Bajarildi' && x.end >= now);
       const rest = items.filter((x) => next.indexOf(x) === -1);
-      holo().cards(next.concat(rest).slice(0, 3).map((x) => ({ start: x.start, title: String(x.title || '').replace(/^(✅|✖️)\s*/, ''), done: x.status === 'Bajarildi' })));
+      // Kunning asosiy işi (server days[0].top beradi) — doim birinçi karta
+      const top = r.days && r.days[0] && r.days[0].top;
+      let list = next.concat(rest);
+      const ti = top ? list.findIndex((x) => (top.id && x.id === top.id) || x.title === top.title) : -1;
+      if (ti > 0) list.unshift(list.splice(ti, 1)[0]);
+      holo().cards(list.slice(0, 3).map((x, i) => ({ start: x.start, title: String(x.title || '').replace(/^(✅|✖️)\s*/, ''), done: x.status === 'Bajarildi', top: ti >= 0 && i === 0 })));
+      if (holo().weather) holo().weather(r.weather || null); // ob-havo (bölsa)
     } catch (e) { /* kartalar majburiy emas */ }
   }
 
