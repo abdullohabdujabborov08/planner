@@ -25,9 +25,10 @@
     move_task: ['arrow', 'Köçiryapti'],
     set_task_status: ['check', 'Belgilayapti'],
     change_block: ['repeat', 'Jadvalni özgartiryapti'],
-    leave_message: ['send', 'Xabarni Abdullohga yetkazyapti']
+    leave_message: ['send', 'Xabarni Abdullohga yetkazyapti'],
+    set_week_goals: ['check', 'Maqsadlarni saqlayapti']
   };
-  const WRITE_TOOLS = ['add_task', 'move_task', 'set_task_status', 'change_block'];
+  const WRITE_TOOLS = ['add_task', 'move_task', 'set_task_status', 'change_block', 'set_week_goals'];
   const WORKLET = "class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('pcm-cap',P);";
   const el = (id) => document.getElementById(id);
 
@@ -50,6 +51,7 @@
   let armTimer = null, tailTimer = null, waitTimer = null;
   // Suhbat xotirasi va qayta ulaniş
   let turnMe = '', turnBot = '';  // joriy navbatdagi gaplar
+  let talkMode = 'chat', weekly = null;  // 'weekly' — yakşanba haftalik suhbat (10-ğoya)
   let askText = '', tableShown = false; // gologramma jadvali: joriy navbatdagi savol va körsatilganmi
   let logQueue = [];              // serverga yuborilişi kerak bölgan gaplar
   let turnMeUis = [];             // joriy navbatda ovozdan yozilgan gap pufakçalari (tuzatiş uçun)
@@ -192,7 +194,9 @@
     let r;
     try {
       // ptt: true — server ruxsatnomada avtomatik "gap tugadi" aniqlaşni öçiradi
-      r = await api('liveToken', { voice: VOICE, style: STYLE, ptt: true, guest: guest });
+      if (!resume) await pickMode();
+      r = await api('liveToken', { voice: VOICE, style: STYLE, ptt: true, guest: guest, mode: talkMode });
+      talkMode = r.mode === 'weekly' ? 'weekly' : 'chat';
       if (!r.ok) throw new Error(r.error || 'Ulanib bölmadi');
     } catch (e) {
       fail('Ulanib bölmadi: ' + e.message);
@@ -282,6 +286,7 @@
         bubble('sys', guest ? 'Aloqa tiklandi' : 'Aloqa tiklandi — davom eting');
         return;
       }
+      if (talkMode === 'weekly' && weekly && holo()) holo().weekPanel(weekly);
       // Solih suhbatni özi boşlaydi: bugun gaplaşmagan bölsangiz — salom, aks holda «Ha, eşitaman» (bu matn ekranda körinmaydi)
       ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[BOŞLANDI]' }] }], turnComplete: true } }));
       return;
@@ -324,6 +329,7 @@
         const okRes = !/^XATO|topilmadi|Saqlanmadi/.test(result);
         if (okRes) { changed = true; haptic('success'); }
         if (holo()) holo().action(actionCard(fc.name, fc.args || {}, okRes));
+        if (holo() && okRes && fc.name === 'set_week_goals') holo().weekGoals((fc.args && fc.args.goals) || []);
         // Bajarilgan amal xotiraga: Solih uni qayta bajarmaydi
         logQueue.push({ who: 'tool', text: fc.name + ' ' + JSON.stringify(fc.args || {}) + ' → ' + String(result).slice(0, 200) });
       }
@@ -454,6 +460,21 @@
     } catch (e) { /* kartalar majburiy emas */ }
   }
 
+  /**
+   * Suhbat turi: yakşanba kuni kelasi hafta maqsadlari hali qöyilmagan bölsa — haftalik suhbat.
+   * Qölda: manzilda #haftalik bölsa (masalan eslatmadan) — har qanday kuni.
+   */
+  async function pickMode() {
+    talkMode = 'chat'; weekly = null;
+    if (guest) return;
+    const force = /haftalik/.test(location.hash || '');
+    if (!force && new Date().getDay() !== 0) return;
+    try {
+      const w = await Promise.race([api('weekStats', {}), new Promise((res) => setTimeout(() => res(null), 2500))]);
+      if (w && w.ok && (force || !(w.nextGoals || []).length)) { weekly = w; talkMode = 'weekly'; }
+    } catch (e) { /* oddiy suhbat */ }
+  }
+
   /** Gologramma amal kartoçkasi matni: Solih nima qilganini qisqa körsatadi */
   function actionCard(name, a, ok) {
     const dt = String(a.new_date || a.date || ''), dd = /^\d{4}-\d{2}-\d{2}$/.test(dt) ? dt.slice(5).split('-').reverse().join('.') : '';
@@ -462,6 +483,7 @@
     if (name === 'add_task') return { title: 'Qöşildi', text: (a.title || '') + (when ? ' · ' + when : '') };
     if (name === 'move_task') return { title: 'Köçirildi', text: (a.title || '') + (when ? ' → ' + when : '') };
     if (name === 'set_task_status') return { title: a.status === 'Bekor' ? 'Bekor qilindi' : 'Bajarildi', text: a.title || '' };
+    if (name === 'set_week_goals') return { title: 'Maqsadlar saqlandi', text: (a.goals || []).join(' · ') };
     if (name === 'change_block') return { title: 'Jadval özgardi', text: (a.block || '') + (when ? ' → ' + when : '') };
     return { title: 'Bajarildi', text: '' };
   }
@@ -487,7 +509,7 @@
     const times = (bot.match(TIME_RE) || []).length;
     const askPlan = PLAN_ASK.test(ask) || WEEK_W.test(ask) || TOMORROW_W.test(ask) || (TODAY_W.test(ask) && PLAN_WEAK.test(ask));
     const botPlan = times >= 2;
-    if (!askPlan && !botPlan) { if (ask.trim() && !times) h.table(null); return; } // boşqa mavzu — jadval yopiladi
+    if (!askPlan && !botPlan) { if (ask.trim() && !times && talkMode !== 'weekly') h.table(null); return; } // boşqa mavzu — jadval yopiladi
     const period = (t) => (WEEK_W.test(t) ? 'week' : TOMORROW_W.test(t) ? 'tomorrow' : TODAY_W.test(t) ? 'today' : '');
     const p = period(ask) || period(bot) || 'today';
     holoTable(p === 'week' ? 'week' : 'day', ymd(today(p === 'tomorrow' ? 1 : 0)));

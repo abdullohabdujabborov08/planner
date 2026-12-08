@@ -65,6 +65,19 @@
     '.holo-stage .htable .tr.now{background:rgba(123,189,232,.16)}',
     '.holo-stage .htable .tr.hi{background:rgba(189,216,233,.28);box-shadow:inset 3px 0 0 #fff}',
     '.holo-stage .htable .empty{padding:14px 10px;color:#7BBDE8}',
+    // Haftalik suhbat paneli: raqamlar, kategoriya çiziqlari, kelasi hafta maqsadlari
+    '.holo-stage .htable .wsum{display:flex;gap:6px;padding:8px 10px}',
+    '.holo-stage .htable .wsum div{flex:1;text-align:center;border:1px solid rgba(123,189,232,.35);border-radius:9px;padding:4px 2px}',
+    '.holo-stage .htable .wsum b{display:block;font-size:18px;color:#fff}',
+    '.holo-stage .htable .wcat{display:flex;align-items:center;gap:6px;padding:3px 10px}',
+    '.holo-stage .htable .wcat span{width:58px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.holo-stage .htable .wcat i{flex:1;height:7px;border-radius:4px;background:rgba(123,189,232,.18);overflow:hidden}',
+    '.holo-stage .htable .wcat i::after{content:"";display:block;height:100%;width:var(--w);background:linear-gradient(90deg,#4E8EA2,#BDD8E9);transition:width .8s}',
+    '.holo-stage .htable .wcat em{flex:none;font-style:normal;color:#7BBDE8}',
+    '.holo-stage .htable .wh{padding:8px 10px 2px;color:#7BBDE8;font-weight:700}',
+    '.holo-stage .htable .wg{margin:4px 10px;padding:5px 8px;border-radius:9px;border:1.5px dashed rgba(123,189,232,.45);color:#7BBDE8;transition:all .4s}',
+    '.holo-stage .htable .wg.set{border-style:solid;border-color:#BDD8E9;color:#fff;background:rgba(123,189,232,.14)}',
+    '.holo-stage .htable .wg.new{box-shadow:0 0 16px rgba(189,216,233,.8)}',
     // Amal kartoçkasi: Solih vazifa qöşsa / köçirsa / belgilasa — boşi ustida qisqa paydo böladi
     '.holo-stage .hact{position:absolute;left:50%;top:74%;max-width:78%;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:12px;border:1.5px solid #BDD8E9;background:rgba(10,65,116,.6);box-shadow:0 0 20px rgba(123,189,232,.65);color:#fff;font:500 13px/1.25 Inter,system-ui,sans-serif;transform:translate(-50%,16px) scale(.85);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .35s;pointer-events:none;z-index:3}',
     '.holo-stage .hact.on{transform:translate(-50%,0) scale(1);opacity:1}',
@@ -521,6 +534,51 @@
       root.classList.remove('tbl-on'); void tbl.offsetWidth;
       tblOn = true; root.classList.add('tbl-on');
       lastGesture = -10; api.gesture('present');
+    },
+    /** Haftalik suhbat paneli. w: weekStats javobi { from, to, done, left, byCategory, energyAvg, nextGoals } */
+    weekPanel: function (w) {
+      if (!root) build();
+      if (!w) return;
+      const hd = tbl.querySelector('header');
+      hd.textContent = '';
+      mk('b', {}, hd).textContent = 'Hafta xulosasi';
+      mk('span', {}, hd).textContent = (w.from || '').slice(5).split('-').reverse().join('.') + ' – ' + (w.to || '').slice(5).split('-').reverse().join('.');
+      tbl.classList.remove('week');
+      tblBody.textContent = '';
+      const sum = mk('div', { class: 'wsum' }, tblBody);
+      [['Bajarildi', w.done], ['Qoldi', w.left], ['Energiya', w.energyAvg != null ? w.energyAvg : '—']].forEach(function (x) {
+        const d = mk('div', {}, sum); mk('b', {}, d).textContent = String(x[1] != null ? x[1] : 0); mk('span', {}, d).textContent = x[0];
+      });
+      const cats = Object.keys(w.byCategory || {}).sort(function (a, b) { return w.byCategory[b] - w.byCategory[a]; }).slice(0, 4);
+      const mx = cats.length ? w.byCategory[cats[0]] : 1;
+      cats.forEach(function (k) {
+        const m = w.byCategory[k], row = mk('div', { class: 'wcat' }, tblBody);
+        mk('span', {}, row).textContent = k;
+        mk('i', { style: '--w:' + Math.max(4, Math.round(m / mx * 100)) + '%' }, row);
+        mk('em', {}, row).textContent = m >= 60 ? (Math.round(m / 6) / 10) + ' s' : m + ' d';
+      });
+      mk('div', { class: 'wh' }, tblBody).textContent = 'Kelasi hafta maqsadlari';
+      api.weekGoals(w.nextGoals || [], true);
+      root.classList.remove('tbl-on'); void tbl.offsetWidth;
+      tblOn = true; root.classList.add('tbl-on');
+      lastGesture = -10; api.gesture('present');
+    },
+    /** Maqsadlar: 3 ta joy; yangi saqlanganlari yonadi */
+    weekGoals: function (list, quiet) {
+      if (!tblBody) return;
+      let slots = tblBody.querySelectorAll('.wg');
+      if (!slots.length) { for (let i = 0; i < 3; i++) mk('div', { class: 'wg' }, tblBody); slots = tblBody.querySelectorAll('.wg'); }
+      const n = Math.max(3, (list || []).length);
+      for (let i = slots.length; i < n; i++) mk('div', { class: 'wg' }, tblBody);
+      slots = tblBody.querySelectorAll('.wg');
+      slots.forEach(function (g, i) {
+        const t = (list || [])[i];
+        g.textContent = t ? (i + 1) + '. ' + t : (i + 1) + '. …';
+        g.classList.toggle('set', !!t);
+        g.classList.toggle('new', !!t && !quiet);
+        if (t && !quiet) setTimeout(function () { g.classList.remove('new'); }, 2500);
+      });
+      if (!quiet && list && list.length) { lastGesture = -10; api.gesture('agree'); api.mood('happy', 5); }
     },
     /** Solih aytgan vaqt qatorini yoritadi va unga işora qiladi */
     tableHi: function (hm) {
