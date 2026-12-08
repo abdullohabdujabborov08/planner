@@ -13,11 +13,18 @@
     renderTop();
   }
   function onDigest(d) {
-    if (!d || !('weather' in d)) return;
+    if (!d) return;
+    renderEnergy(d.energyAdvice);
+    if (!('weather' in d)) return;
     state.weather = d.weather;
     renderWeather();
   }
-  function onSettings(s) { state.settings = s; renderLinks(); loadPlaces(s); }
+  function onSettings(s) {
+    state.settings = s;
+    renderLinks();
+    loadPlaces(s);
+    if (s && s.places) fillPlaceSelect(s.places.map((p) => (typeof p === 'string' ? p : p.name)).filter(Boolean));
+  }
 
   // ---------- Ikonkalar ----------
   function addIcons() {
@@ -480,6 +487,59 @@
     } catch (e) { toast('⚠️ ' + e.message); } finally { setBusy(b, false); }
   }
 
+
+  // ---------- Yangi vazifa formasida «Joy» tanlaş ----------
+  let placesLoaded = false;
+  function fillPlaceSelect(list) {
+    const sel = el('fPlace');
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Aytilmagan</option>' + list.map((n) => '<option>' + esc(n) + '</option>').join('');
+    sel.value = list.includes(cur) ? cur : '';
+    el('fPlaceBox').classList.toggle('hidden', !list.length);
+  }
+  async function ensurePlaces() {
+    if (placesLoaded) return;
+    try {
+      const r = await api('settings');
+      if (r && r.ok && r.settings) { placesLoaded = true; onSettings(r.settings); }
+    } catch (e) { /* joysiz ham işlaydi */ }
+  }
+  const origOpenSheet = window.openSheet;
+  window.openSheet = function (focus) {
+    origOpenSheet(focus);
+    ensurePlaces();
+  };
+
+  // ---------- Energiyaga mos maslahat (digest.energyAdvice) ----------
+  function buildEnergy() {
+    el('summary').insertAdjacentHTML('afterend', '<div id="energyCard" class="day-card energy-card hidden"></div>');
+  }
+  function renderEnergy(a) {
+    const box = el('energyCard');
+    if (!box) return;
+    if (!a || !a.tip) { box.classList.add('hidden'); return; }
+    const low = Number(a.level) <= 2;
+    box.innerHTML = '<b class="dc-title"><svg class="i"><use href="#i-sparkles"/></svg>' + (low ? 'Bugun yengilroq kun' : 'Kuçingiz yaxşi') + '</b>' +
+      '<p class="dc-text">' + esc(a.tip) + '</p>' +
+      (a.lighten || []).map((t) => '<div class="dc-task" data-id="' + esc(t.id) + '"><span><em>' + esc(t.start || '') + '</em> ' + esc(t.title) + '</span>' +
+        '<button class="btn-ghost en-move" type="button"><svg class="i"><use href="#i-arrow"/></svg><span>Ertaga</span></button></div>').join('');
+    box.querySelectorAll('.en-move').forEach((b) => {
+      b.onclick = async () => {
+        const row = b.closest('.dc-task');
+        setBusy(b, true);
+        try {
+          const r = await api('tomorrow', { id: row.dataset.id });
+          if (!r.ok) throw new Error(r.error || 'Köçirilmadi');
+          haptic('success');
+          toast('➡️ Ertaga köçirildi');
+          row.remove();
+        } catch (e) { toast('⚠️ ' + e.message); setBusy(b, false); }
+      };
+    });
+    box.classList.remove('hidden');
+  }
+
   function init() {
     addIcons();
     buildHome();
@@ -487,6 +547,7 @@
     buildSteps();
     buildInbox();
     buildQueue();
+    buildEnergy();
     buildPlaces();
     document.addEventListener('today-data', (e) => onToday(e.detail));
     document.addEventListener('digest-data', (e) => onDigest(e.detail));

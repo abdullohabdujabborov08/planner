@@ -275,6 +275,7 @@ function timeLabel(it, isDone) {
     t = '<b class="run">Jarayonda · ' + esc(hm) + ' dan</b>';
   }
   else if (isDone && it.actualMin) t += ' · ' + minText(it.actualMin) + ' ketdi';
+  if (it.place) t += ' · ' + ico('pin', 'xs') + esc(it.place);
   return t;
 }
 function minText(m) {
@@ -833,6 +834,7 @@ function fillForm(t, auto, warn, heard) {
   setSelect('fRecur', t.recurrence || 'Yöq');
   updateRemindHint();
   $('fNote').value = t.note || '';
+  setSelect('fPlace', t.place || '');
   const notes = [];
   if (heard) notes.push('🎙 «' + heard + '»');
   if (auto === 'free') notes.push('🕒 Vaqtni böş oraliqqa özim qöydim.');
@@ -920,6 +922,7 @@ async function saveTask(force) {
     category: $('fCategory').value,
     recurrence: $('fRecur').value,
     note: $('fNote').value.trim(),
+    place: $('fPlace').value,
     // Oflayn navbatdan qayta yuborilganda server takror yaratmasligi uçun
     clientId: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)
   };

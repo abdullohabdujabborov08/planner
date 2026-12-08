@@ -121,3 +121,8 @@
 .travel-row em { font-style: normal; color: var(--c5); font-size: 13px; width: 28px; }
 #placeForm .btn-accent, .inbox-form .btn-accent { flex: 0 0 52px; width: 52px; margin: 0; }
 #placeForm input, .inbox-form input { flex: 1 1 auto; width: auto; }
+
+/* Energiya maslahati */
+.energy-card { margin: 12px 0; }
+.energy-card .dc-task { gap: 8px; }
+.energy-card .en-move { width: auto; min-height: 40px; padding: 0 12px; font-size: 14px; margin: 0; }
