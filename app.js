@@ -58,8 +58,10 @@ async function api(action, payload = {}) {
       body: JSON.stringify(Object.assign({ action }, auth, payload))
     });
   } catch (e) {
-    // Inglizça "Failed to fetch" örniga tuşunarli xabar
-    throw new Error('Internet bilan aloqa yöq');
+    // Inglizça "Failed to fetch" örniga tuşunarli xabar; offline belgisi oflayn navbat uçun
+    const err = new Error('Internet bilan aloqa yöq');
+    err.offline = true;
+    throw err;
   }
   const data = await res.json();
   if (data.error === 'auth') {
@@ -916,7 +918,9 @@ async function saveTask(force) {
     priority: $('fPriority').value,
     category: $('fCategory').value,
     recurrence: $('fRecur').value,
-    note: $('fNote').value.trim()
+    note: $('fNote').value.trim(),
+    // Oflayn navbatdan qayta yuborilganda server takror yaratmasligi uçun
+    clientId: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)
   };
   const b = $('saveBtn');
   setBusy(b, true, 'Saqlanmoqda…');
@@ -933,7 +937,12 @@ async function saveTask(force) {
     toast('✅ Saqlandi\n' + r.summary);
     loadPlanner();
   } catch (e) {
-    toast('⚠️ ' + e.message);
+    if (e.offline && window.queueSave) {
+      window.queueSave(task);
+      closeSheet();
+      haptic('success');
+      toast('📨 Internet yöq — vazifa saqlab qöyildi, internet kelişi bilan yuboriladi');
+    } else toast('⚠️ ' + e.message);
   } finally {
     setBusy(b, false);
   }

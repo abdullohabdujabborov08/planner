@@ -1,5 +1,6 @@
 // 14 ğoya — ilova qismi. A: kunning asosiy işi (Top-1), ob-havo, iPhone kalendari (ICS), Siri.
 // B: Boşladim/Tugatdim, katta işni qadamlarga böliş, «Keyinroq» qutisi (Inbox).
+// C: oflayn navbat, joylar va yöl vaqti.
 // Server javoblarini api() orqali kuzatamiz: yangi maydon kelmasa, ekran qismi yaşirin qoladi.
 (function () {
   const el = (id) => document.getElementById(id);
@@ -16,7 +17,7 @@
     state.weather = d.weather;
     renderWeather();
   }
-  function onSettings(s) { state.settings = s; renderLinks(); }
+  function onSettings(s) { state.settings = s; renderLinks(); loadPlaces(s); }
 
   // ---------- Ikonkalar ----------
   function addIcons() {
@@ -29,6 +30,7 @@
       '<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>' +
       '<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></symbol>' +
       '<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></symbol>' +
+      '<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>' +
       '<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>');
   }
 
@@ -337,12 +339,155 @@
     } catch (e) { toast('⚠️ ' + e.message); setBusy(b, false); }
   }
 
+
+  // ================= C bosqiç =================
+
+  // ---------- Oflayn navbat: internet yöqda qöşilgan vazifalar ----------
+  // iPhone PWA fonda sinxronlay olmaydi: navbat ilova oçilganda, internet qaytganda yoki tugma bosilganda yuboriladi.
+  const QKEY = 'sy_queue';
+  const qGet = () => { try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) { return []; } };
+  const qSet = (q) => { try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) { /* joy yöq */ } renderQueue(); };
+  let flushing = false;
+
+  window.queueSave = function (task) {
+    const q = qGet();
+    q.push({ task, at: Date.now() });
+    qSet(q);
+  };
+
+  function buildQueue() {
+    const html = (id) => '<div id="' + id + '" class="queue-bar hidden"><svg class="i"><use href="#i-send"/></svg>' +
+      '<span class="queue-t"></span><button type="button" class="queue-btn">Yuboriş</button></div>';
+    el('summary').insertAdjacentHTML('afterend', html('queueHome'));
+    el('list').insertAdjacentHTML('beforebegin', html('queuePlan'));
+    document.querySelectorAll('.queue-btn').forEach((b) => { b.onclick = () => flushQueue(true); });
+    window.addEventListener('online', () => flushQueue(false));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) flushQueue(false); });
+    renderQueue();
+    setTimeout(() => flushQueue(false), 1500);
+  }
+
+  function renderQueue() {
+    const n = qGet().length;
+    ['queueHome', 'queuePlan'].forEach((id) => {
+      const bar = el(id);
+      if (!bar) return;
+      bar.classList.toggle('hidden', !n);
+      bar.querySelector('.queue-t').textContent = n + ' ta vazifa yuborilişni kutyapti';
+    });
+  }
+
+  async function flushQueue(manual) {
+    if (flushing) return;
+    const q = qGet();
+    if (!q.length) return;
+    if (!navigator.onLine && !manual) return;
+    flushing = true;
+    let sent = 0;
+    const left = [];
+    for (const item of q) {
+      try {
+        // force: foydalanuvçi allaqaçon tasdiqlagan, oflayn paytida savol berib bölmaydi
+        const r = await api('save', { task: item.task, force: true });
+        if (r && r.ok) sent++;
+        else left.push(item);
+      } catch (e) {
+        left.push(item);
+        if (e.offline) { left.push(...q.slice(q.indexOf(item) + 1)); break; }
+      }
+    }
+    qSet(left);
+    flushing = false;
+    if (sent) {
+      toast('✅ Navbatdagi ' + sent + ' ta vazifa yuborildi');
+      const r = currentRoute();
+      if (r === 'home') loadHome();
+      if (r === 'planner') loadPlanner();
+    } else if (manual && left.length) toast('⚠️ Hali internet yöq — keyinroq yana urinib köraman');
+  }
+
+  // ---------- Joylar va yöl vaqti (Sozlamalar) ----------
+  // Bepul yöl: xarita emas, joylar orasidagi daqiqani bir marta özingiz kiritasiz.
+  function buildPlaces() {
+    const anchor = el('sLinks');
+    if (!anchor) return;
+    anchor.insertAdjacentHTML('beforebegin',
+      '<div id="sPlaces" class="hidden">' +
+      '<h3 class="set-h"><svg class="i"><use href="#i-pin"/></svg>Joylar va yöl vaqti</h3>' +
+      '<p class="hint">Solih vazifalar orasiga yöl vaqtini özi qöyadi. Joylar orasidagi daqiqani bir marta yozing.</p>' +
+      '<div id="placeList" class="place-list"></div>' +
+      '<form id="placeForm" class="inbox-form"><input id="placeInput" maxlength="30" autocomplete="off" placeholder="Yangi joy: masalan, Zal">' +
+      '<button class="btn-accent" type="submit" aria-label="Qöşiş"><svg class="i"><use href="#i-plus"/></svg></button></form>' +
+      '<div id="travelList" class="travel-list"></div>' +
+      '<button id="placeSave" class="btn-ghost" type="button"><svg class="i"><use href="#i-check"/></svg><span>Joylarni saqlaş</span></button>' +
+      '</div>');
+    el('placeForm').onsubmit = (e) => {
+      e.preventDefault();
+      const n = el('placeInput').value.trim();
+      if (!n || places.some((p) => p.toLowerCase() === n.toLowerCase())) return;
+      places.push(n);
+      el('placeInput').value = '';
+      renderPlaces();
+    };
+    el('placeSave').onclick = savePlaces;
+  }
+
+  let places = [];
+  let travel = {};
+  const pairKey = (a, b) => [a, b].sort().join('|');
+
+  function loadPlaces(s) {
+    const box = el('sPlaces');
+    if (!box) return;
+    if (!s || !('places' in s)) { box.classList.add('hidden'); return; }
+    places = (s.places || []).map((p) => (typeof p === 'string' ? p : p.name)).filter(Boolean);
+    travel = Object.assign({}, s.travel || {});
+    box.classList.remove('hidden');
+    renderPlaces();
+  }
+
+  function renderPlaces() {
+    el('placeList').innerHTML = places.map((p, i) =>
+      '<span class="place-chip">' + esc(p) + '<button type="button" data-i="' + i + '" aria-label="Öçiriş"><svg class="i"><use href="#i-x"/></svg></button></span>').join('') ||
+      '<p class="bolim-empty">Hali joy yöq. Masalan: Uy, Dökon, Öquv markazi, Zal.</p>';
+    el('placeList').querySelectorAll('button').forEach((b) => {
+      b.onclick = () => { places.splice(Number(b.dataset.i), 1); renderPlaces(); };
+    });
+    const rows = [];
+    for (let i = 0; i < places.length; i++) {
+      for (let j = i + 1; j < places.length; j++) {
+        const k = pairKey(places[i], places[j]);
+        rows.push('<label class="travel-row"><span>' + esc(places[i]) + ' ↔ ' + esc(places[j]) + '</span>' +
+          '<input type="number" inputmode="numeric" min="0" max="240" step="5" data-k="' + esc(k) + '" value="' + (travel[k] != null ? travel[k] : '') + '" placeholder="—"><em>daq</em></label>');
+      }
+    }
+    el('travelList').innerHTML = rows.join('');
+    el('travelList').querySelectorAll('input').forEach((inp) => {
+      inp.oninput = () => { if (inp.value === '') delete travel[inp.dataset.k]; else travel[inp.dataset.k] = Number(inp.value); };
+    });
+  }
+
+  async function savePlaces() {
+    const b = el('placeSave');
+    const keep = {};
+    Object.keys(travel).forEach((k) => { const [a, c] = k.split('|'); if (places.includes(a) && places.includes(c)) keep[k] = travel[k]; });
+    setBusy(b, true, 'Saqlanmoqda…');
+    try {
+      const r = await api('settings', { set: { places: places.map((name) => ({ name })), travel: keep } });
+      if (!r.ok) throw new Error(r.error || 'Saqlanmadi');
+      haptic('success');
+      toast('✅ Joylar saqlandi');
+    } catch (e) { toast('⚠️ ' + e.message); } finally { setBusy(b, false); }
+  }
+
   function init() {
     addIcons();
     buildHome();
     buildSettings();
     buildSteps();
     buildInbox();
+    buildQueue();
+    buildPlaces();
     document.addEventListener('today-data', (e) => onToday(e.detail));
     document.addEventListener('digest-data', (e) => onDigest(e.detail));
     document.addEventListener('settings-data', (e) => onSettings(e.detail));
