@@ -397,7 +397,11 @@
         // force: foydalanuvçi allaqaçon tasdiqlagan, oflayn paytida savol berib bölmaydi
         const r = await api('save', { task: item.task, force: true });
         if (r && r.ok) sent++;
-        else left.push(item);
+        else {
+          // Server rad etdi (internet bor): navbatda qoldirmaymiz, sababini aytamiz
+          const name = (item.task && item.task.title) || 'Vazifa';
+          toast('⚠️ «' + name + '» saqlanmadi: ' + ((r && r.error) || "noma'lum xato"));
+        }
       } catch (e) {
         left.push(item);
         if (e.offline) { left.push(...q.slice(q.indexOf(item) + 1)); break; }
