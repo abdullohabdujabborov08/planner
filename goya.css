@@ -59,3 +59,43 @@
 .steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--c7); line-height: 1.45; }
 .steps b { color: var(--text); }
 .steps code { font-size: 13px; padding: 1px 5px; border-radius: 5px; background: var(--c1); color: var(--c6); }
+
+/* ================= B bosqiç ================= */
+
+/* Jarayondagi vazifa */
+.item.running { box-shadow: inset 3px 0 0 var(--c4); }
+.item .time .run { color: var(--c6); font-weight: 700; }
+.item.running .check { box-shadow: inset 0 0 0 2px var(--c6); }
+
+/* Nom yonidagi belgilar: 2/4, muddat */
+.badge { display: inline-flex; align-items: center; gap: 2px; vertical-align: 2px; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--c1); color: var(--c6); }
+.badge.dl { color: var(--c7); }
+.badge .i.xs { margin: 0; }
+
+/* Qadamlar oynasi */
+.steps-list { display: grid; gap: 8px; margin-bottom: 12px; }
+.step-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 12px 4px 4px; border-radius: 14px; background: var(--surface-2); }
+.step-chk { width: 44px; height: 44px; flex: none; border: 0; background: none; display: grid; place-items: center; color: var(--c1); padding: 0; }
+.step-chk .i { width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--c6); stroke-width: 3; }
+.step-row.off .step-chk .i { background: none; color: transparent; box-shadow: inset 0 0 0 2px rgba(189, 216, 233, .45); }
+.step-row.off .step-t { color: var(--c5); text-decoration: line-through; }
+.step-t { flex: 1; min-width: 0; border: 0; background: none; padding: 8px 0; font: inherit; font-size: 16px; color: var(--text); }
+.step-min { flex: none; font-size: 13px; color: var(--c5); }
+
+/* Bosh sahifa: 4 plitka (2×2, kompyuterda bir qator) */
+.quick.quick-4 { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 700px) { .quick.quick-4 { grid-template-columns: repeat(4, 1fr); } }
+#qInbox { position: relative; }
+#qInbox .i { background: var(--c2); color: var(--c6); }
+.q-count { position: absolute; top: 12px; right: 12px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: var(--c6); color: var(--c1); font-style: normal; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+
+/* Keyinroq qutisi */
+.inbox-form { display: flex; gap: 8px; margin-bottom: 12px; }
+.inbox-form input { flex: 1; min-width: 0; }
+.inbox-form .btn-accent { width: 52px; flex: none; padding: 0; }
+.inbox-list { display: grid; gap: 8px; }
+.inbox-row { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 6px 4px 6px 14px; border-radius: 14px; background: var(--surface-2); }
+.inbox-row .bolim-t { flex: 1; }
+.inbox-act { min-width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--c6); display: grid; place-items: center; padding: 0 8px; font-size: 13px; font-weight: 600; }
+.inbox-act[data-a="del"] { color: var(--c5); }
+.inbox-act.ask { background: var(--c1); color: var(--c7); }

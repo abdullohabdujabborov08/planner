@@ -231,10 +231,11 @@ function renderItem(it, isToday) {
   const wrap = document.createElement('div');
   const row = document.createElement('div');
   const isDone = it.status === 'Bajarildi';
+  const running = it.kind === 'task' && !isDone && !!it.startedAt;
   const late = it.kind === 'task' && !isDone && (it.status === 'Keçikdi' || (isToday && it.end < nowHM()));
-  row.className = 'item ' + it.kind + (it.kind === 'block' && !it.soft ? ' hard' : '') + (isDone ? ' done' : '') + (late ? ' late' : '') + (it.group === 'prayer' ? ' prayer' : '') + (it.top ? ' top' : '');
+  row.className = 'item ' + it.kind + (it.kind === 'block' && !it.soft ? ' hard' : '') + (isDone ? ' done' : '') + (late ? ' late' : '') + (it.group === 'prayer' ? ' prayer' : '') + (it.top ? ' top' : '') + (running ? ' running' : '');
   row.innerHTML = (it.kind === 'block' ? '<span class="dot"><i></i></span>' : '') +
-    '<span class="time">' + it.start + '–' + it.end + '</span><span class="title">' + (it.rec ? ico('repeat', 'xs') : '') + esc(it.title) + '</span>';
+    '<span class="time">' + timeLabel(it, isDone) + '</span><span class="title">' + (it.rec ? ico('repeat', 'xs') : '') + esc(it.title) + badges(it) + '</span>';
   wrap.appendChild(row);
   if (it.kind !== 'task') return wrap;
 
@@ -243,7 +244,11 @@ function renderItem(it, isToday) {
   check.className = 'check';
   check.innerHTML = ICONS.check;
   check.setAttribute('aria-label', 'Bajarildi');
-  check.onclick = () => { if (!isDone) act('done', it, row); };
+  check.onclick = () => {
+    if (isDone) return;
+    if (running && window.timeAct) window.timeAct(it, 'finish', row);
+    else act('done', it, row);
+  };
   row.prepend(check);
 
   // Qöşimça amallar
@@ -258,18 +263,52 @@ function renderItem(it, isToday) {
   return wrap;
 }
 
+// Vaqt qatori: jarayonda bölsa qaçondan beri, bajarilgan bölsa haqiqiy sarflangan vaqt
+function timeLabel(it, isDone) {
+  let t = it.start + '–' + it.end;
+  if (it.kind !== 'task') return t;
+  if (!isDone && it.startedAt) {
+    const st = String(it.startedAt);
+    const hm = st.indexOf('T') > 0 ? new Date(st).toTimeString().slice(0, 5) : st.slice(0, 5);
+    t = '<b class="run">Jarayonda · ' + esc(hm) + ' dan</b>';
+  }
+  else if (isDone && it.actualMin) t += ' · ' + minText(it.actualMin) + ' ketdi';
+  return t;
+}
+function minText(m) {
+  m = Math.round(Number(m) || 0);
+  const h = Math.floor(m / 60), r = m % 60;
+  return (h ? h + ' soat' : '') + (h && r ? ' ' : '') + (r || !h ? r + ' daq' : '');
+}
+// Nom yonidagi belgilar: qadam raqami (2/4) va muddat
+function badges(it) {
+  let b = '';
+  if (it.part) b += ' <span class="badge">' + esc(it.part) + '</span>';
+  if (it.deadline) b += ' <span class="badge dl">' + ico('flag', 'xs') + esc(shortDate(it.deadline)) + ' gaça</span>';
+  return b;
+}
+function shortDate(d) {
+  const x = parseYmd(d);
+  return x.getDate() + '-' + MONTHS[x.getMonth()];
+}
+
 function toggleMenu(it, wrap) {
   document.querySelectorAll('.menu').forEach((m) => m.remove());
   if (openMenu === it.id) { openMenu = null; return; }
   openMenu = it.id;
   const m = document.createElement('div');
   m.className = 'menu';
-  m.innerHTML = (it.group !== 'prayer' && window.setTopTask ? '<button data-a="top">' + ico('star') + (it.top ? 'Asosiy iş ✓' : 'Asosiy iş') + '</button>' : '') +
+  const plain = it.group !== 'prayer';
+  m.innerHTML = (plain && window.timeAct ? (it.startedAt ? '<button data-a="finish">' + ico('check') + 'Tugatdim</button>' : '<button data-a="start">' + ico('play') + 'Boşladim</button>') : '') +
+    (plain && window.setTopTask ? '<button data-a="top">' + ico('star') + (it.top ? 'Asosiy iş ✓' : 'Asosiy iş') + '</button>' : '') +
+    (plain && !it.parentId && window.openSteps ? '<button data-a="steps">' + ico('list') + 'Qadamlarga böliş</button>' : '') +
     '<button data-a="tomorrow">' + ico('arrow') + 'Ertaga köçiriş</button><button data-a="delete" class="del">' + ico('ban') + 'Bekor qiliş</button>';
   m.onclick = (e) => {
     const t = e.target.closest('button');
     const a = t && t.dataset.a;
     if (a === 'top') window.setTopTask(it);
+    else if (a === 'start' || a === 'finish') window.timeAct(it, a);
+    else if (a === 'steps') window.openSteps(it);
     else if (a === 'delete') confirmAsk('«' + it.title + '» bekor qilinsinmi?', () => act('delete', it));
     else if (a) act(a, it);
   };
@@ -796,6 +835,7 @@ function fillForm(t, auto, warn, heard) {
   if (heard) notes.push('🎙 «' + heard + '»');
   if (auto === 'free') notes.push('🕒 Vaqtni böş oraliqqa özim qöydim.');
   if (auto === 'soft') notes.push('🕒 Böş vaqt yöq, iş/yöl vaqtiga qöydim.');
+  if (t.suggestedMin) notes.push('Odatda bu iş ~' + minText(t.suggestedMin) + ' oladi (oldingi safarlardan).');
   if (warn) notes.push(warn);
   showWarn(notes.join('\n'));
   $('stepText').classList.add('hidden');

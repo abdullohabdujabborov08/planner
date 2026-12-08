@@ -1,5 +1,5 @@
-// 14 ğoya — ilova qismi (A bosqiç): kunning asosiy işi (Top-1), ob-havo,
-// Sozlamalarda iPhone kalendari (ICS) va Siri / Shortcuts.
+// 14 ğoya — ilova qismi. A: kunning asosiy işi (Top-1), ob-havo, iPhone kalendari (ICS), Siri.
+// B: Boşladim/Tugatdim, katta işni qadamlarga böliş, «Keyinroq» qutisi (Inbox).
 // Server javoblarini api() orqali kuzatamiz: yangi maydon kelmasa, ekran qismi yaşirin qoladi.
 (function () {
   const el = (id) => document.getElementById(id);
@@ -27,6 +27,8 @@
       '<symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.1 5.4 4.3 4.3 0 0 0 7 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/></symbol>' +
       '<symbol id="i-snow" viewBox="0 0 24 24"><path d="M7 14h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.1 5.4 4.3 4.3 0 0 0 7 14z"/><path d="M8 18h.01M12 20h.01M16 18h.01"/></symbol>' +
       '<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>' +
+      '<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></symbol>' +
+      '<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></symbol>' +
       '<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>');
   }
 
@@ -173,10 +175,174 @@
     }
   }
 
+
+  // ================= B bosqiç =================
+
+  // ---------- Boşladim / Tugatdim ----------
+  window.timeAct = async function (it, action, row) {
+    haptic('light');
+    if (row && action === 'finish') row.classList.add('done');
+    try {
+      const r = await api(action, { id: it.id });
+      if (!r.ok) throw new Error(r.error || 'Bajarilmadi');
+      haptic('success');
+      toast(action === 'start' ? '✅ Boşlandi — omad!' : '✅ Tugadi' + (r.actualMin ? ': ' + minText(r.actualMin) + ' ketdi' : ''));
+    } catch (e) { toast('⚠️ ' + e.message); }
+    loadPlanner();
+  };
+
+  // ---------- Katta işni qadamlarga böliş ----------
+  let stepsTask = null;
+  let steps = [];
+  function buildSteps() {
+    document.body.insertAdjacentHTML('beforeend',
+      '<div id="stepsSheet" class="sheet hidden"><div class="sheet-card"><i class="grab"></i>' +
+      '<div class="sheet-head"><b><svg class="i"><use href="#i-list"/></svg><span id="stepsTitle">Qadamlar</span></b>' +
+      '<button id="stepsClose" class="icon-btn" aria-label="Yopiş"><svg class="i"><use href="#i-x"/></svg></button></div>' +
+      '<p class="hint">Solih işni kiçik qadamlarga böldi. Keraksizini öçiring, nomini tuzating — keyin «Vazifa qiliş».</p>' +
+      '<div id="stepsList" class="steps-list"></div>' +
+      '<button id="stepsSave" class="btn-accent" type="button"><svg class="i"><use href="#i-check"/></svg><span>Vazifa qiliş</span></button>' +
+      '</div></div>');
+    el('stepsClose').onclick = closeSteps;
+    el('stepsSheet').onclick = (e) => { if (e.target.id === 'stepsSheet') closeSteps(); };
+    el('stepsSave').onclick = saveSteps;
+  }
+  function closeSteps() { el('stepsSheet').classList.add('hidden'); }
+
+  window.openSteps = async function (it) {
+    stepsTask = it;
+    steps = [];
+    el('stepsTitle').textContent = it.title;
+    el('stepsList').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    el('stepsSave').disabled = true;
+    el('stepsSheet').classList.remove('hidden');
+    try {
+      const r = await api('steps', { id: it.id });
+      if (!r.ok) throw new Error(r.error || 'Taklif olinmadi');
+      steps = (r.steps || []).map((x) => ({ title: x.title, min: x.min || 30, on: true }));
+      renderSteps();
+    } catch (e) {
+      el('stepsList').innerHTML = '<div class="error">' + ico('alert', 'xs') + esc(e.message) + '</div>';
+    }
+  };
+
+  function renderSteps() {
+    el('stepsList').innerHTML = steps.map((x, i) =>
+      '<div class="step-row' + (x.on ? '' : ' off') + '" data-i="' + i + '">' +
+      '<button class="step-chk" type="button" aria-label="Tanlaş">' + ico('check') + '</button>' +
+      '<input class="step-t" value="' + esc(x.title) + '" maxlength="80">' +
+      '<span class="step-min">' + minText(x.min) + '</span></div>').join('') ||
+      '<p class="bolim-empty">Taklif yöq.</p>';
+    el('stepsList').querySelectorAll('.step-row').forEach((row) => {
+      const i = Number(row.dataset.i);
+      row.querySelector('.step-chk').onclick = () => { steps[i].on = !steps[i].on; renderSteps(); };
+      row.querySelector('.step-t').oninput = (e) => { steps[i].title = e.target.value; };
+    });
+    el('stepsSave').disabled = !steps.some((x) => x.on && x.title.trim());
+  }
+
+  async function saveSteps() {
+    const b = el('stepsSave');
+    const list = steps.filter((x) => x.on && x.title.trim()).map((x) => ({ title: x.title.trim(), min: x.min }));
+    setBusy(b, true, 'Saqlanmoqda…');
+    try {
+      const r = await api('stepsSave', { id: stepsTask.id, steps: list });
+      if (!r.ok) throw new Error(r.error || 'Saqlanmadi');
+      haptic('success');
+      toast('✅ ' + list.length + ' ta qadam rejaga qöşildi');
+      closeSteps();
+      loadPlanner();
+    } catch (e) { toast('⚠️ ' + e.message); } finally { setBusy(b, false); }
+  }
+
+  // ---------- «Keyinroq» qutisi (Inbox) ----------
+  function buildInbox() {
+    const quick = document.querySelector('.quick');
+    quick.classList.add('quick-4');
+    quick.insertAdjacentHTML('beforeend',
+      '<button id="qInbox" class="quick-btn" type="button"><svg class="i"><use href="#i-inbox"/></svg><span>Keyinroq</span><em id="inboxCount" class="q-count hidden"></em></button>');
+    document.body.insertAdjacentHTML('beforeend',
+      '<div id="inboxSheet" class="sheet hidden"><div class="sheet-card"><i class="grab"></i>' +
+      '<div class="sheet-head"><b><svg class="i"><use href="#i-inbox"/></svg>Keyinroq</b>' +
+      '<button id="inboxClose" class="icon-btn" aria-label="Yopiş"><svg class="i"><use href="#i-x"/></svg></button></div>' +
+      '<p class="hint">Sanasiz ğoya va işlar. Böş vaqt çiqsa, Solih özi taklif qiladi.</p>' +
+      '<form id="inboxForm" class="inbox-form"><input id="inboxInput" autocomplete="off" maxlength="200" placeholder="Masalan: kitob öqiş, velosiped tuzatiş">' +
+      '<button class="btn-accent" type="submit" aria-label="Qöşiş"><svg class="i"><use href="#i-plus"/></svg></button></form>' +
+      '<div id="inboxList" class="inbox-list"></div></div></div>');
+    el('qInbox').onclick = openInbox;
+    el('inboxClose').onclick = closeInbox;
+    el('inboxSheet').onclick = (e) => { if (e.target.id === 'inboxSheet') closeInbox(); };
+    el('inboxForm').onsubmit = addInbox;
+  }
+
+  function openInbox() {
+    el('inboxSheet').classList.remove('hidden');
+    el('inboxList').innerHTML = '<div class="skel"></div>';
+    loadInbox();
+  }
+  function closeInbox() { el('inboxSheet').classList.add('hidden'); }
+
+  async function loadInbox() {
+    try {
+      const r = await api('inbox');
+      if (!r.ok) throw new Error(r.error || 'Yuklanmadi');
+      renderInbox(r.items || []);
+    } catch (e) {
+      el('inboxList').innerHTML = '<div class="error">' + ico('alert', 'xs') + esc(e.message) + '</div>';
+    }
+  }
+
+  function renderInbox(items) {
+    const c = el('inboxCount');
+    c.textContent = items.length;
+    c.classList.toggle('hidden', !items.length);
+    el('inboxList').innerHTML = items.length
+      ? items.map((x) => '<div class="inbox-row" data-id="' + esc(x.id) + '"><span class="bolim-t"><b>' + esc(x.title) + '</b>' +
+        (x.note ? '<em>' + esc(x.note) + '</em>' : '') + '</span>' +
+        '<button class="inbox-act" data-a="plan" type="button" aria-label="Rejaga qöşiş" title="Rejaga qöşiş"><svg class="i"><use href="#i-calendar"/></svg></button>' +
+        '<button class="inbox-act" data-a="del" type="button" aria-label="Öçiriş" title="Öçiriş"><svg class="i"><use href="#i-x"/></svg></button></div>').join('')
+      : '<p class="bolim-empty">Quti böş. Esga kelgan narsani tepaga yozing.</p>';
+    el('inboxList').querySelectorAll('.inbox-act').forEach((b) => { b.onclick = () => inboxAct(b); });
+  }
+
+  async function addInbox(e) {
+    e.preventDefault();
+    const t = el('inboxInput').value.trim();
+    if (!t) return;
+    el('inboxInput').value = '';
+    try {
+      const r = await api('inboxAdd', { text: t });
+      if (!r.ok) throw new Error(r.error || 'Qöşilmadi');
+      haptic('success');
+      loadInbox();
+    } catch (err) { toast('⚠️ ' + err.message); el('inboxInput').value = t; }
+  }
+
+  async function inboxAct(b) {
+    const row = b.closest('.inbox-row');
+    const id = row.dataset.id;
+    if (b.dataset.a === 'del' && !b.classList.contains('ask')) {
+      b.classList.add('ask');
+      b.innerHTML = '<span>Öçirilsinmi?</span>';
+      setTimeout(() => { if (b.isConnected) { b.classList.remove('ask'); b.innerHTML = ico('x'); } }, 3500);
+      return;
+    }
+    setBusy(b, true);
+    try {
+      const r = await api(b.dataset.a === 'plan' ? 'inboxPlan' : 'inboxDelete', { id });
+      if (!r.ok) throw new Error(r.error || 'Bajarilmadi');
+      haptic('success');
+      if (b.dataset.a === 'plan') toast('✅ ' + (r.text || 'Rejaga qöşildi'));
+      loadInbox();
+    } catch (e) { toast('⚠️ ' + e.message); setBusy(b, false); }
+  }
+
   function init() {
     addIcons();
     buildHome();
     buildSettings();
+    buildSteps();
+    buildInbox();
     document.addEventListener('today-data', (e) => onToday(e.detail));
     document.addEventListener('digest-data', (e) => onDigest(e.detail));
     document.addEventListener('settings-data', (e) => onSettings(e.detail));
