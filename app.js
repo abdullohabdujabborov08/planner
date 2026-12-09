@@ -1110,12 +1110,34 @@ async function refreshPushBox() {
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
   if (sub && Notification.permission === 'granted') {
-    state.textContent = '✅ Yoqilgan: eslatmalar Telegram bilan bir vaqtda şu telefonga ham keladi.';
+    // Telefondagi obuna serverda ham borligini tekşiramiz: server eskirgan obunani öçirgan bölsa — qayta saqlaymiz
+    resyncPush(sub).catch(() => {});
+    state.textContent = '✅ Yoqilgan: vazifa eslatmalari şu telefonga keladi.';
     test.classList.remove('hidden');
   } else {
     state.textContent = 'Eslatmalar Telegram bilan bir vaqtda telefon ekraniga ham kelsin.';
     btn.classList.remove('hidden');
   }
+}
+
+/** Obunani serverga qayta yuboradi (kuniga bir marta yoki obuna özgarganda). Server takrorni özi birlaştiradi */
+async function resyncPush(sub) {
+  const key = 'pushSync';
+  const mark = sub.endpoint.slice(-24) + ':' + new Date().toDateString();
+  if (localStorage.getItem(key) === mark) return;
+  const device = /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Kompyuter';
+  let r = await api('pushSubscribe', { sub: sub.toJSON(), device });
+  if (r && r.dead) {
+    // Apple obunani eskirgan deb belgilagan: eskisini bekor qilib, yangisini yaratamiz (ruxsat allaqaçon berilgan)
+    const k = await api('pushKey');
+    const reg = await navigator.serviceWorker.ready;
+    await sub.unsubscribe().catch(() => {});
+    const fresh = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(k.key) });
+    r = await api('pushSubscribe', { sub: fresh.toJSON(), device });
+    if (r && r.ok) localStorage.setItem(key, fresh.endpoint.slice(-24) + ':' + new Date().toDateString());
+    return;
+  }
+  if (r && r.ok) localStorage.setItem(key, mark);
 }
 
 /** Ruxsat söraydi, obuna böladi va obunani serverga saqlaydi */
@@ -1131,7 +1153,13 @@ async function enablePush() {
     let sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(k.key) });
     const device = /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Kompyuter';
-    const r = await api('pushSubscribe', { sub: sub.toJSON(), device });
+    let r = await api('pushSubscribe', { sub: sub.toJSON(), device });
+    if (r.dead) {
+      // Eskirgan obuna: yangisini yaratamiz
+      await sub.unsubscribe().catch(() => {});
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(k.key) });
+      r = await api('pushSubscribe', { sub: sub.toJSON(), device });
+    }
     if (!r.ok) throw new Error(r.error || 'Saqlanmadi');
     haptic('success');
     toast('🔔 Bildirişlar yoqildi');
@@ -1147,7 +1175,7 @@ async function enablePush() {
 async function testPush() {
   try {
     const r = await api('pushTest');
-    toast(r.ok && r.sent ? '📨 Yuborildi — bir neçta soniyada keladi' : '⚠️ Yuborilmadi');
+    toast(r.ok && r.sent ? '📨 Yuborildi — bir neçta soniyada keladi' : '⚠️ ' + (r.error || 'Yuborilmadi'));
   } catch (e) {
     toast('⚠️ ' + e.message);
   }
