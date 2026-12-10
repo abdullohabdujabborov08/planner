@@ -22,10 +22,10 @@ const ICONS = { calendar: ico('calendar'), plus: ico('plus'), check: ico('check'
 // Solih — boş agent (Jarvis), qolganlari uning qöl ostidagi agentlar.
 const MODULES = [
   { id: 'planner', title: 'Rejalaştiruvçi agent', desc: 'Reja, eslatmalar va kun tartibi', icon: ICONS.calendar, open: 'planner' },
-  { id: 'finance', title: 'Moliyaviy agent', desc: 'Kirim-çiqim, maoş, jamğarma', icon: ico('target'), soon: true }
+  { id: 'finance', title: 'Moliyaviy agent', desc: 'Kirim-çiqim, maoş, jamğarma', icon: ico('target'), open: 'finance' }
 ];
 const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target') };
-const AGENT_OPEN = { planner: 'planner' };
+const AGENT_OPEN = { planner: 'planner', finance: 'finance' };
 
 let view = 'day';          // day | tomorrow | week
 let openMenu = null;       // oçiq turgan vazifa menyusi (id)
@@ -83,9 +83,10 @@ function go(name, push = true) {
   SCREENS.forEach((s) => $('screen-' + s).classList.toggle('hidden', s !== name));
   if (push && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
   window.scrollTo(0, 0);
-  if (tg && tg.BackButton && IN_TELEGRAM) name === 'planner' ? tg.BackButton.show() : tg.BackButton.hide();
+  if (tg && tg.BackButton && IN_TELEGRAM) name === 'planner' || name === 'finance' ? tg.BackButton.show() : tg.BackButton.hide();
   if (name === 'home') loadHome();
   if (name === 'planner') loadPlanner();
+  if (name === 'finance' && window.loadFinance) window.loadFinance();
 }
 
 function currentRoute() {

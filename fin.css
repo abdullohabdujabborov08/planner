@@ -1,0 +1,46 @@
+/* Moliyaviy agent ekrani (#finance) */
+.fin-month {
+  margin-top: 8px; padding: 16px; border-radius: var(--radius); border: 1px solid var(--line);
+  background: linear-gradient(150deg, var(--c2), var(--c1)); color: var(--c7);
+}
+.fin-cap { font-size: 13px; font-weight: 600; color: var(--c5); }
+.fin-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.fin-nums small { display: block; font-size: 12px; color: var(--c5); }
+.fin-nums b { font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
+.fin-nums b.neg { color: #f3a0a0; }
+.fin-salary, .fin-today { margin: 10px 0 0; font-size: 13px; color: var(--c6); }
+.fin-salary { color: var(--c7); }
+.fin-form { margin-top: 16px; display: grid; gap: 4px; }
+.fin-form .seg { margin-bottom: 10px; }
+.fin-form .seg button { flex: 1; }
+.fin-btn-cell { display: flex; align-items: flex-end; }
+.fin-btn-cell button { width: 100%; min-height: 48px; }
+.fin-cats { display: grid; gap: 8px; }
+.fin-cat { position: relative; display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); overflow: hidden; font-size: 14px; color: var(--c7); }
+.fin-cat b { color: var(--text); font-variant-numeric: tabular-nums; }
+.fin-cat i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--c6); border-radius: 2px; }
+.fin-goals { display: grid; gap: 10px; }
+.fin-goal { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); display: grid; gap: 8px; }
+.fin-goal-top { display: flex; justify-content: space-between; color: var(--text); }
+.fin-goal small { color: var(--c5); font-size: 12px; }
+.fin-goal-act { display: flex; gap: 8px; align-items: center; }
+.fin-goal-act input { flex: 1; min-height: 40px; }
+.fin-list { display: grid; gap: 6px; }
+.fin-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.fin-row.bad { border-style: dashed; }
+.fin-row-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.fin-row-main b { font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fin-row-main small { font-size: 12px; color: var(--c5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fin-amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-amt.in { color: #8fd6a8; }
+.fin-amt.out { color: var(--c7); }
+.fin-sms { margin-bottom: 28px; }
+.fin-sms-help ol { margin: 6px 0; padding-left: 18px; display: grid; gap: 6px; }
+.fin-sms-help code, .fin-link code { font-size: 12px; word-break: break-all; color: var(--c7); }
+.fin-link { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.fin-link code { flex: 1; }
+.muted { color: var(--c5); font-size: 13px; }
+.fin input, .fin select { background-color: var(--surface); }
+.fin-goal-act input { margin-top: 0; min-width: 0; }
+.fin-goal-act .btn-ghost { width: auto; flex: none; margin: 0; min-height: 40px; padding: 0 16px; }
+.fin-link .btn-ghost { width: auto; flex: none; margin: 0; }
