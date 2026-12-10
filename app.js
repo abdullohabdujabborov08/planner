@@ -18,10 +18,14 @@ function ico(name, cls) {
 }
 const ICONS = { calendar: ico('calendar'), plus: ico('plus'), check: ico('check'), more: ico('more') };
 
-// Agentlar (modullar) röyxati — yangi agent qöşiş uçun şu yerga bitta qator qöşiladi
+// Agentlar röyxati (oflayn standart). Serverdan («agents») kelgan röyxat uni yangilaydi.
+// Solih — boş agent (Jarvis), qolganlari uning qöl ostidagi agentlar.
 const MODULES = [
-  { id: 'planner', title: 'Solih', desc: 'Rejalaştiruvçi agent: vazifalar va kun tartibi', icon: ICONS.calendar }
+  { id: 'planner', title: 'Rejalaştiruvçi agent', desc: 'Reja, eslatmalar va kun tartibi', icon: ICONS.calendar, open: 'planner' },
+  { id: 'finance', title: 'Moliyaviy agent', desc: 'Kirim-çiqim, maoş, jamğarma', icon: ico('target'), soon: true }
 ];
+const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target') };
+const AGENT_OPEN = { planner: 'planner' };
 
 let view = 'day';          // day | tomorrow | week
 let openMenu = null;       // oçiq turgan vazifa menyusi (id)
@@ -123,22 +127,41 @@ async function logout() {
 
 // ---------- Bosh ekran ----------
 
-function renderModules() {
+function renderModules(list) {
   const box = $('modules');
   box.innerHTML = '';
-  MODULES.forEach((m) => {
-    const b = document.createElement('button');
-    b.className = 'module';
-    b.innerHTML = '<div class="ico">' + m.icon + '</div><b>' + esc(m.title) + ico('next') + '</b><span>' + esc(m.desc) + '</span>';
-    b.onclick = () => go(m.id);
+  // Solih (Jarvis) — boş agent: bosilsa jonli suhbat oçiladi
+  const j = document.createElement('button');
+  j.className = 'module jarvis';
+  j.innerHTML = '<div class="ico">' + ico('sparkles') + '</div><b>Solih' + ico('next') + '</b><span>Boş agent: har qanday savol, agentlarni boşqaradi, keçqurun hisobot beradi</span>';
+  j.onclick = () => { const t = $('talkBtn'); if (t) t.click(); };
+  box.appendChild(j);
+  (list || MODULES).forEach((m) => {
+    const soon = !!m.soon;
+    const b = document.createElement(soon ? 'div' : 'button');
+    b.className = 'module' + (soon ? ' soon' : '');
+    b.innerHTML = '<div class="ico">' + (m.icon || ICONS.more) + '</div><b>' + esc(m.title) + (soon ? '' : ico('next')) + '</b><span>' + esc(m.desc) + '</span>' +
+      (soon ? '<span class="agent-state">Tez orada</span>' : '');
+    if (!soon && m.open) b.onclick = () => go(m.open);
     box.appendChild(b);
   });
-  box.insertAdjacentHTML('beforeend',
-    '<div class="module soon"><div class="ico">' + ICONS.plus + '</div><b>Yangi agent</b><span>Tez orada</span></div>');
+}
+
+/** Serverdan agentlar holati (bugungi qisqa xulosa bilan) */
+async function loadAgents() {
+  try {
+    const r = await api('agents');
+    if (!r || !r.ok || !Array.isArray(r.agents)) return;
+    renderModules(r.agents.map((a) => ({
+      id: a.id, title: a.name, icon: AGENT_ICONS[a.id] || ICONS.more, open: AGENT_OPEN[a.id],
+      desc: a.summary || a.about, soon: a.status !== 'active' || !a.enabled
+    })));
+  } catch (e) { /* oflayn — standart röyxat qoladi */ }
 }
 
 async function loadHome() {
   refreshPushBox().catch(() => {});
+  loadAgents();
   const now = new Date();
   const h = now.getHours();
   $('greet').textContent = h < 5 ? 'Xayrli tun' : h < 12 ? 'Xayrli tong' : h < 18 ? 'Xayrli kun' : 'Xayrli keç';
