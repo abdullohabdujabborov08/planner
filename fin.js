@@ -174,7 +174,7 @@
       '<li>«Qisqa buyruqlar» (Shortcuts) → <b>Avtomatizatsiya</b> → <b>+</b> → <b>Xabar</b> (Message).</li>' +
       '<li><b>Xabar matnida bor</b>: <code>UZS</code> (yoki bank nomi: HUMO, UZCARD, Uzum). <b>Darhol işga tuşirilsin</b> ni tanlang.</li>' +
       '<li>Amal: <b>URL tarkibini olış</b> (Get Contents of URL) → pastdagi havola. Usul: <b>POST</b>, Tana: <b>JSON</b>, maydon <code>text</code> = <b>Shortcut Input</b> (xabar matni).</li>' +
-      '<li>Saqlang. Endi bank SMS kelişi bilan Solih uni özi yozadi.</li></ol>' +
+      '<li>Saqlang. Endi bank SMS kelişi bilan Solih uni özi yozadi. Bank xabari bölmagan SMS (kod, reklama) yozilmaydi.</li></ol>' +
       (link ? '<div class="fin-link"><code>' + esc(link) + '</code><button id="finCopy" class="btn-ghost sm" type="button">Nusxalaş</button></div><small>Havolani heç kimga bermang.</small>' : '<small>Havolani olib bölmadi, internetni tekşiring.</small>');
     box.classList.remove('hidden');
     const c = el('finCopy');
