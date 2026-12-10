@@ -1138,7 +1138,7 @@ async function refreshPushBox() {
     state.textContent = '✅ Yoqilgan: vazifa eslatmalari şu telefonga keladi.';
     test.classList.remove('hidden');
   } else {
-    state.textContent = 'Eslatmalar Telegram bilan bir vaqtda telefon ekraniga ham kelsin.';
+    state.textContent = 'Eslatmalar telefon ekraniga kelsin.';
     btn.classList.remove('hidden');
   }
 }
