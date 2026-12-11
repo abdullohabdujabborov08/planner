@@ -24,8 +24,8 @@ const MODULES = [
   { id: 'planner', title: 'Rejalaştiruvçi agent', desc: 'Reja, eslatmalar va kun tartibi', icon: ICONS.calendar, open: 'planner' },
   { id: 'finance', title: 'Moliyaviy agent', desc: 'Kirim-çiqim, maoş, jamğarma', icon: ico('target'), open: 'finance' }
 ];
-const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target') };
-const AGENT_OPEN = { planner: 'planner', finance: 'finance' };
+const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target'), mac: ico('keyboard') };
+const AGENT_OPEN = { planner: 'planner', finance: 'finance', mac: 'mac' };
 
 let view = 'day';          // day | tomorrow | week
 let openMenu = null;       // oçiq turgan vazifa menyusi (id)
@@ -143,7 +143,8 @@ function renderModules(list) {
     b.className = 'module' + (soon ? ' soon' : '');
     b.innerHTML = '<div class="ico">' + (m.icon || ICONS.more) + '</div><b>' + esc(m.title) + (soon ? '' : ico('next')) + '</b><span>' + esc(m.desc) + '</span>' +
       (soon ? '<span class="agent-state">Tez orada</span>' : '');
-    if (!soon && m.open) b.onclick = () => go(m.open);
+    // 'mac' — alohida ekran emas, holat va örnatiş oynasi (fin.js)
+    if (!soon && m.open) b.onclick = () => (m.open === 'mac' ? window.openMac && window.openMac() : go(m.open));
     box.appendChild(b);
   });
 }

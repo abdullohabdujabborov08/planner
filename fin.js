@@ -259,6 +259,36 @@
     if (c) c.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(link).then(() => toast('Nusxalandi')).catch(() => toast('Nusxalab bölmadi')); };
   }
 
+  // ---------- Kompyuter agenti: holat va örnatiş oynasi ----------
+  async function openMac() {
+    let sh = el('macSheet');
+    if (!sh) {
+      document.body.insertAdjacentHTML('beforeend',
+        '<div id="macSheet" class="sheet hidden"><div class="sheet-card"><i class="grab"></i>' +
+        '<div class="sheet-head"><b><svg class="i"><use href="#i-keyboard"/></svg>Kompyuter agenti</b>' +
+        '<button id="macClose" class="icon-btn" aria-label="Yopiş" title="Yopiş"><svg class="i"><use href="#i-x"/></svg></button></div>' +
+        '<p id="macState" class="fin-bal-info"></p>' +
+        '<p class="hint">Solihga yozing: «Mac\'da Telegram\'ni oç», «ekranda nima bor?», «rezyume faylimni top», «ovozni 30 qil». Jiddiy amallar (terminal, öçiriş) tasdiq bilan.</p>' +
+        '<div class="install"><b>Ulaş (bir marta)</b><span>1) Mac\'da Terminal\'ni oçib, şu buyruqni qöying va Enter bosing:</span>' +
+        '<div class="fin-link"><code id="macCmd">…</code><button id="macCopy" class="btn-ghost sm" type="button">Nusxalaş</button></div>' +
+        '<span>2) Tizim sozlamalari → Maxfiylik va xavfsizlik: «Ekranni yoziş» va «Universal kiriş» böliminda osascript\'ga ruxsat bering.</span><small>Buyruqni heç kimga bermang.</small></div>' +
+        '</div></div>');
+      sh = el('macSheet');
+      el('macClose').onclick = () => sh.classList.add('hidden');
+      sh.onclick = (e) => { if (e.target === sh) sh.classList.add('hidden'); };
+      el('macCopy').onclick = () => { const t = el('macCmd').textContent; navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('Nusxalandi')).catch(() => toast('Nusxalab bölmadi')); };
+    }
+    sh.classList.remove('hidden');
+    el('macState').textContent = 'Tekşirilmoqda…';
+    try {
+      const r = await api('mac', { op: 'token' });
+      if (!r.ok) { el('macState').textContent = r.error || 'Yuklab bölmadi'; return; }
+      el('macCmd').textContent = r.command;
+      el('macState').textContent = r.online ? '✅ Mac ulangan' + (r.info ? ' · ' + r.info : '') : r.lastSeen ? '⏸ Mac hozir öçiq yoki Solih Mac işlamayapti.' : 'Mac hali ulanmagan.';
+    } catch (e) { el('macState').textContent = 'Internet yöq.'; }
+  }
+  window.openMac = openMac;
+
   window.loadFinance = load;
   buildUi();
   if (location.hash === '#finance' && (IN_TELEGRAM || getToken())) go('finance', false);
