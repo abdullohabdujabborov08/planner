@@ -6,7 +6,8 @@
   let data = null;
   let kind = 'out';
 
-  const money = (n) => (n < 0 ? '−' : '') + String(Math.abs(Math.round(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' söm';
+  // Böşliq — bölinmaydigan (raqam ikki qatorga bölinib ketmasin)
+  const money = (n) => (n < 0 ? '−' : '') + String(Math.abs(Math.round(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0söm';
   const short = (n) => { n = Math.abs(Number(n) || 0); return n >= 1e6 ? (Math.round(n / 1e5) / 10).toString().replace('.', ',') + ' mln' : n >= 1e3 ? Math.round(n / 1e3) + ' ming' : String(n); };
   const amountOf = (s) => { const n = Number(String(s || '').replace(/[^\d]/g, '')); return n > 0 ? n : 0; };
 
@@ -26,6 +27,19 @@
       '<div class="fin-nums"><div><small>Kirim</small><b id="finIn">—</b></div><div><small>Çiqim</small><b id="finOut">—</b></div><div><small>Qoldiq</small><b id="finLeft">—</b></div></div>' +
       '<p id="finSalary" class="fin-salary hidden"></p>' +
       '<p id="finToday" class="fin-today"></p>' +
+      '</div>' +
+      '<div id="finBal" class="fin-bal">' +
+      '<div class="fin-bal-top"><b>Qoldiq tekşiruvi</b><span id="finBalLast"></span></div>' +
+      '<p id="finBalInfo" class="fin-bal-info"></p>' +
+      '<div id="finLimit" class="fin-limit hidden"><div class="progress"><i id="finLimitBar"></i></div><small id="finLimitText"></small></div>' +
+      '<form id="finBalForm" class="fin-bal-form" autocomplete="off"><input id="finBalAmount" inputmode="numeric" placeholder="Hozir jami qança?"><button class="btn-ghost sm" type="submit">Tekşiriş</button></form>' +
+      '<p id="finBalRes" class="fin-bal-res hidden"></p><div id="finGap" class="fin-gap hidden"></div>' +
+      '<details class="fin-bal-set"><summary>Sozlamalar</summary>' +
+      '<div class="row"><label><span class="lb">Jamğarma</span><input id="fsSavings" inputmode="numeric" placeholder="1 000 000"></label>' +
+      '<label><span class="lb">Söraş</span><select id="fsEvery"><option value="1">Har kuni</option><option value="2">Har 2 kunda</option><option value="3">Har 3 kunda</option></select></label></div>' +
+      '<div class="row"><label><span class="lb">Kunlik limit</span><input id="fsDay" inputmode="numeric" placeholder="—"></label>' +
+      '<label><span class="lb">Haftalik limit</span><input id="fsWeek" inputmode="numeric" placeholder="700 000"></label></div>' +
+      '<button id="fsSave" class="btn-ghost" type="button">Saqlaş</button></details>' +
       '</div>' +
       '<form id="finForm" class="fin-form" autocomplete="off">' +
       '<div class="seg fin-kind"><button type="button" data-k="out" class="active">Çiqim</button><button type="button" data-k="in">Kirim</button></div>' +
@@ -57,7 +71,9 @@
       b.onclick = () => { kind = b.dataset.k; sec.querySelectorAll('.fin-kind button').forEach((x) => x.classList.toggle('active', x === b)); fillCats(); };
     });
     el('finAmount').oninput = (e) => { const n = amountOf(e.target.value); e.target.value = n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : ''; };
-    el('fgTarget').oninput = el('finAmount').oninput;
+    ['fgTarget', 'finBalAmount', 'fsSavings', 'fsDay', 'fsWeek'].forEach((id) => { el(id).oninput = el('finAmount').oninput; });
+    el('finBalForm').onsubmit = checkBalance;
+    el('fsSave').onclick = saveBalSettings;
     el('finForm').onsubmit = save;
     el('finGoalForm').onsubmit = addGoal;
     el('finSmsBtn').onclick = smsHelp;
@@ -70,15 +86,17 @@
     if (!el('finCard').options.length) el('finCard').innerHTML = '<option value="">—</option>' + cards.map((c) => '<option>' + esc(c) + '</option>').join('');
   }
 
-  async function load() {
+  async function load(keepResult) {
     buildUi();
     fillCats();
+    if (!keepResult) { el('finBalRes').classList.add('hidden'); el('finGap').classList.add('hidden'); }
     try {
       const r = await api('finance', { op: 'overview' });
       if (!r || !r.ok) { el('finToday').textContent = (r && r.error) || 'Yuklab bölmadi'; return; }
       data = r;
       fillCats();
       render();
+      renderBalance();
     } catch (e) { el('finToday').textContent = 'Internet yöq. Keyinroq yangilang.'; }
   }
 
@@ -117,6 +135,66 @@
         '<button class="icon-btn sm" type="button" aria-label="Öçiriş"><svg class="i"><use href="#i-x"/></svg></button></div>';
     }).join('') : '<p class="muted">Yozuvlar şu yerda çiqadi.</p>';
     el('finList').querySelectorAll('.fin-row').forEach((row) => { row.querySelector('button').onclick = () => removeTx(row.dataset.id); });
+  }
+
+  const fmt = (n) => (n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : '');
+  const GAP_OUT = ['Oziq-ovqat', 'Ovqat (kafe)', 'Transport', 'Aloqa', 'Kiyim', 'Ötkazma', 'Boşqa'];
+  const GAP_IN = ['Maoş', 'Bonus', 'Ötkazma', 'Boşqa'];
+
+  // Qoldiq kartoçkasi: kutilgan qoldiq, jamğarma, limit va sozlamalar
+  function renderBalance() {
+    const b = data.balance;
+    if (!b) return;
+    el('finBalInfo').textContent = b.set
+      ? 'Yozuvlar böyiça hozir: ' + money(b.expected) + (b.savings ? ' (jamğarma ' + money(b.savings) + ', işlatişga ' + money(b.free) + ')' : '') + '.'
+      : 'Hozir jami qança pulingiz bor (kartalar + naqd)? Bir marta kiriting, keyin Solih keçqurunlari söraydi.';
+    el('finBalLast').textContent = b.lastCheck ? 'oxirgi: ' + b.lastCheck.slice(8, 10) + '.' + b.lastCheck.slice(5, 7) : '';
+    const lim = b.limitWeek || b.limitDay;
+    el('finLimit').classList.toggle('hidden', !lim);
+    if (lim) {
+      const spent = b.limitWeek ? b.spentWeek : b.spentDay;
+      el('finLimitBar').style.width = Math.min(100, Math.round((spent / lim) * 100)) + '%';
+      el('finLimitBar').classList.toggle('over', spent > lim);
+      el('finLimitText').textContent = (b.limitWeek ? 'Bu hafta: ' : 'Bugun: ') + money(spent) + ' / ' + money(lim) + (b.warn ? ' · ' + b.warn : '');
+    }
+    el('fsSavings').value = fmt(b.savings); el('fsDay').value = fmt(b.limitDay); el('fsWeek').value = fmt(b.limitWeek);
+    el('fsEvery').value = String(b.every || 1);
+  }
+
+  async function checkBalance(e) {
+    e.preventDefault();
+    const raw = el('finBalAmount').value;
+    if (!amountOf(raw) && raw.trim() !== '0') return toast('Summani kiriting');
+    const r = await api('finance', { op: 'balance', amount: amountOf(raw) });
+    if (!r.ok) return toast(r.error || 'Saqlanmadi');
+    el('finBalAmount').value = '';
+    showResult(r.text, r.kind === 'gap' ? 'out' : r.kind === 'extra' ? 'in' : null);
+    load(true);
+  }
+
+  // Farq bölsa — kategoriya tugmalari (bosilsa qolgan summa şu kategoriyaga yoziladi)
+  function showResult(text, gapKind) {
+    el('finBalRes').textContent = text;
+    el('finBalRes').classList.remove('hidden');
+    const box = el('finGap');
+    box.classList.toggle('hidden', !gapKind);
+    if (!gapKind) { box.innerHTML = ''; return; }
+    box.innerHTML = (gapKind === 'in' ? GAP_IN : GAP_OUT).map((c) => '<button type="button" class="chip">' + esc(c) + '</button>').join('');
+    box.querySelectorAll('button').forEach((b) => {
+      b.onclick = async () => {
+        const r = await api('finance', { op: 'gap', category: b.textContent });
+        if (!r.ok) return toast(r.text || r.error || 'Saqlanmadi');
+        haptic('success');
+        showResult(r.text, r.left ? gapKind : null);
+        load(true);
+      };
+    });
+  }
+
+  async function saveBalSettings() {
+    const r = await api('finance', { op: 'balSettings', savings: amountOf(el('fsSavings').value), limitDay: amountOf(el('fsDay').value) || null, limitWeek: amountOf(el('fsWeek').value) || null, every: Number(el('fsEvery').value) });
+    if (!r.ok) return toast(r.error || 'Saqlanmadi');
+    toast('Saqlandi'); load(true);
   }
 
   async function save(e) {

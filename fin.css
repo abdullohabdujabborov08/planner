@@ -44,3 +44,19 @@
 .fin-goal-act input { margin-top: 0; min-width: 0; }
 .fin-goal-act .btn-ghost { width: auto; flex: none; margin: 0; min-height: 40px; padding: 0 16px; }
 .fin-link .btn-ghost { width: auto; flex: none; margin: 0; }
+/* Qoldiq tekşiruvi */
+.fin-bal { margin-top: 12px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); display: grid; gap: 8px; }
+.fin-bal-top { display: flex; justify-content: space-between; align-items: baseline; color: var(--text); }
+.fin-bal-top span { font-size: 12px; color: var(--c5); }
+.fin-bal-info, .fin-bal-res { margin: 0; font-size: 13px; color: var(--c7); white-space: pre-line; }
+.fin-bal-res { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); }
+.fin-bal-form { display: flex; gap: 8px; align-items: center; }
+.fin-bal-form input { margin-top: 0; flex: 1; min-width: 0; }
+.fin-bal-form .btn-ghost { width: auto; flex: none; margin: 0; min-height: 46px; padding: 0 16px; }
+.fin-limit small { font-size: 12px; color: var(--c5); }
+.fin-limit .progress i.over { background: #f3a0a0; }
+.fin-gap { display: flex; flex-wrap: wrap; gap: 6px; }
+.fin-gap .chip { border: 1px solid var(--line-2); background: none; color: var(--c7); border-radius: 999px; padding: 8px 12px; font-size: 13px; }
+.fin-bal-set summary { cursor: pointer; font-size: 13px; color: var(--c6); }
+.fin-bal-set { display: grid; gap: 4px; }
+.fin-bal-set .btn-ghost { margin-top: 4px; }
