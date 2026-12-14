@@ -32,7 +32,7 @@
       '<div class="fin-bal-top"><b>Qoldiq tekşiruvi</b><span id="finBalLast"></span></div>' +
       '<p id="finBalInfo" class="fin-bal-info"></p>' +
       '<div id="finLimit" class="fin-limit hidden"><div class="progress"><i id="finLimitBar"></i></div><small id="finLimitText"></small></div>' +
-      '<form id="finBalForm" class="fin-bal-form" autocomplete="off"><input id="finBalAmount" inputmode="numeric" placeholder="Hozir jami qança?"><button class="btn-ghost sm" type="submit">Tekşiriş</button></form>' +
+      '<form id="finBalForm" class="fin-bal-form" autocomplete="off"><input id="finBalAmount" placeholder="Masalan: 2 mln naqd, kartada 100 ming, 300$"><button class="btn-ghost sm" type="submit">Tekşiriş</button></form>' +
       '<p id="finBalRes" class="fin-bal-res hidden"></p><div id="finGap" class="fin-gap hidden"></div>' +
       '<details class="fin-bal-set"><summary>Sozlamalar</summary>' +
       '<div class="row"><label><span class="lb">Jamğarma</span><input id="fsSavings" inputmode="numeric" placeholder="1 000 000"></label>' +
@@ -148,6 +148,8 @@
     el('finBalInfo').textContent = b.set
       ? 'Yozuvlar böyiça hozir: ' + money(b.expected) + (b.savings ? ' (jamğarma ' + money(b.savings) + ', işlatişga ' + money(b.free) + ')' : '') + '.'
       : 'Hozir jami qança pulingiz bor (kartalar + naqd)? Bir marta kiriting, keyin Solih keçqurunlari söraydi.';
+    // Valyuta (dollar, yevro) — söm qoldiğiga qöşilmaydi, alohida körsatiladi
+    if (b.fxLines && b.fxLines.length) el('finBalInfo').textContent += '\n' + b.fxLines.join('\n');
     el('finBalLast').textContent = b.lastCheck ? 'oxirgi: ' + b.lastCheck.slice(8, 10) + '.' + b.lastCheck.slice(5, 7) : '';
     const lim = b.limitWeek || b.limitDay;
     el('finLimit').classList.toggle('hidden', !lim);
@@ -165,7 +167,8 @@
     e.preventDefault();
     const raw = el('finBalAmount').value;
     if (!amountOf(raw) && raw.trim() !== '0') return toast('Summani kiriting');
-    const r = await api('finance', { op: 'balance', amount: amountOf(raw) });
+    // Matn ham yuboriladi: server naqd + karta + valyutani özi ajratadi
+    const r = await api('finance', { op: 'balance', amount: amountOf(raw), text: raw });
     if (!r.ok) return toast(r.error || 'Saqlanmadi');
     el('finBalAmount').value = '';
     showResult(r.text, r.kind === 'gap' ? 'out' : r.kind === 'extra' ? 'in' : null);
