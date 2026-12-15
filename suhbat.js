@@ -26,7 +26,12 @@
     set_task_status: ['check', 'Belgilayapti'],
     change_block: ['repeat', 'Jadvalni özgartiryapti'],
     leave_message: ['send', 'Xabarni Abdullohga yetkazyapti'],
-    set_week_goals: ['check', 'Maqsadlarni saqlayapti']
+    set_week_goals: ['check', 'Maqsadlarni saqlayapti'],
+    add_expense: ['tag', 'Xarajatni yozyapti'],
+    add_income: ['tag', 'Kirimni yozyapti'],
+    finance_report: ['tag', 'Moliyani körib çiqyapti'],
+    mac_status: ['grid', 'Kompyuterni tekşiryapti'],
+    mac_command: ['grid', 'Kompyuterga buyruq beryapti']
   };
   const WRITE_TOOLS = ['add_task', 'move_task', 'set_task_status', 'change_block', 'set_week_goals'];
   const WORKLET = "class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('pcm-cap',P);";
@@ -326,6 +331,11 @@
       try {
         const r = await api('liveTool', { name: fc.name, args: fc.args || {} });
         result = r.result || r.error || 'Javob yöq';
+        // Moliya / Mac amali: ekranda tasdiq kartasi «Bekor qiliş» tugmasi bilan
+        if (r.card) {
+          confirmCard(r.card);
+          logQueue.push({ who: 'tool', text: fc.name + ' ' + JSON.stringify(fc.args || {}) + ' → ' + String(result).slice(0, 200) });
+        }
       } catch (e) {
         result = 'XATO: ' + e.message;
       }
@@ -526,6 +536,71 @@
       const log = el('talkLog');
       log.insertBefore(box, log.firstChild);
     } catch (e) { /* xulosa majburiy emas */ }
+  }
+
+  // ---------- Ovozda tasdiq kartasi (moliya va Mac amallari) ----------
+
+  const sum = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const MAC_ACT = { open_app: 'Oçiş', quit_app: 'Yopiş', list_apps: 'Ilovalar röyxati', front_app: 'Oldindagi ilova', open_url: 'Sahifani oçiş', search_web: 'Qidiriş', find_files: 'Fayl qidiriş', open_file: 'Faylni oçiş', reveal: 'Finder\'da körsatiş', screenshot: 'Skrinşot', say: 'Gapirtiriş', notify: 'Bildiriş', volume: 'Ovoz balandligi', mute: 'Ovozsiz', clipboard_get: 'Buferni öqiş', clipboard_set: 'Buferga yoziş', status: 'Holat', run_shortcut: 'Shortcut', lock: 'Qulflaş', type_text: 'Matn yoziş', shell: 'Buyruq', trash: 'Savatga', sleep: 'Uyqu rejimi', restart: 'Qayta yoqiş', shutdown: 'Öçiriş' };
+  const MAC_ST = { queued: 'Navbatda', sent: 'Yuborildi', confirm: "Telegram'da tasdiq kutilmoqda", done: 'Bajarildi', cancel: 'Bekor qilindi', expired: 'Muddati ötdi', lost: 'Javob kelmadi' };
+
+  /** Karta matni: «50 000 söm — Ovqat» yoki «Telegram'ni oçiş — Navbatda» */
+  function cardText(c) {
+    if (c.type === 'finance') {
+      return { title: (c.kind === 'in' ? '+' : '') + sum(c.amount) + ' söm — ' + (c.category || 'Boşqa'), sub: [c.kind === 'in' ? 'Kirim' : 'Xarajat', c.note, c.card].filter(Boolean).join(' · ') };
+    }
+    if (c.type === 'mac') return { title: [MAC_ACT[c.action] || c.action, c.target].filter(Boolean).join(' — '), sub: 'Kompyuter · ' + (MAC_ST[c.status] || c.status || '') };
+    return { title: 'Bajarildi', sub: '' };
+  }
+
+  function cardCss() {
+    if (document.getElementById('tcardCss')) return;
+    const st = document.createElement('style'); st.id = 'tcardCss';
+    st.textContent = '.tcard{align-self:flex-start;display:flex;align-items:center;gap:10px;max-width:92%;padding:9px 10px 9px 12px;border-radius:14px;border:1.5px solid var(--c6);background:var(--surface-2);color:var(--text)}' +
+      '.tcard i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--c6);position:relative}' +
+      '.tcard i::after{content:"";position:absolute;left:8px;top:4px;width:6px;height:11px;border:solid var(--c1);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}' +
+      '.tcard div{flex:1;min-width:0}.tcard b{display:block;font-size:15px;font-weight:700}.tcard span{display:block;font-size:13px;color:var(--c5)}' +
+      '.tcard button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--c6);font:600 14px/1 inherit}' +
+      '.tcard.undone{border-color:var(--line);opacity:.75}.tcard.undone b{text-decoration:line-through}.tcard.undone i{background:var(--c4)}' +
+      '.tcard.undone i::after{left:6px;top:11px;width:12px;height:0;border-width:2.5px 0 0 0;transform:none}';
+    document.head.appendChild(st);
+  }
+
+  /** Server qaytargan card → çatda kiçik karta; undo bölsa «Bekor qiliş» tugmasi (api undoCard) */
+  function confirmCard(c) {
+    if (!c || !c.type) return;
+    cardCss();
+    const t = cardText(c);
+    const box = document.createElement('div');
+    box.className = 'tcard';
+    box.dataset.type = c.type; box.dataset.id = c.id || '';
+    box.appendChild(document.createElement('i'));
+    const d = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = t.title;
+    const sp = document.createElement('span'); sp.textContent = t.sub;
+    d.appendChild(b); d.appendChild(sp); box.appendChild(d);
+    if (c.undo && c.id) {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Bekor qiliş';
+      btn.onclick = async () => {
+        btn.disabled = true; btn.textContent = '…';
+        try {
+          const r = await api('undoCard', { type: c.type, id: c.id });
+          if (!r || !r.ok) throw new Error((r && r.error) || 'Bekor qilinmadi');
+          box.classList.add('undone'); sp.textContent = 'Bekor qilindi'; btn.remove();
+          haptic('light');
+          if (holo()) { holo().action({ title: 'Bekor qilindi', text: t.title, ok: false }); }
+          // Solih ham bilsin (qayta yozmasin)
+          logQueue.push({ who: 'tool', text: 'undoCard ' + c.type + ' ' + c.id + ' → ' + t.title + ' bekor qilindi' });
+          if (ws && ready) ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[Abdulloh ekrandagi kartada bekor qildi: ' + t.title + '. Qayta yozma, qisqa tasdiqla.]' }] }], turnComplete: true } }));
+          flushLog();
+        } catch (e) { btn.disabled = false; btn.textContent = 'Bekor qiliş'; toast('⚠️ ' + e.message); }
+      };
+      box.appendChild(btn);
+    }
+    el('talkLog').appendChild(box);
+    el('talkLog').scrollTop = el('talkLog').scrollHeight;
+    haptic('success');
+    if (holo()) holo().action({ title: c.type === 'finance' ? (c.kind === 'in' ? 'Kirim yozildi' : 'Xarajat yozildi') : 'Kompyuter', text: t.title });
   }
 
   /** Gologramma amal kartoçkasi matni: Solih nima qilganini qisqa körsatadi */
