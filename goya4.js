@@ -64,10 +64,13 @@
     el('searchInput').blur();
   }
 
+  // Avval xom matnni bölaklarga ajratamiz, keyin har bölakni alohida esc() — HTML belgilari buzilmaydi
   function mark(text, q) {
-    const t = esc(text || '');
-    const words = q.split(/\s+/).filter((w) => w.length >= 2).map((w) => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    return words.length ? t.replace(new RegExp('(' + words.join('|') + ')', 'gi'), '<mark>$1</mark>') : t;
+    const raw = String(text || '');
+    const words = q.split(/\s+/).filter((w) => w.length >= 2).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (!words.length) return esc(raw);
+    const re = new RegExp('(' + words.join('|') + ')', 'gi');
+    return raw.split(re).map((part, i) => (i % 2 ? '<mark>' + esc(part) + '</mark>' : esc(part))).join('');
   }
 
   function dateText(d) {
@@ -204,7 +207,7 @@
     ['open_app', 'Dasturni oçiş', 'target', 'Notes'], ['quit_app', 'Dasturni yopiş', 'target', 'Telegram'],
     ['open_url', 'Saytni oçiş', 'target', 'https://…'], ['notify', 'Bildiriş', 'target', 'Matn'],
     ['volume', 'Ovoz (0–100)', 'value', '30'], ['mute', 'Ovozni öçiriş', '', ''],
-    ['run_shortcut', 'Shortcut işga tuşiriş', 'target', 'Nomi'], ['say', 'Ovoz bilan aytiş', 'target', 'Matn'],
+    ['say', 'Ovoz bilan aytiş', 'target', 'Matn'],
   ];
   const ACT_NAME = Object.fromEntries(STEP_ACTIONS.map((a) => [a[0], a[1]]));
   const FOCUS_CATS = ['Öqiş', 'Iş', 'Sport', 'Dökon', 'Şaxsiy', 'Boşqa'];
