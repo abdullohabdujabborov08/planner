@@ -75,10 +75,11 @@ async function api(action, payload = {}) {
 
 // ---------- Ekranlar orasida yuriş ----------
 
-const SCREENS = ['login', 'home', 'planner'];
+// 'finance' bölimini fin.js keyin quradi — qayta yuklaşda #finance tanilsin deb röyxatda oldindan turadi
+const SCREENS = ['login', 'home', 'planner', 'finance'];
 
 function go(name, push = true) {
-  SCREENS.forEach((s) => $('screen-' + s).classList.toggle('hidden', s !== name));
+  SCREENS.forEach((s) => { const sc = $('screen-' + s); if (sc) sc.classList.toggle('hidden', s !== name); });
   if (push && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
   window.scrollTo(0, 0);
   if (tg && tg.BackButton && IN_TELEGRAM) name === 'planner' || name === 'finance' ? tg.BackButton.show() : tg.BackButton.hide();
