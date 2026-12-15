@@ -226,9 +226,9 @@
         if (!r.ok) throw new Error(r.error || 'Yuklab bölmadi');
         added += r.added; dup += r.dup;
       }
-      info.textContent = '✅ ' + added + ' ta yangi maşğulot' + (dup ? ', ' + dup + ' tasi oldin bor edi' : '') + '.';
       toast('Hevy: ' + added + ' ta yangi');
-      load();
+      await load();
+      info.textContent = '✅ ' + added + ' ta yangi maşğulot' + (dup ? ', ' + dup + ' tasi oldin bor edi' : '') + '.';
     } catch (ex) { info.textContent = '⚠️ ' + ex.message; }
   }
 
