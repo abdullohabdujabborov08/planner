@@ -495,7 +495,7 @@
       const warn = !!(fin && fin.ok && fin.balance && fin.balance.warn);
       const d = new Date(), now = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
       const left = (dg && dg.ok && dg.left) || [];
-      const overdue = left.filter((t) => t.status === 'Keçikdi' || (t.start && t.start < now)).length;
+      const overdue = left.filter((t) => t.status === 'Keçikdi' || (t.status !== 'Jarayonda' && t.start && t.start < now)).length;
       const allDone = dg && dg.ok && dg.done > 0 && !left.length;
       h.dayMood(warn || overdue ? 'tense' : allDone ? 'proud' : 'neutral');
     } catch (e) { /* kayfiyat majburiy emas */ }
@@ -520,7 +520,7 @@
       const hd = document.createElement('b'); hd.textContent = 'Bugun nima gaplaşdik';
       const tg = document.createElement('span'); tg.textContent = 'yaşiriş'; hd.appendChild(tg);
       const ul = document.createElement('ul');
-      lines.slice(0, 5).forEach((t) => { const li = document.createElement('li'); li.textContent = newAlphabet(String(t).replace(/^[-•*\d.)\s]+/, '')); ul.appendChild(li); });
+      lines.slice(0, 5).forEach((t) => { const li = document.createElement('li'); li.textContent = newAlphabet(String(t).replace(/^\s*([-•*–]|\d+[.)])\s+/, '')); ul.appendChild(li); });
       box.appendChild(hd); box.appendChild(ul);
       box.onclick = () => { box.classList.toggle('min'); tg.textContent = box.classList.contains('min') ? 'körsatiş' : 'yaşiriş'; };
       const log = el('talkLog');
