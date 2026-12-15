@@ -189,7 +189,7 @@
 
   /** resume = true: aloqa uzilib qayta ulanyapmiz — Solih salom bermaydi, suhbat davom etadi */
   async function connect(resume) {
-    if (!resume) holoCards();
+    if (!resume) { holoCards(); holoMood(); todayCard(); }
     setState('connecting', 'Ulanmoqda…');
     resumeNext = !!resume;
     // Avval oxirgi gaplar serverga yozilsin — yangi ruxsatnomadagi xotiraga tuşadi
@@ -478,6 +478,54 @@
       const w = await Promise.race([api('weekStats', {}), new Promise((res) => setTimeout(() => res(null), 2500))]);
       if (w && w.ok && (force || !(w.nextGoals || []).length)) { weekly = w; talkMode = 'weekly'; }
     } catch (e) { /* oddiy suhbat */ }
+  }
+
+  /**
+   * 4-ğoya: kun holatiga qarab gologramma kayfiyati.
+   * Jiddiy — moliya limiti oşgan yoki vaqti ötgan bajarilmagan vazifa bor; xursand — bugungi hamma vazifa bajarilgan.
+   */
+  async function holoMood() {
+    const h = holo();
+    if (!h || !h.dayMood || guest) return;
+    try {
+      const [dg, fin] = await Promise.all([
+        api('digest', {}).catch(() => null),
+        api('finance', { op: 'overview' }).catch(() => null)
+      ]);
+      const warn = !!(fin && fin.ok && fin.balance && fin.balance.warn);
+      const d = new Date(), now = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+      const left = (dg && dg.ok && dg.left) || [];
+      const overdue = left.filter((t) => t.status === 'Keçikdi' || (t.start && t.start < now)).length;
+      const allDone = dg && dg.ok && dg.done > 0 && !left.length;
+      h.dayMood(warn || overdue ? 'tense' : allDone ? 'proud' : 'neutral');
+    } catch (e) { /* kayfiyat majburiy emas */ }
+  }
+
+  /** 6-ğoya: «Bugun nima gaplaşdik» — suhbat tepasida 3–5 qatorlik xulosa (server liveToday) */
+  async function todayCard() {
+    if (guest) return;
+    try {
+      const r = await api('liveToday', {});
+      const lines = (r && r.ok && r.lines) || [];
+      if (!lines.length || closing) return;
+      if (!document.getElementById('tsumCss')) {
+        const st = document.createElement('style'); st.id = 'tsumCss';
+        st.textContent = '.tsum{align-self:stretch;margin:2px 0 6px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font-size:14px;line-height:1.4}' +
+          '.tsum b{display:flex;justify-content:space-between;align-items:center;color:var(--c6);font-size:13px;font-weight:700;margin-bottom:4px}' +
+          '.tsum ul{margin:0;padding-left:18px}.tsum li{margin:2px 0}.tsum.min ul{display:none}.tsum b span{color:var(--c5);font-weight:500}';
+        document.head.appendChild(st);
+      }
+      const box = document.createElement('div');
+      box.className = 'tsum';
+      const hd = document.createElement('b'); hd.textContent = 'Bugun nima gaplaşdik';
+      const tg = document.createElement('span'); tg.textContent = 'yaşiriş'; hd.appendChild(tg);
+      const ul = document.createElement('ul');
+      lines.slice(0, 5).forEach((t) => { const li = document.createElement('li'); li.textContent = newAlphabet(String(t).replace(/^[-•*\d.)\s]+/, '')); ul.appendChild(li); });
+      box.appendChild(hd); box.appendChild(ul);
+      box.onclick = () => { box.classList.toggle('min'); tg.textContent = box.classList.contains('min') ? 'körsatiş' : 'yaşiriş'; };
+      const log = el('talkLog');
+      log.insertBefore(box, log.firstChild);
+    } catch (e) { /* xulosa majburiy emas */ }
   }
 
   /** Gologramma amal kartoçkasi matni: Solih nima qilganini qisqa körsatadi */

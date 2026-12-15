@@ -172,6 +172,7 @@
   const INTRO_SEC = 3.2;
   let intro = -1;
   let wx = null, wxDrops = null;
+  let dayMood = 'neutral'; // kun holati: tense — limit oşgan yoki vazifa qolib ketgan, proud — hammasi bajarilgan
   let look = 0, lookV = 0, fadeG = null, fadeH = 0;
   let userLvl = 0, think = 0, scanY = 0, idleLook = 0, idleUntil = 0, nextIdle = 6, actEl = null, actTimer = 0;
   let tbl = null, tblBody = null, tblOn = false, shift = 0, hiTimer = 0;
@@ -187,6 +188,9 @@
     if (parent) parent.appendChild(e);
     return e;
   }
+
+  /** Böş turgandagi yuz: kun holatiga qarab */
+  function idleEmo() { return dayMood === 'tense' ? 'serious' : dayMood === 'proud' ? 'happy' : 'calm'; }
 
   /** Rasmlar — bir marta; ilova oçilgaç böş vaqtda oldindan yuklanadi, şunda suhbat oçilişi kutmaydi */
   function loadImgs() {
@@ -303,6 +307,8 @@
     userLvl *= Math.pow(0.02, dt);
     if (listening) { hm.r = (hm.r || 0) - 3; hm.y = (hm.y || 0) + 2 + 3 * userLvl; }
     think += ((baseEmo === 'think' ? 1 : 0) - think) * (1 - Math.pow(0.05, dt));
+    if (dayMood === 'tense' && !act) { hm.r = (hm.r || 0) - 2; hm.lv = (hm.lv || 0) + 0.18; }
+    if (dayMood === 'proud' && !act) { hm.r = (hm.r || 0) + 1.5 * Math.sin(T * 0.8); hm.lv = (hm.lv || 0) - 0.12; }
     const lkT = (hm.lk || 0) + 0.45 * shift + idleLook + (talking ? 0.12 * Math.sin(T * 0.9) : 0), lvT = (hm.lv || 0) - 0.35 * think;
     const kl = 1 - Math.pow(0.004, dt);
     look += (lkT - look) * kl; lookV += (lvT - lookV) * kl;
@@ -477,7 +483,7 @@
     pause: function (p) { paused = !!p; if (paused) stop(); else run(); },
     state: function (s) {
       talking = s === 'speaking';
-      baseEmo = s === 'recording' ? 'listen' : s === 'thinking' || s === 'connecting' ? 'think' : 'calm';
+      baseEmo = s === 'recording' ? 'listen' : s === 'thinking' || s === 'connecting' ? 'think' : idleEmo();
       if (s === 'thinking' && !act && Math.random() < 0.5) api.gesture('think');
     },
     level: function (fn) { levelFn = fn; },
@@ -498,6 +504,13 @@
     gesture: function (k) {
       if (!ACTS[k] || T - lastGesture < 2.5) return;
       lastGesture = T; act = k; actT = 0;
+    },
+    /** Kun holati: 'tense' | 'proud' | 'neutral' — mimika va bosh holati şunga qarab (qöl yöq) */
+    dayMood: function (k) {
+      const prev = dayMood;
+      dayMood = k === 'tense' || k === 'proud' ? k : 'neutral';
+      if (baseEmo === 'calm' || baseEmo === 'serious' || baseEmo === 'happy') baseEmo = idleEmo();
+      if (dayMood !== prev && mounted && intro < 0) { lastGesture = -10; api.gesture(dayMood === 'proud' ? 'happy' : dayMood === 'tense' ? 'doubt' : 'nod'); }
     },
     mood: function (k, sec) { if (EMO[k]) { moodEmo = k; moodUntil = T + (sec || 6); } },
     say: function (text) {
