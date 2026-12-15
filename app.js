@@ -20,10 +20,11 @@ const ICONS = { calendar: ico('calendar'), plus: ico('plus'), check: ico('check'
 // Solih — boş agent (Jarvis), qolganlari uning qöl ostidagi agentlar.
 const MODULES = [
   { id: 'planner', title: 'Rejalaştiruvçi agent', desc: 'Reja, eslatmalar va kun tartibi', icon: ICONS.calendar, open: 'planner' },
-  { id: 'finance', title: 'Moliyaviy agent', desc: 'Kirim-çiqim, maoş, jamğarma', icon: ico('target'), open: 'finance' }
+  { id: 'finance', title: 'Moliyaviy agent', desc: 'Kirim-çiqim, maoş, jamğarma', icon: ico('target'), open: 'finance' },
+  { id: 'sport', title: 'Sport agenti', desc: 'Zal kunlari, mashqlar, kreatin', icon: ico('dumbbell'), open: 'sport' }
 ];
-const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target'), mac: ico('keyboard') };
-const AGENT_OPEN = { planner: 'planner', finance: 'finance', mac: 'mac' };
+const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target'), mac: ico('keyboard'), sport: ico('dumbbell') };
+const AGENT_OPEN = { planner: 'planner', finance: 'finance', mac: 'mac', sport: 'sport' };
 
 let view = 'day';          // day | tomorrow | week
 let openMenu = null;       // oçiq turgan vazifa menyusi (id)
@@ -75,17 +76,18 @@ async function api(action, payload = {}) {
 
 // ---------- Ekranlar orasida yuriş ----------
 
-// 'finance' bölimini fin.js keyin quradi — qayta yuklaşda #finance tanilsin deb röyxatda oldindan turadi
-const SCREENS = ['login', 'home', 'planner', 'finance'];
+// 'finance' (fin.js) va 'sport' (sport.js) bölimlari keyin quriladi — qayta yuklaşda #finance / #sport tanilsin deb röyxatda oldindan turadi
+const SCREENS = ['login', 'home', 'planner', 'finance', 'sport'];
 
 function go(name, push = true) {
   SCREENS.forEach((s) => { const sc = $('screen-' + s); if (sc) sc.classList.toggle('hidden', s !== name); });
   if (push && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
   window.scrollTo(0, 0);
-  if (tg && tg.BackButton && IN_TELEGRAM) name === 'planner' || name === 'finance' ? tg.BackButton.show() : tg.BackButton.hide();
+  if (tg && tg.BackButton && IN_TELEGRAM) name === 'planner' || name === 'finance' || name === 'sport' ? tg.BackButton.show() : tg.BackButton.hide();
   if (name === 'home') loadHome();
   if (name === 'planner') loadPlanner();
   if (name === 'finance' && window.loadFinance) window.loadFinance();
+  if (name === 'sport' && window.loadSport) window.loadSport();
 }
 
 function currentRoute() {
