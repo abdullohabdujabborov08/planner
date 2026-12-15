@@ -555,6 +555,53 @@
     box.classList.remove('hidden');
   }
 
+  // ---------- iPhone Action tugmasi: ilova darhol jonli suhbatda oçilsin ----------
+  // Havola: ...?suhbat=1 (yoki Telegram'da startapp=suhbat). iPhone ovozni faqat ekranga tegilganda
+  // yoqişga ruxsat beradi, şuning uçun katta «Gapiring» tugmasi çiqadi: bitta bosiş — suhbat boşlanadi.
+  function actionUrl() { return location.origin + location.pathname + '?suhbat=1'; }
+
+  function wantsTalk() {
+    const q = new URLSearchParams(location.search);
+    const tgp = window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.start_param;
+    if (q.get('suhbat') !== '1' && tgp !== 'suhbat') return false;
+    q.delete('suhbat');
+    const rest = q.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    return true;
+  }
+
+  function buildTalkStart() {
+    if (!wantsTalk()) return;
+    if (!el('talkBtn') || currentRoute() === 'login') return;
+    document.body.insertAdjacentHTML('beforeend',
+      '<div id="talkStart" class="talk-start" role="dialog" aria-label="Solih bilan gaplaşiş">' +
+      '<button id="talkStartGo" type="button" class="talk-start-go" aria-label="Gaplaşişni boşlaş"><svg class="i"><use href="#i-mic"/></svg></button>' +
+      '<b>Solih bilan gaplaşiş</b><span>Boşlaş uçun bosing</span>' +
+      '<button id="talkStartX" type="button" class="btn-ghost talk-start-x">Keyinroq</button></div>');
+    const close = () => { const x = el('talkStart'); if (x) x.remove(); };
+    // Bosiş (foydalanuvçi harakati) içida suhbatni oçamiz — iPhone mikrofon va ovozga ruxsat beradi
+    el('talkStartGo').onclick = () => { close(); el('talkBtn').click(); };
+    el('talkStartX').onclick = close;
+  }
+
+  function buildActionHelp() {
+    const anchor = el('sLinks');
+    if (!anchor) return;
+    anchor.insertAdjacentHTML('afterend',
+      '<div id="sAction">' +
+      '<h3 class="set-h"><svg class="i"><use href="#i-mic"/></svg>Action tugmasi: bir bosişda suhbat</h3>' +
+      '<p class="hint">iPhone 15 Pro va undan keyingi modellarda yon tugmani bossangiz, Solih darhol jonli suhbatda oçiladi.</p>' +
+      '<ol class="steps">' +
+      '<li>Pastdagi tugma bilan havolani nusxalang.</li>' +
+      '<li><b>Shortcuts (Команды)</b> → <b>+</b> → <b>Open URLs</b> (Открыть URL) amalini qöşing va havolani qöying.</li>' +
+      '<li>Nomini <b>«Solih bilan gaplaş»</b> qiling.</li>' +
+      '<li><b>Settings → Action Button</b> → <b>Shortcut</b> → «Solih bilan gaplaş»ni tanlang.</li></ol>' +
+      '<p class="hint small">Havola Safari\'da oçiladi: birinçi marta u yerda bir marta kiring, keyin qayta sörämaydi.</p>' +
+      '<button id="sActionCopy" class="btn-ghost" type="button"><svg class="i"><use href="#i-copy"/></svg><span>Havolani nusxalaş</span></button>' +
+      '</div>');
+    el('sActionCopy').onclick = () => copy(actionUrl(), 'Havola nusxalandi');
+  }
+
   function init() {
     addIcons();
     buildHome();
@@ -564,6 +611,8 @@
     buildQueue();
     buildEnergy();
     buildPlaces();
+    buildActionHelp();
+    setTimeout(buildTalkStart, 400); // ilova va suhbat.js yuklanib olsin
     document.addEventListener('today-data', (e) => onToday(e.detail));
     document.addEventListener('digest-data', (e) => onDigest(e.detail));
     document.addEventListener('settings-data', (e) => onSettings(e.detail));
