@@ -1,0 +1,88 @@
+/* Moliya 3-bosqiç: oylik grafik, byudjet, oylik tölovlar, qarz daftari, çek rasmi */
+.f3-card { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); display: grid; gap: 12px; }
+.f3-card.loading { opacity: .6; transition: opacity .2s; }
+.f3-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.f3-head b { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 16px; }
+.f3-head b .i { width: 18px; height: 18px; color: var(--c6); }
+.f3-nav { display: flex; gap: 4px; }
+.f3-nav .icon-btn { min-width: 44px; min-height: 44px; }
+.f3-nav .icon-btn:disabled { opacity: .3; }
+.f3-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.f3-sum small { display: block; font-size: 12px; color: var(--c5); }
+.f3-sum b { display: block; font-size: 19px; color: var(--text); font-variant-numeric: tabular-nums; }
+.f3-sum b.neg { color: #f3a0a0; }
+.f3-sum em { display: block; font-style: normal; font-size: 12px; color: var(--c6); min-height: 15px; }
+.f3-chart { display: grid; gap: 10px; }
+.f3-bar-t { display: flex; align-items: baseline; gap: 8px; font-size: 14px; color: var(--c7); }
+.f3-bar-t span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f3-bar-t b { color: var(--text); font-variant-numeric: tabular-nums; }
+.f3-bar-t em { font-style: normal; font-size: 12px; color: var(--c5); min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
+.f3-bar-t em.up { color: #f3a0a0; }
+.f3-bar-t em.down { color: #8fd6a8; }
+.f3-track { position: relative; height: 14px; margin-top: 4px; }
+.f3-track i { position: absolute; left: 0; border-radius: 4px; }
+.f3-track i.now { top: 0; height: 8px; background: var(--c6); }
+.f3-track i.prev { bottom: 0; height: 4px; background: var(--c3); opacity: .8; }
+.f3-legend { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--c5); }
+.f3-legend i { display: inline-block; width: 14px; border-radius: 2px; }
+.f3-legend i.now { height: 8px; background: var(--c6); }
+.f3-legend i.prev { height: 4px; background: var(--c3); margin-left: 10px; }
+
+.f3-list { display: grid; gap: 8px; }
+.f3-row { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.f3-row-top { display: flex; justify-content: space-between; color: var(--text); font-size: 15px; }
+.f3-row-top span { font-variant-numeric: tabular-nums; color: var(--c7); }
+.f3-bud { display: grid; gap: 8px; }
+.f3-bud .progress { margin: 0; }
+.f3-bud small { font-size: 13px; color: var(--c5); }
+/* 80% — sariq, 100% — qizil */
+.f3-bud.warn { border-color: rgba(232, 199, 122, .45); }
+.f3-bud.warn .progress i { background: #e8c77a; }
+.f3-bud.warn .f3-row-top span { color: #e8c77a; }
+.f3-bud.over { border-color: rgba(243, 160, 160, .5); }
+.f3-bud.over .progress i { background: #f3a0a0; }
+.f3-bud.over .f3-row-top span { color: #f3a0a0; }
+
+.f3-line { display: flex; align-items: center; gap: 10px; }
+.f3-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.f3-main b { font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.f3-main small { font-size: 13px; color: var(--c5); }
+.f3-line.late { border-color: rgba(243, 160, 160, .5); }
+.f3-line.late .f3-main small { color: #f3a0a0; }
+.f3-line.done { opacity: .6; }
+.f3-line .btn-ghost { width: auto; flex: none; margin: 0; min-height: 44px; padding: 0 14px; font-size: 14px; }
+.f3-line .btn-ghost.sure { border-color: var(--c6); color: var(--text); }
+.f3-line .icon-btn { min-width: 44px; min-height: 44px; }
+.f3-day { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--c1); display: grid; place-content: center; text-align: center; line-height: 1; }
+.f3-day b { font-size: 17px; color: var(--text); }
+.f3-day small { font-size: 10px; color: var(--c5); margin-top: 2px; }
+.f3-ok { color: #8fd6a8; display: grid; place-items: center; width: 44px; }
+.f3-amt { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.f3-dir-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--c1); }
+.f3-dir-ico.gave { color: #8fd6a8; transform: rotate(-45deg); }
+.f3-dir-ico.took { color: var(--c6); transform: rotate(135deg); }
+.f3-debtsum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.f3-debtsum:empty { display: none; }
+.f3-debtsum > div { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.f3-debtsum small { display: block; font-size: 12px; color: var(--c5); }
+.f3-debtsum b { font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
+.f3-debtsum .gave b { color: #8fd6a8; }
+
+.f3-add { margin-top: 8px; }
+.f3-add summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; font-size: 15px; color: var(--c6); }
+.f3-add summary::-webkit-details-marker { display: none; }
+.f3-add summary .i { width: 18px; height: 18px; }
+.f3-add[open] summary { color: var(--c5); }
+.f3-add .fin-form { margin-top: 4px; }
+.f3-dir { margin-bottom: 6px; }
+.f3-dir button { flex: 1; }
+.f3-receipt { margin: 4px 0 2px; }
+
+.f3-rc { display: grid; gap: 8px; justify-items: center; }
+.f3-rc img { max-width: 100%; max-height: 32vh; border-radius: 12px; border: 1px solid var(--line); object-fit: contain; }
+.f3-rc img:not([src]) { display: none; }
+.f3-rc .hint { margin: 0; text-align: center; }
+#f3Sheet .btn-ghost { margin-top: 6px; }
+/* Tegiş maydoni kamida 44px */
+.fin .seg button { min-height: 44px; }
+.fin .btn-ghost.sm, .fin-goal-act input { min-height: 44px; }

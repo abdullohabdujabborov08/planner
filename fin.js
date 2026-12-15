@@ -54,7 +54,9 @@
       '<form id="finGoalForm" class="fin-form fin-goal-form" autocomplete="off">' +
       '<div class="row"><label><span class="lb">Maqsad</span><input id="fgTitle" maxlength="60" placeholder="Telefon" required></label>' +
       '<label><span class="lb">Summa</span><input id="fgTarget" inputmode="numeric" placeholder="5 000 000" required></label></div>' +
-      '<div class="row"><label><span class="lb">Muddat</span><input id="fgDeadline" type="date"></label>' +
+      '<div class="row"><label><span class="lb">Valyuta</span><select id="fgCur"><option value="UZS">söm</option><option value="USD">dollar ($)</option><option value="EUR">yevro (€)</option><option value="RUB">rubl (₽)</option></select></label>' +
+      '<label><span class="lb">Muddat</span><input id="fgDeadline" type="date"></label></div>' +
+      '<div class="row">' +
       '<label class="fin-btn-cell"><button class="btn-ghost" type="submit"><svg class="i"><use href="#i-plus"/></svg><span>Maqsad qöşiş</span></button></label></div>' +
       '</form>' +
       '<h2 class="section"><svg class="i"><use href="#i-clock"/></svg>Oxirgi yozuvlar</h2><div id="finList" class="fin-list"></div>' +
@@ -99,6 +101,8 @@
       fillCats();
       render();
       renderBalance();
+      // fin3.js (qarz, tölovlar, byudjet, grafik) şu hodisani tinglaydi
+      document.dispatchEvent(new CustomEvent('finance-data', { detail: r }));
     } catch (e) { el('finToday').textContent = 'Internet yöq. Keyinroq yangilang.'; }
   }
 
@@ -120,7 +124,7 @@
     el('finGoals').innerHTML = data.goals.length ? data.goals.map((g) =>
       '<div class="fin-goal" data-id="' + esc(g.id) + '"><div class="fin-goal-top"><b>' + esc(g.title) + '</b><span>' + g.percent + '%</span></div>' +
       '<div class="progress"><i style="width:' + g.percent + '%"></i></div>' +
-      '<small>' + money(g.saved) + ' / ' + money(g.target) + (g.perMonth ? ' · oyiga ' + money(g.perMonth) + ' (' + esc(g.deadline) + ' gaça)' : '') + '</small>' +
+      '<small>' + goalSum(g) + (g.perMonth ? ' · oyiga ' + money(g.perMonth) + ' (' + esc(g.deadline) + ' gaça)' : '') + '</small>' +
       '<div class="fin-goal-act"><input inputmode="numeric" placeholder="Qança qöşasiz?"><button class="btn-ghost sm" data-a="add" type="button">Qöşiş</button><button class="icon-btn sm" data-a="del" type="button" aria-label="Öçiriş"><svg class="i"><use href="#i-x"/></svg></button></div></div>').join('')
       : '<p class="muted">Hali maqsad yöq. Masalan: Telefon — 5 000 000 söm, 4 oyda.</p>';
     el('finGoals').querySelectorAll('.fin-goal').forEach((box) => {
@@ -137,6 +141,15 @@
         '<button class="icon-btn sm" type="button" aria-label="Öçiriş"><svg class="i"><use href="#i-x"/></svg></button></div>';
     }).join('') : '<p class="muted">Yozuvlar şu yerda çiqadi.</p>';
     el('finList').querySelectorAll('.fin-row').forEach((row) => { row.querySelector('button').onclick = () => removeTx(row.dataset.id); });
+  }
+
+  // Valyuta maqsadi: «$300 / $1 000 · ≈ 3,8 mln söm» (kurs bölmasa faqat valyutada)
+  const CUR = { USD: '$', EUR: '€', RUB: '₽' };
+  function goalSum(g) {
+    const c = g.currency && g.currency !== 'UZS' ? g.currency : '';
+    if (!c) return money(g.saved) + ' / ' + money(g.target);
+    const f = (n) => (CUR[c] || c + ' ') + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+    return f(g.saved) + ' / ' + f(g.target) + (g.targetUzs ? ' · ≈\u00a0' + short(g.savedUzs || 0) + ' / ' + short(g.targetUzs) + ' söm' : '');
   }
 
   const fmt = (n) => (n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : '');
@@ -215,6 +228,7 @@
       if (!r.ok) return toast(r.error || 'Saqlanmadi');
       haptic('success');
       toast(sign + ' yozildi');
+      showNotes(r.notes);
       el('finAmount').value = ''; el('finNote').value = '';
       load();
     } catch (err) {
@@ -228,12 +242,19 @@
     } finally { b.disabled = false; }
   }
 
+  // Server izohlari (byudjet ogohlantirişi, tölov belgilandi, maoş taqsimoti) — ketma-ket toast
+  function showNotes(notes) {
+    (Array.isArray(notes) ? notes : []).filter(Boolean).slice(0, 3)
+      .forEach((n, i) => setTimeout(() => toast(String(n)), 1800 * (i + 1)));
+  }
+  window.finShowNotes = showNotes;
+
   async function addGoal(e) {
     e.preventDefault();
     const target = amountOf(el('fgTarget').value);
-    const r = await api('finance', { op: 'goalAdd', title: el('fgTitle').value.trim(), target, deadline: el('fgDeadline').value || null });
+    const r = await api('finance', { op: 'goalAdd', title: el('fgTitle').value.trim(), target, deadline: el('fgDeadline').value || null, currency: el('fgCur').value });
     if (!r.ok) return toast(r.error || 'Saqlanmadi');
-    el('fgTitle').value = ''; el('fgTarget').value = ''; el('fgDeadline').value = '';
+    el('fgTitle').value = ''; el('fgTarget').value = ''; el('fgDeadline').value = ''; el('fgCur').value = 'UZS';
     toast(r.goal && r.goal.perMonth ? 'Oyiga ' + money(r.goal.perMonth) + ' ajrating' : 'Maqsad qöşildi');
     load();
   }
