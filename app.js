@@ -260,6 +260,7 @@ function renderItem(it, isToday) {
   const running = it.kind === 'task' && !isDone && !!it.startedAt;
   const late = it.kind === 'task' && !isDone && (it.status === 'Keçikdi' || (isToday && it.end < nowHM()));
   row.className = 'item ' + it.kind + (it.kind === 'block' && !it.soft ? ' hard' : '') + (isDone ? ' done' : '') + (late ? ' late' : '') + (it.group === 'prayer' ? ' prayer' : '') + (it.top ? ' top' : '') + (running ? ' running' : '');
+  if (it.id) row.dataset.id = it.id; // qidiruv natijasidan kelganda topiş uçun
   row.innerHTML = (it.kind === 'block' ? '<span class="dot"><i></i></span>' : '') +
     '<span class="time">' + timeLabel(it, isDone) + '</span><span class="title">' + (it.rec ? ico('repeat', 'xs') : '') + esc(it.title) + badges(it) + '</span>';
   wrap.appendChild(row);
