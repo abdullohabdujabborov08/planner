@@ -362,6 +362,14 @@
     qSet(q);
   };
 
+  // Istalgan sörovni navbatga qöyiş (masalan moliya yozuvi): {action, payload}
+  // payload'da clientId bölsin — server takror yozmasligi uçun
+  window.queueApi = function (action, payload, label) {
+    const q = qGet();
+    q.push({ action, payload, label: label || '', at: Date.now() });
+    qSet(q);
+  };
+
   function buildQueue() {
     const html = (id) => '<div id="' + id + '" class="queue-bar hidden"><svg class="i"><use href="#i-send"/></svg>' +
       '<span class="queue-t"></span><button type="button" class="queue-btn">Yuboriş</button></div>';
@@ -380,7 +388,7 @@
       const bar = el(id);
       if (!bar) return;
       bar.classList.toggle('hidden', !n);
-      bar.querySelector('.queue-t').textContent = n + ' ta vazifa yuborilişni kutyapti';
+      bar.querySelector('.queue-t').textContent = n + ' ta yozuv yuborilişni kutyapti';
     });
   }
 
@@ -390,16 +398,18 @@
     if (!q.length) return;
     if (!navigator.onLine && !manual) return;
     flushing = true;
-    let sent = 0;
+    let sent = 0, finSent = false;
     const left = [];
     for (const item of q) {
       try {
         // force: foydalanuvçi allaqaçon tasdiqlagan, oflayn paytida savol berib bölmaydi
-        const r = await api('save', { task: item.task, force: true });
-        if (r && r.ok) sent++;
+        const r = item.action
+          ? await api(item.action, item.payload || {})
+          : await api('save', { task: item.task, force: true });
+        if (r && r.ok) { sent++; if (item.action === 'finance') finSent = true; }
         else {
           // Server rad etdi (internet bor): navbatda qoldirmaymiz, sababini aytamiz
-          const name = (item.task && item.task.title) || 'Vazifa';
+          const name = item.label || (item.task && item.task.title) || 'Yozuv';
           toast('⚠️ «' + name + '» saqlanmadi: ' + ((r && r.error) || "noma'lum xato"));
         }
       } catch (e) {
@@ -410,10 +420,11 @@
     qSet(left);
     flushing = false;
     if (sent) {
-      toast('✅ Navbatdagi ' + sent + ' ta vazifa yuborildi');
+      toast('✅ Navbatdagi ' + sent + ' ta yozuv yuborildi');
       const r = currentRoute();
       if (r === 'home') loadHome();
       if (r === 'planner') loadPlanner();
+      if (finSent) document.dispatchEvent(new CustomEvent('queue-finance-sent'));
     } else if (manual && left.length) toast('⚠️ Hali internet yöq — keyinroq yana urinib köraman');
   }
 

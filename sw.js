@@ -1,6 +1,6 @@
 // Service worker: ilova qobiğini (HTML, CSS, JS, ikonkalar) saqlaydi, internet yöq bölsa ham oçiladi.
 // Ma'lumot (reja) bu yerda saqlanmaydi — u app.js'dagi localStorage keşida.
-const CACHE = 'solih-shell-v58';
+const CACHE = 'solih-shell-v59';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'suhbat.js', 'suhbat.css', 'ilova.js', 'ilova.css', 'bolim.js', 'bolim.css', 'ios.css', 'goya.js', 'goya.css', 'fin.js', 'fin.css', 'holo.js', 'holo/base.jpg', 'holo/head.jpg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo.svg'];
 
 self.addEventListener('install', (e) => {
@@ -15,19 +15,49 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Avval internetdan (yangi versiya), bölmasa keşdan
+// Avval internetdan (yangi versiya), lekin 3 soniyadan oşsa keşdan oçamiz.
+// Internet sörovi fonda davom etadi va keşni yangilaydi. Faqat töğri (res.ok) javob keşga yoziladi.
+const NET_TIMEOUT = 3000;
+
+function fromCache(req) {
+  return caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === 'navigate' ? caches.match('index.html') : undefined));
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(req, { cache: 'no-cache' })
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
-        return res;
-      })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('index.html')))
-  );
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  // ?v= li fayl (style.css?v=59) özgarmaydi: keşda aynan şu versiya bölsa darhol beramiz
+  if (url.searchParams.has('v')) {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
+      return res;
+    }).catch(() => fromCache(req).then((r) => r || Response.error()))));
+    return;
+  }
+  const net = fetch(req, { cache: 'no-cache' }).then((res) => {
+    if (res && res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+    }
+    return res;
+  });
+  e.waitUntil(net.catch(() => {}));
+  e.respondWith(new Promise((resolve) => {
+    let done = false;
+    const finish = (r) => { if (!done && r) { done = true; resolve(r); } };
+    // Vaqt çegarasi: internet sekin bölsa keşdagini beramiz
+    const timer = setTimeout(() => fromCache(req).then(finish), NET_TIMEOUT);
+    net.then((res) => {
+      clearTimeout(timer);
+      // Server xato qaytarsa (404/500), keşda bölsa keşdagini beramiz
+      if (res.ok) return finish(res);
+      fromCache(req).then((c) => finish(c || res));
+    }).catch(() => {
+      clearTimeout(timer);
+      fromCache(req).then((c) => finish(c || Response.error()));
+    });
+  }));
 });
 
 // Push-bildiriş keldi (Solih eslatmasi) — ekranga çiqaramiz

@@ -67,6 +67,8 @@
 
     el('finBack').onclick = () => (history.length > 1 ? history.back() : go('home'));
     el('finRefresh').onclick = () => load();
+    // Navbatdagi moliya yozuvlari yuborilganda ekranni yangilaymiz
+    document.addEventListener('queue-finance-sent', () => { if (location.hash === '#finance') load(); });
     sec.querySelectorAll('.fin-kind button').forEach((b) => {
       b.onclick = () => { kind = b.dataset.k; sec.querySelectorAll('.fin-kind button').forEach((x) => x.classList.toggle('active', x === b)); fillCats(); };
     });
@@ -205,14 +207,25 @@
     const amount = amountOf(el('finAmount').value);
     if (!amount) return toast('Summani kiriting');
     const b = el('finSave'); b.disabled = true;
+    // clientId: oflayn navbatdan qayta yuborilganda server ikki marta yozmasin
+    const payload = { op: 'add', amount, kind, category: el('finCat').value, card: el('finCard').value, note: el('finNote').value.trim(), clientId: Date.now() + '-' + Math.random().toString(36).slice(2, 8), at: Date.now() };
+    const sign = (kind === 'in' ? '+' : '−') + money(amount);
     try {
-      const r = await api('finance', { op: 'add', amount, kind, category: el('finCat').value, card: el('finCard').value, note: el('finNote').value.trim(), clientId: Date.now() + '-' + Math.random().toString(36).slice(2, 8) });
+      const r = await api('finance', payload);
       if (!r.ok) return toast(r.error || 'Saqlanmadi');
       haptic('success');
-      toast((kind === 'in' ? '+' : '−') + money(amount) + ' yozildi');
+      toast(sign + ' yozildi');
       el('finAmount').value = ''; el('finNote').value = '';
       load();
-    } catch (err) { toast('Internet yöq, keyinroq urinib köring'); } finally { b.disabled = false; }
+    } catch (err) {
+      if (err.offline && typeof window.queueApi === 'function') {
+        // Internet yöq: yozuv navbatga tuşadi, internet qaytganda özi yuboriladi
+        window.queueApi('finance', payload, sign + ' ' + (payload.category || ''));
+        haptic('success');
+        toast(sign + ' navbatga qöyildi, internet qaytganda yuboriladi');
+        el('finAmount').value = ''; el('finNote').value = '';
+      } else toast('Internet yöq, keyinroq urinib köring');
+    } finally { b.disabled = false; }
   }
 
   async function addGoal(e) {
