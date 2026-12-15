@@ -43,3 +43,24 @@
 .sp-file { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; }
 .sp-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .sp-hevy .hint { font-size: 12px; color: var(--c5); }
+
+.sp-an-card { padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); display: grid; gap: 8px; }
+.sp-an-card > b { color: var(--text); }
+.sp-an-card > small { color: var(--c5); font-size: 12px; margin-top: -6px; }
+.sp-an-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sp-an-nums small { display: block; font-size: 12px; color: var(--c5); }
+.sp-an-nums b { color: var(--text); font-variant-numeric: tabular-nums; }
+.sp-an-lift { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--c7); border-top: 1px solid var(--line); padding-top: 8px; }
+.sp-an-lift b { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sp-an small.up, .sp-an-lift small.up, .sp-an-nums small.up { color: #8fd6a8; }
+.sp-an small.down, .sp-an-lift small.down, .sp-an-nums small.down { color: #f3a0a0; }
+.sp-body { display: grid; gap: 8px; }
+.sp-bi { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.sp-bi-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sp-bi-main b { font-size: 14px; color: var(--text); }
+.sp-bi-main small { font-size: 12px; color: var(--c5); }
+.sp-bi .sp-ex-num small.up { color: #8fd6a8; }
+.sp-bi .sp-ex-num small.down { color: #f3a0a0; }
+.sp-bfields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sp-manual { margin-top: 16px; }
+.sp-manual summary { min-height: 44px; display: flex; align-items: center; color: var(--c6); cursor: pointer; }

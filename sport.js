@@ -35,12 +35,18 @@
       '<div class="sp-cr"><div><small>Kreatin</small><b id="spCr">—</b></div><button id="spCrBtn" class="btn-ghost sm" type="button">💊 Bugun içdim</button></div>' +
       '</div>' +
       '<div id="spMiss" class="sp-miss hidden"></div>' +
+      '<h2 class="section"><svg class="i"><use href="#i-sparkles"/></svg>Oxirgi maşğulot tahlili</h2><div id="spAn" class="sp-an"></div>' +
+      '<h2 class="section"><svg class="i"><use href="#i-target"/></svg>Tana ölçamlari</h2><div id="spBody" class="sp-body"></div>' +
+      '<form id="spBodyForm" class="fin-form" autocomplete="off"><div id="spBodyFields" class="sp-bfields"></div>' +
+      '<small id="spBodyHint" class="hint"></small>' +
+      '<button class="btn-accent" type="submit"><svg class="i"><use href="#i-plus"/></svg><span>Ölçamni saqlaş</span></button></form>' +
+      '<details class="sp-manual"><summary>Mashqni qölda yoziş (ixtiyoriy)</summary>' +
       '<form id="spForm" class="fin-form" autocomplete="off">' +
       '<label><span class="lb">Bugungi mashqlar</span><input id="spText" maxlength="300" placeholder="jim 55 kg 4x7, tyaga 50x10x3"></label>' +
       '<small class="hint">Og\'irlik kg, setlar × takror. «50x10x3» — 50 kg, 10 tadan, 3 set.</small>' +
       '<div class="row"><button class="btn-accent" type="submit"><svg class="i"><use href="#i-plus"/></svg><span>Yoziş</span></button>' +
       '<button id="spMark" class="btn-ghost" type="button"><svg class="i"><use href="#i-check"/></svg><span>Zalga bordim</span></button></div>' +
-      '</form>' +
+      '</form></details>' +
       '<h2 class="section"><svg class="i"><use href="#i-arrow"/></svg>Og\'irlik ösişi (90 kun)</h2><div id="spProg" class="sp-prog"></div>' +
       '<h2 class="section"><svg class="i"><use href="#i-clock"/></svg>Oxirgi maşğulotlar</h2><div id="spList" class="fin-list"></div>' +
       '<div class="install sp-hevy"><b><svg class="i"><use href="#i-download"/></svg>Hevy\'dan olib keliş</b>' +
@@ -54,6 +60,7 @@
     el('spBack').onclick = () => (history.length > 1 ? history.back() : go('home'));
     el('spRefresh').onclick = () => load();
     el('spForm').onsubmit = add;
+    el('spBodyForm').onsubmit = saveBody;
     el('spMark').onclick = () => add(null, true);
     el('spCrBtn').onclick = creatine;
     el('spFile').onchange = importFile;
@@ -91,6 +98,8 @@
       if (m.to) el('spMove').onclick = () => move(m);
     } else box.classList.add('hidden');
 
+    renderAnalysis();
+    renderBody();
     el('spProg').innerHTML = data.progress.length ? data.progress.map((p) => {
       const cls = p.delta > 0 ? 'up' : p.delta < 0 ? 'down' : '';
       return '<div class="sp-ex"><div class="sp-ex-main"><b>' + esc(p.name) + '</b><small>' + p.count + ' marta · eng oğiri ' + kg(p.best) + '</small></div>' +
@@ -106,7 +115,45 @@
     el('spList').querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => del(b.dataset.del); });
 
     el('spSync').classList.toggle('hidden', !data.hevyKey);
-    el('spHevyInfo').textContent = data.hevyKey ? 'Hevy kaliti ulangan: har 3 soatda özi yangilanadi.' : 'Hevy API faqat Pro obunada beriladi, şuning uçun hozircha fayl orqali.';
+    el('spHevyInfo').textContent = data.hevyKey ? 'Hevy kaliti ulangan: har 3 soatda özi yangilanadi.' : 'Hevy API faqat Pro obunada beriladi, şuning uçun hozircha fayl orqali. Fayl yuklangaç, tahlil Telegram\'ga özi keladi.';
+  }
+
+  const num = (n) => String(n).replace('.', ',');
+  const sgn = (n) => (n > 0 ? '+' : '') + num(n);
+
+  function renderAnalysis() {
+    const a = data.analysis;
+    el('spAn').innerHTML = a ? '<div class="sp-an-card"><b>' + esc(a.title) + '</b><small>' + esc(dayText(a.date)) + '</small>' +
+      '<div class="sp-an-nums"><div><small>Vaqt</small><b>' + (a.dur ? a.dur + ' daq' : '—') + '</b></div><div><small>Set</small><b>' + a.sets + '</b></div>' +
+      '<div><small>Hajm</small><b>' + thousands(a.volume) + '\u00a0kg</b>' + (a.pct != null ? '<small class="' + (a.pct > 0 ? 'up' : a.pct < 0 ? 'down' : '') + '">' + (a.pct > 0 ? '+' : '') + a.pct + '%</small>' : '') + '</div></div>' +
+      a.lifts.slice(0, 4).map((l) => '<div class="sp-an-lift"><span>' + esc(l.name) + '</span><b>' + kg(l.top) + (l.delta ? ' <small class="' + (l.delta > 0 ? 'up' : 'down') + '">' + sgn(l.delta) + '</small>' : '') + (l.pr ? ' 🔥' : '') + '</b></div>').join('') + '</div>'
+      : '<p class="empty">Tahlil uçun Hevy ma\'lumoti kerak. Pastdagi «Hevy\'dan olib keliş» orqali eksport faylini yuklang.</p>';
+  }
+
+  function renderBody() {
+    const list = data.body || [];
+    el('spBody').innerHTML = list.length ? list.map((x) =>
+      '<div class="sp-bi"><div class="sp-bi-main"><b>' + esc(x.label) + '</b><small>' + esc(dayText(x.date)) + '</small></div>' + spark(x.points.map((p) => ({ w: p.v }))) +
+      '<div class="sp-ex-num"><b>' + num(x.value) + '\u00a0' + x.unit + '</b><small class="' + (x.week > 0 ? 'up' : x.week < 0 ? 'down' : '') + '">' +
+      (x.week != null ? 'hafta ' + sgn(x.week) : 'hafta —') + (x.month != null ? ' · oy ' + sgn(x.month) : '') + '</small></div></div>').join('')
+      : '<p class="empty">Ölçamlar hali yöq. Vazn, bo\'y, yelka kengligi kabilarni kiriting — hafta va oy özgarişi hisoblanadi.</p>';
+    const cur = {}; list.forEach((x) => { cur[x.kind] = x.value; });
+    el('spBodyFields').innerHTML = (data.bodyKinds || []).map((k) => '<label><span class="lb">' + esc(k.label) + ' (' + k.unit + ')</span><input data-k="' + k.kind + '" inputmode="decimal" placeholder="' + (cur[k.kind] != null ? num(cur[k.kind]) : '—') + '"></label>').join('');
+    const age = data.weightAge;
+    el('spBodyHint').textContent = age == null ? 'Haftada bir marta (masalan yakşanba) vaznni yozib boring.' : age >= 7 ? '⚠️ Vazn ' + age + ' kundan beri yozilmagan.' : 'Oxirgi vazn ' + (age === 0 ? 'bugun' : age + ' kun oldin') + ' yozilgan. Böş qoldirilganlar özgarmaydi.';
+  }
+
+  async function saveBody(e) {
+    e.preventDefault();
+    const items = [...el('spBodyFields').querySelectorAll('input')].map((i) => ({ kind: i.dataset.k, value: Number(String(i.value).replace(',', '.')) })).filter((x) => x.value > 0);
+    if (!items.length) { toast('Kamida bitta ölçam kiriting'); return; }
+    try {
+      const r = await api('sport', { op: 'bodyAdd', items });
+      if (!r.ok) { toast(r.error || 'Saqlanmadi'); return; }
+      toast('⚖️ Saqlandi: ' + r.saved.length + ' ta ölçam');
+      if (typeof haptic === 'function') haptic('success');
+      load();
+    } catch (ex) { toast('Internet yöq'); }
   }
 
   /** Mini grafik: maşğulotlardagi eng oğir iş seti */
