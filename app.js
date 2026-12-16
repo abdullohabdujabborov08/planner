@@ -22,10 +22,11 @@ const MODULES = [
   { id: 'planner', title: 'Rejalaştiruvçi agent', desc: 'Reja, eslatmalar va kun tartibi', icon: ICONS.calendar, open: 'planner' },
   { id: 'finance', title: 'Moliyaviy agent', desc: 'Kirim-çiqim, maoş, jamğarma', icon: ico('target'), open: 'finance' },
   { id: 'sport', title: 'Sport agenti', desc: 'Zal kunlari, mashqlar, kreatin', icon: ico('dumbbell'), open: 'sport' },
-  { id: 'study', title: 'Öqiş agenti', desc: 'Topşiriqlar, muddatlar, imtihon', icon: ico('note'), open: 'study' }
+  { id: 'study', title: 'Öqiş agenti', desc: 'Topşiriqlar, muddatlar, imtihon', icon: ico('note'), open: 'study' },
+  { id: 'health', title: 'Salomatlik agenti', desc: 'Ovqat rasmi, kaloriya, vitamin', icon: ico('target'), open: 'health' }
 ];
-const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target'), mac: ico('keyboard'), sport: ico('dumbbell'), study: ico('note') };
-const AGENT_OPEN = { planner: 'planner', finance: 'finance', mac: 'mac', sport: 'sport', study: 'study' };
+const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target'), mac: ico('keyboard'), sport: ico('dumbbell'), study: ico('note'), health: ico('target') };
+const AGENT_OPEN = { planner: 'planner', finance: 'finance', mac: 'mac', sport: 'sport', study: 'study', health: 'health' };
 
 let view = 'day';          // day | tomorrow | week
 let openMenu = null;       // oçiq turgan vazifa menyusi (id)
@@ -78,18 +79,19 @@ async function api(action, payload = {}) {
 // ---------- Ekranlar orasida yuriş ----------
 
 // 'finance' (fin.js) va 'sport' (sport.js) bölimlari keyin quriladi — qayta yuklaşda #finance / #sport tanilsin deb röyxatda oldindan turadi
-const SCREENS = ['login', 'home', 'planner', 'finance', 'sport', 'study'];
+const SCREENS = ['login', 'home', 'planner', 'finance', 'sport', 'study', 'health'];
 
 function go(name, push = true) {
   SCREENS.forEach((s) => { const sc = $('screen-' + s); if (sc) sc.classList.toggle('hidden', s !== name); });
   if (push && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
   window.scrollTo(0, 0);
-  if (tg && tg.BackButton && IN_TELEGRAM) name === 'planner' || name === 'finance' || name === 'sport' || name === 'study' ? tg.BackButton.show() : tg.BackButton.hide();
+  if (tg && tg.BackButton && IN_TELEGRAM) name === 'planner' || name === 'finance' || name === 'sport' || name === 'study' || name === 'health' ? tg.BackButton.show() : tg.BackButton.hide();
   if (name === 'home') loadHome();
   if (name === 'planner') loadPlanner();
   if (name === 'finance' && window.loadFinance) window.loadFinance();
   if (name === 'sport' && window.loadSport) window.loadSport();
   if (name === 'study' && window.loadStudy) window.loadStudy();
+  if (name === 'health' && window.loadHealth) window.loadHealth();
 }
 
 function currentRoute() {
