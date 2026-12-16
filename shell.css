@@ -70,3 +70,10 @@ body.has-tabbar .screen { padding-bottom: calc(96px + var(--safe-bottom)); }
 #screen-agents .module.jarvis .ico { background: var(--c7); }
 #screen-tasks .quick { margin-top: 12px; }
 #screen-agents .module[data-agent="goals"] .ico { background: var(--c4); }
+
+/* Oyna (sheet), suhbat va qidiruv oçilganda pastki panel yo'qoladi — tugmalarni yopmasin */
+.sheet { z-index: 40; }
+.talk { z-index: 40; }
+body:has(.sheet:not(.hidden)) .tabbar,
+body.talk-open .tabbar,
+body.search-open .tabbar { display: none; }
