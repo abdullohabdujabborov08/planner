@@ -27,10 +27,11 @@
       '<div id="gaChat" class="ga-chat" aria-live="polite"></div>' +
       '<div id="gaProps" class="ga-props"></div>' +
       '<form id="gaForm" class="ga-say" autocomplete="off">' +
-      '<textarea id="gaText" rows="2" maxlength="1500" placeholder="Masalan: aniq maqsadim yöq, nimadan boşlaymi?"></textarea>' +
+      '<textarea id="gaText" rows="2" maxlength="1500" placeholder="Masalan: avval meni taniş, savollaringni ber"></textarea>' +
       '<button class="btn-accent" id="gaSend" type="submit"><svg class="i"><use href="#i-send"/></svg><span>Yuboriş</span></button></form>' +
       '<button id="gaReset" class="btn-ghost sm" type="button">Suhbatni qaytadan boşlaş</button></div>' +
       '<div id="gaList"></div>' +
+      '<details class="ga-manual" id="gaProf"><summary>Solih meni qançalik biladi</summary><div id="gaProfBody" class="ga-src"><p class="empty">Yuklanmoqda…</p></div></details>' +
       '<details class="ga-manual" id="gaSrc"><summary>Agent nimalarga tayanadi</summary><div id="gaSrcBody" class="ga-src"><p class="empty">Yuklanmoqda…</p></div></details>' +
       '<details class="ga-manual"><summary>Qölda qöşiş</summary>' +
       '<form id="gaAdd" class="fin-form" autocomplete="off">' +
@@ -46,6 +47,7 @@
     el('gaRefresh').onclick = () => load();
     el('gaForm').onsubmit = say;
     el('gaAdd').onsubmit = manual;
+    el('gaProf').addEventListener('toggle', () => { if (el('gaProf').open) loadProfile(); });
     el('gaSrc').addEventListener('toggle', () => { if (el('gaSrc').open) loadSources(); });
     el('gaReset').onclick = () => confirmAsk('Suhbat tarixi öçirilsinmi? Saqlangan maqsadlar qoladi.', async () => { await api('goals', { op: 'coachReset' }); load(); });
     el('gaText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) el('gaForm').requestSubmit(); });
@@ -133,6 +135,19 @@
       await load();
     } catch (err) { toast('Internet yöq'); el('gaText').value = text; const w = el('gaWait'); if (w) w.remove(); }
     busy = false; el('gaSend').disabled = false;
+  }
+
+  async function loadProfile() {
+    try {
+      const r = await api('goals', { op: 'profile' });
+      if (!r || !r.ok) { el('gaProfBody').innerHTML = '<p class="empty">Yuklab bölmadi</p>'; return; }
+      const n = r.topics.filter((t) => t.fact).length;
+      el('gaProfBody').innerHTML = '<p class="hint">Solih suhbatda şularni özingiz aytganingizdan bildi (' + n + '/' + r.topics.length + '). Xato bölsa öçiring.</p>' +
+        r.topics.map((t) => '<div class="ga-ex"><b>' + esc(t.title) + '</b><span>' + (t.fact ? esc(t.fact) : 'Hali bilmaydi') + '</span>' + (t.fact ? '<button class="btn-ghost sm" type="button" data-pdel="' + esc(t.id) + '">Öçiriş</button>' : '') + '</div>').join('');
+      el('gaProfBody').querySelectorAll('[data-pdel]').forEach((b) => b.addEventListener('click', async () => {
+        try { await api('goals', { op: 'profileDel', topic: b.dataset.pdel }); loadProfile(); } catch (e) { toast('Internet yöq'); }
+      }));
+    } catch (e) { el('gaProfBody').innerHTML = '<p class="empty">Internet yöq</p>'; }
   }
 
   let srcLoaded = false;
