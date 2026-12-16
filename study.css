@@ -1,0 +1,27 @@
+/* Öqiş agenti ekrani (#study) */
+.st-top { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--line); background: linear-gradient(150deg, var(--c2), var(--c1)); color: var(--c7); }
+.st-top b { font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
+.study .fin-form { margin-top: 12px; }
+.study .fin-form .hint { margin: 0 0 6px; font-size: 12px; color: var(--c5); }
+.study textarea, .study select { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; min-height: 44px; }
+.st-list { display: grid; gap: 10px; margin-top: 14px; }
+.st-card { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.st-card.soon { border-color: rgba(240, 200, 120, .55); }
+.st-card.hot { border-color: rgba(243, 160, 160, .6); }
+.st-card.late { border-style: dashed; border-color: rgba(243, 160, 160, .8); }
+.st-card.done { opacity: .75; }
+.st-main { display: grid; gap: 3px; min-width: 0; }
+.st-main b { color: var(--text); font-size: 15px; overflow-wrap: anywhere; }
+.st-main small { font-size: 12px; color: var(--c5); }
+.st-main .st-due { color: var(--c7); font-size: 13px; }
+.st-card.hot .st-due, .st-card.late .st-due { color: #f3a0a0; }
+.st-main .st-hint { color: var(--c6); }
+.st-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; }
+.st-bar i { display: block; height: 100%; background: #8fd6a8; }
+.st-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.st-act .btn-accent, .st-act .btn-ghost { min-height: 44px; }
+.st-act .icon-btn { width: 44px; height: 44px; flex: none; }
+.st-week { margin: 8px 0 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--c7); white-space: pre-wrap; font: inherit; font-size: 14px; }
+.st-manual { margin: 16px 0 8px; }
+.st-manual summary { min-height: 44px; display: flex; align-items: center; color: var(--c6); cursor: pointer; }
+.st-act .btn-accent, .st-act .btn-ghost { width: auto; flex: 1 1 auto; }
