@@ -23,10 +23,11 @@ const MODULES = [
   { id: 'finance', title: 'Moliyaviy agent', desc: 'Kirim-çiqim, maoş, jamğarma', icon: ico('target'), open: 'finance' },
   { id: 'sport', title: 'Sport agenti', desc: 'Zal kunlari, mashqlar, kreatin', icon: ico('dumbbell'), open: 'sport' },
   { id: 'study', title: 'Öqiş agenti', desc: 'Topşiriqlar, muddatlar, imtihon', icon: ico('note'), open: 'study' },
-  { id: 'health', title: 'Salomatlik agenti', desc: 'Ovqat rasmi, kaloriya, vitamin', icon: ico('target'), open: 'health' }
+  { id: 'health', title: 'Salomatlik agenti', desc: 'Ovqat rasmi, kaloriya, vitamin', icon: ico('target'), open: 'health' },
+  { id: 'goals', title: 'Maqsad agenti', desc: 'Haftalik, yillik maqsadlar, maqsad topiş', icon: ico('flag'), open: 'goals' }
 ];
-const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target'), mac: ico('keyboard'), sport: ico('dumbbell'), study: ico('note'), health: ico('target') };
-const AGENT_OPEN = { planner: 'planner', finance: 'finance', mac: 'mac', sport: 'sport', study: 'study', health: 'health' };
+const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target'), mac: ico('keyboard'), sport: ico('dumbbell'), study: ico('note'), health: ico('target'), goals: ico('flag') };
+const AGENT_OPEN = { planner: 'planner', finance: 'finance', mac: 'mac', sport: 'sport', study: 'study', health: 'health', goals: 'goals' };
 
 let view = 'day';          // day | tomorrow | week
 let openMenu = null;       // oçiq turgan vazifa menyusi (id)
@@ -79,19 +80,20 @@ async function api(action, payload = {}) {
 // ---------- Ekranlar orasida yuriş ----------
 
 // 'finance' (fin.js) va 'sport' (sport.js) bölimlari keyin quriladi — qayta yuklaşda #finance / #sport tanilsin deb röyxatda oldindan turadi
-const SCREENS = ['login', 'home', 'planner', 'finance', 'sport', 'study', 'health'];
+const SCREENS = ['login', 'home', 'planner', 'finance', 'sport', 'study', 'health', 'goals'];
 
 function go(name, push = true) {
   SCREENS.forEach((s) => { const sc = $('screen-' + s); if (sc) sc.classList.toggle('hidden', s !== name); });
   if (push && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
   window.scrollTo(0, 0);
-  if (tg && tg.BackButton && IN_TELEGRAM) name === 'planner' || name === 'finance' || name === 'sport' || name === 'study' || name === 'health' ? tg.BackButton.show() : tg.BackButton.hide();
+  if (tg && tg.BackButton && IN_TELEGRAM) name === 'planner' || name === 'finance' || name === 'sport' || name === 'study' || name === 'health' || name === 'goals' ? tg.BackButton.show() : tg.BackButton.hide();
   if (name === 'home') loadHome();
   if (name === 'planner') loadPlanner();
   if (name === 'finance' && window.loadFinance) window.loadFinance();
   if (name === 'sport' && window.loadSport) window.loadSport();
   if (name === 'study' && window.loadStudy) window.loadStudy();
   if (name === 'health' && window.loadHealth) window.loadHealth();
+  if (name === 'goals' && window.loadGoals) window.loadGoals();
 }
 
 function currentRoute() {
