@@ -80,13 +80,13 @@ async function api(action, payload = {}) {
 // ---------- Ekranlar orasida yuriş ----------
 
 // 'finance' (fin.js) va 'sport' (sport.js) bölimlari keyin quriladi — qayta yuklaşda #finance / #sport tanilsin deb röyxatda oldindan turadi
-const SCREENS = ['login', 'home', 'planner', 'finance', 'sport', 'study', 'health', 'goals'];
+const SCREENS = ['login', 'home', 'tasks', 'agents', 'planner', 'finance', 'sport', 'study', 'health', 'goals'];
 
 function go(name, push = true) {
   SCREENS.forEach((s) => { const sc = $('screen-' + s); if (sc) sc.classList.toggle('hidden', s !== name); });
   if (push && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
   window.scrollTo(0, 0);
-  if (tg && tg.BackButton && IN_TELEGRAM) name === 'planner' || name === 'finance' || name === 'sport' || name === 'study' || name === 'health' || name === 'goals' ? tg.BackButton.show() : tg.BackButton.hide();
+  if (tg && tg.BackButton && IN_TELEGRAM) name !== 'home' && name !== 'login' ? tg.BackButton.show() : tg.BackButton.hide();
   if (name === 'home') loadHome();
   if (name === 'planner') loadPlanner();
   if (name === 'finance' && window.loadFinance) window.loadFinance();
@@ -148,6 +148,7 @@ function renderModules(list) {
     const soon = !!m.soon;
     const b = document.createElement(soon ? 'div' : 'button');
     b.className = 'module' + (soon ? ' soon' : '');
+    if (m.id) b.dataset.agent = m.id;
     b.innerHTML = '<div class="ico">' + (m.icon || ICONS.more) + '</div><b>' + esc(m.title) + (soon ? '' : ico('next')) + '</b><span>' + esc(m.desc) + '</span>' +
       (soon ? '<span class="agent-state">Tez orada</span>' : '');
     // 'mac' — alohida ekran emas, holat va örnatiş oynasi (fin.js)

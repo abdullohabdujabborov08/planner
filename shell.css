@@ -1,0 +1,71 @@
+/* Ilova qobiği: pastki panel, papkalar, varaq çevirişi */
+
+/* ---------- Varaq çevirişi (kitob betini varaqlagandek) ---------- */
+.screen.turn-fwd { animation: turnFwd .32s var(--ease); }
+.screen.turn-back { animation: turnBack .32s var(--ease); }
+@keyframes turnFwd { from { opacity: 0; transform: translateX(34px); } }
+@keyframes turnBack { from { opacity: 0; transform: translateX(-34px); } }
+@media (prefers-reduced-motion: reduce) { .screen.turn-fwd, .screen.turn-back { animation: none; } }
+
+/* ---------- Pastki panel ---------- */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  max-width: 560px; margin: 0 auto;
+  padding: 6px 8px calc(6px + var(--safe-bottom));
+  background: color-mix(in srgb, var(--c1) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  border-top: 1px solid var(--sep);
+}
+.tabbar.hidden { display: none; }
+.tabbar button {
+  min-height: 52px; border: 0; background: none; color: var(--c5);
+  display: grid; justify-items: center; align-content: center; gap: 3px;
+  font-size: 13px; font-weight: 600; border-radius: 12px;
+}
+.tabbar button .i { width: 24px; height: 24px; }
+.tabbar button.on { color: var(--c6); }
+.tabbar button.on .i { stroke-width: 2.3; }
+.tabbar button:active { background: var(--surface); }
+body.has-tabbar .screen { padding-bottom: calc(96px + var(--safe-bottom)); }
+
+/* ---------- Papkalar (bosh ekran) ---------- */
+.folders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+.folder {
+  position: relative; min-height: 150px; margin-top: 10px; padding: 46px 14px 14px;
+  display: grid; align-content: end; gap: 4px; text-align: left;
+  border: 0; border-radius: 6px 18px 18px 18px; color: inherit;
+  background: color-mix(in srgb, var(--fc) 34%, var(--c1));
+  box-shadow: inset 0 1px 0 rgba(189, 216, 233, .12);
+}
+.f-tasks { --fc: var(--c3); }
+.f-agents { --fc: var(--c4); }
+/* papka «qulağı» */
+.folder .f-tab {
+  position: absolute; left: 0; top: -10px; width: 46%; height: 14px;
+  border-radius: 8px 12px 0 0; background: color-mix(in srgb, var(--fc) 56%, var(--c1));
+}
+.folder .f-ico {
+  position: absolute; left: 14px; top: 14px; width: 44px; height: 44px; border-radius: 13px;
+  display: grid; place-items: center; background: var(--c6); color: var(--c1);
+}
+.folder .f-ico .i { width: 24px; height: 24px; }
+.f-agents .f-ico { background: var(--c7); }
+.folder b { font-size: 19px; color: var(--text); }
+.folder small { font-size: 13px; line-height: 1.35; color: var(--c7); opacity: .85; }
+.folder .chev { position: absolute; right: 12px; top: 18px; width: 18px; height: 18px; color: var(--c5); }
+.folder:active { transform: scale(.97); }
+
+/* ---------- Papka ichidagi sahifalar ---------- */
+.page-lead { margin: 4px 2px 14px; font-size: 15px; line-height: 1.45; color: var(--c5); }
+#screen-agents .modules { grid-template-columns: 1fr 1fr; }
+/* har bir agentning öz rangi (faqat palitradan) */
+#screen-agents .module .ico { background: var(--c6); }
+#screen-agents .module[data-agent="finance"] .ico { background: var(--c5); }
+#screen-agents .module[data-agent="mac"] .ico { background: var(--c3); color: var(--c7); }
+#screen-agents .module[data-agent="sport"] .ico { background: var(--c4); }
+#screen-agents .module[data-agent="study"] .ico { background: var(--c7); }
+#screen-agents .module[data-agent="health"] .ico { background: var(--c5); }
+#screen-agents .module.jarvis { background: linear-gradient(150deg, var(--c2), var(--surface)); }
+#screen-agents .module.jarvis .ico { background: var(--c7); }
+#screen-tasks .quick { margin-top: 12px; }

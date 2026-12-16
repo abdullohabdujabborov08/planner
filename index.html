@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="fin.css?v=71">
   <link rel="stylesheet" href="fin3.css?v=71">
   <link rel="stylesheet" href="goya4.css?v=71">
+  <link rel="stylesheet" href="shell.css?v=71">
   <link rel="stylesheet" href="sport.css?v=71">
   <link rel="stylesheet" href="study.css?v=71">
   <link rel="stylesheet" href="health.css?v=71">
@@ -123,12 +124,23 @@
 
     <button id="qAdd" class="cta-add" type="button"><span class="cta-ico"><svg class="i"><use href="#i-plus"/></svg></span><span class="cta-t"><b>Yangi vazifa</b><small>Yozing yoki ovoz bilan ayting</small></span><svg class="i chev"><use href="#i-next"/></svg></button>
 
-    <div class="quick">
-      <button id="qCal" class="quick-btn" type="button"><svg class="i"><use href="#i-calgrid"/></svg><span>Kalendar</span></button>
+    <!-- Papkalar: bosh ekran qisqa, tafsilot ichida -->
+    <div class="folders">
+      <button id="fTasks" class="folder f-tasks" type="button" aria-label="Vazifalar papkasi">
+        <span class="f-tab"></span>
+        <span class="f-ico"><svg class="i"><use href="#i-list"/></svg></span>
+        <b>Vazifalar</b>
+        <small id="fTasksSub">Kalendar, takroriy, qöşimça, keyinroq</small>
+        <svg class="i chev"><use href="#i-next"/></svg>
+      </button>
+      <button id="fAgents" class="folder f-agents" type="button" aria-label="Agentlarim">
+        <span class="f-tab"></span>
+        <span class="f-ico"><svg class="i"><use href="#i-grid"/></svg></span>
+        <b>Agentlarim</b>
+        <small id="fAgentsSub">Solih va yordamçi agentlar</small>
+        <svg class="i chev"><use href="#i-next"/></svg>
+      </button>
     </div>
-
-    <h2 class="section"><svg class="i"><use href="#i-grid"/></svg>Agentlar</h2>
-    <div id="modules" class="modules"></div>
 
     <div id="pushBox" class="install push-box hidden">
       <b><svg class="i"><use href="#i-bell"/></svg>Bildirişlar</b>
@@ -141,6 +153,29 @@
       <b><svg class="i"><use href="#i-download"/></svg>Ilova qilib örnatiş</b>
       <span>Safari'da <b>•••</b> → <b>Поделиться</b> → <b>На экран «Домой»</b></span>
     </div>
+  </section>
+
+  <!-- Vazifalar papkasi -->
+  <section id="screen-tasks" class="screen hidden">
+    <header class="bar">
+      <button id="tasksBack" class="icon-btn" aria-label="Orqaga" title="Orqaga"><svg class="i"><use href="#i-back"/></svg></button>
+      <span class="title">Vazifalar</span>
+    </header>
+    <p class="page-lead">Kunlik reja, kalendar va hamma turdagi vazifalar bir joyda.</p>
+    <button id="tPlanner" class="cta-add" type="button"><span class="cta-ico"><svg class="i"><use href="#i-calendar"/></svg></span><span class="cta-t"><b>Bugungi reja</b><small>Bugun, ertaga va hafta</small></span><svg class="i chev"><use href="#i-next"/></svg></button>
+    <div class="quick">
+      <button id="qCal" class="quick-btn" type="button"><svg class="i"><use href="#i-calgrid"/></svg><span>Kalendar</span></button>
+    </div>
+  </section>
+
+  <!-- Agentlarim papkasi -->
+  <section id="screen-agents" class="screen hidden">
+    <header class="bar">
+      <button id="agentsBack" class="icon-btn" aria-label="Orqaga" title="Orqaga"><svg class="i"><use href="#i-back"/></svg></button>
+      <span class="title">Agentlarim</span>
+    </header>
+    <p class="page-lead">Har bir agent öz sohasi uçun. Bosib ichiga kiring.</p>
+    <div id="modules" class="modules"></div>
   </section>
 
   <!-- Rejalaştiruvçi -->
@@ -325,6 +360,13 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
+  <nav id="tabbar" class="tabbar hidden" aria-label="Asosiy bölimlar">
+    <button type="button" data-t="home" class="on"><svg class="i"><use href="#i-home"/></svg><span>Bosh</span></button>
+    <button type="button" data-t="tasks"><svg class="i"><use href="#i-list"/></svg><span>Vazifalar</span></button>
+    <button type="button" data-t="agents"><svg class="i"><use href="#i-grid"/></svg><span>Agentlar</span></button>
+    <button type="button" data-t="settings"><svg class="i"><use href="#i-sliders"/></svg><span>Sozlamalar</span></button>
+  </nav>
+
   <script src="app.js?v=71"></script>
   <script src="holo.js?v=71"></script>
   <script src="suhbat.js?v=71"></script>
@@ -334,6 +376,7 @@
   <script src="fin.js?v=71"></script>
   <script src="fin3.js?v=71"></script>
   <script src="goya4.js?v=71"></script>
+  <script src="shell.js?v=71"></script>
   <script src="sport.js?v=71"></script>
   <script src="study.js?v=71"></script>
   <script src="health.js?v=71"></script>
