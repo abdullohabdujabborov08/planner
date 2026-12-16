@@ -31,6 +31,7 @@
       '<button class="btn-accent" id="gaSend" type="submit"><svg class="i"><use href="#i-send"/></svg><span>Yuboriş</span></button></form>' +
       '<button id="gaReset" class="btn-ghost sm" type="button">Suhbatni qaytadan boşlaş</button></div>' +
       '<div id="gaList"></div>' +
+      '<details class="ga-manual" id="gaSrc"><summary>Agent nimalarga tayanadi</summary><div id="gaSrcBody" class="ga-src"><p class="empty">Yuklanmoqda…</p></div></details>' +
       '<details class="ga-manual"><summary>Qölda qöşiş</summary>' +
       '<form id="gaAdd" class="fin-form" autocomplete="off">' +
       '<label><span class="lb">Maqsad</span><input id="gaTitle" maxlength="100" placeholder="Haftasiga 3 marta zalga boriş"></label>' +
@@ -45,6 +46,7 @@
     el('gaRefresh').onclick = () => load();
     el('gaForm').onsubmit = say;
     el('gaAdd').onsubmit = manual;
+    el('gaSrc').addEventListener('toggle', () => { if (el('gaSrc').open) loadSources(); });
     el('gaReset').onclick = () => confirmAsk('Suhbat tarixi öçirilsinmi? Saqlangan maqsadlar qoladi.', async () => { await api('goals', { op: 'coachReset' }); load(); });
     el('gaText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) el('gaForm').requestSubmit(); });
   }
@@ -112,7 +114,7 @@
     if (!list || !list.length) { box.innerHTML = ''; return; }
     const lbl = { week: 'Haftalik', month: 'Oylik', year: 'Yillik', long: 'Köp yillik' };
     box.innerHTML = '<div class="ga-prop"><b>Taklif etilgan maqsadlar</b>' + list.map((p) =>
-      '<div class="ga-pi"><span>' + esc(lbl[p.horizon] || '') + '</span> ' + esc(p.title) + (p.measure ? '<small>Ölçov: ' + esc(p.measure) + '</small>' : '') + (p.deadline ? '<small>Muddat: ' + esc(dm(p.deadline)) + '</small>' : '') + '</div>').join('') +
+      '<div class="ga-pi"><span>' + esc(lbl[p.horizon] || '') + '</span> ' + esc(p.title) + (p.measure ? '<small>Ölçov: ' + esc(p.measure) + '</small>' : '') + (p.deadline ? '<small>Muddat: ' + esc(dm(p.deadline)) + '</small>' : '') + (p.warn && p.warn.length ? '<small class="ga-warn">⚠ ' + esc(p.warn.join('; ')) + '</small>' : '') + '</div>').join('') +
       '<div class="st-act"><button id="gaSave" class="btn-accent sm" type="button">💾 Saqlaş</button><small>Özgartirmoqçi bölsangiz, yozing — yangilayman.</small></div></div>';
     el('gaSave').onclick = saveProps;
   }
@@ -131,6 +133,19 @@
       await load();
     } catch (err) { toast('Internet yöq'); el('gaText').value = text; const w = el('gaWait'); if (w) w.remove(); }
     busy = false; el('gaSend').disabled = false;
+  }
+
+  let srcLoaded = false;
+  async function loadSources() {
+    if (srcLoaded) return;
+    try {
+      const r = await api('goals', { op: 'sources' });
+      if (!r || !r.ok) { el('gaSrcBody').innerHTML = '<p class="empty">Yuklab bölmadi</p>'; return; }
+      srcLoaded = true;
+      el('gaSrcBody').innerHTML = '<p class="hint">Solih maqsad topişda şu ekspertlar va usullarga tayanadi. Uydirma raqam yoki iqtibos keltirmaydi.</p>' +
+        r.experts.map((x) => '<div class="ga-ex"><b>' + esc(x.who) + '</b><small>' + esc(x.source) + '</small><span>' + esc(x.idea) + '</span></div>').join('') +
+        '<h3 class="ga-h3">Usullar (skill)</h3><div class="ga-sk">' + r.skills.map((x) => '<span title="' + esc(x.when) + '">' + esc(x.title) + '</span>').join('') + '</div>';
+    } catch (e) { el('gaSrcBody').innerHTML = '<p class="empty">Internet yöq</p>'; }
   }
 
   async function saveProps() {

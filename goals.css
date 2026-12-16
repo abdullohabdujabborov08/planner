@@ -30,3 +30,14 @@
 .goals .st-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .goals .st-act .btn-accent, .goals .st-act .btn-ghost { min-height: 44px; width: auto; flex: 1 1 auto; }
 .goals .st-act .icon-btn { width: 44px; height: 44px; flex: none; }
+
+.ga-warn { color: #f0c878 !important; }
+.ga-src { display: grid; gap: 10px; margin-top: 6px; }
+.ga-src .hint { margin: 0; font-size: 12px; color: var(--c5); }
+.ga-ex { display: grid; gap: 3px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.ga-ex b { color: var(--text); font-size: 14px; }
+.ga-ex small { font-size: 12px; color: var(--c5); }
+.ga-ex span { font-size: 13px; color: var(--c7); line-height: 1.4; }
+.ga-h3 { margin: 6px 0 0; font-size: 14px; color: var(--c6); }
+.ga-sk { display: flex; flex-wrap: wrap; gap: 6px; }
+.ga-sk span { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; color: var(--c7); }
