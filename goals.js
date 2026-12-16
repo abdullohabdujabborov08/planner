@@ -144,6 +144,7 @@
       srcLoaded = true;
       el('gaSrcBody').innerHTML = '<p class="hint">Solih maqsad topişda şu ekspertlar va usullarga tayanadi. Uydirma raqam yoki iqtibos keltirmaydi.</p>' +
         r.experts.map((x) => '<div class="ga-ex"><b>' + esc(x.who) + '</b><small>' + esc(x.source) + '</small><span>' + esc(x.idea) + '</span></div>').join('') +
+        ((r.videos || []).length ? '<h3 class="ga-h3">Videolardan (transkript öqilgan)</h3>' + r.videos.map((v) => '<div class="ga-ex"><b>' + esc(v.teacher) + '</b><small>' + esc(v.title) + '</small><span>' + esc(v.takeaways.slice(0, 3).join(' · ')) + '</span><a href="' + esc(v.url) + '" target="_blank" rel="noopener">Videoni oçiş</a></div>').join('') : '') +
         '<h3 class="ga-h3">Usullar (skill)</h3><div class="ga-sk">' + r.skills.map((x) => '<span title="' + esc(x.when) + '">' + esc(x.title) + '</span>').join('') + '</div>';
     } catch (e) { el('gaSrcBody').innerHTML = '<p class="empty">Internet yöq</p>'; }
   }

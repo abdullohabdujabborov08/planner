@@ -41,3 +41,4 @@
 .ga-h3 { margin: 6px 0 0; font-size: 14px; color: var(--c6); }
 .ga-sk { display: flex; flex-wrap: wrap; gap: 6px; }
 .ga-sk span { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; color: var(--c7); }
+.ga-ex a { color: var(--c7); font-size: 13px; min-height: 44px; display: inline-flex; align-items: center; }
