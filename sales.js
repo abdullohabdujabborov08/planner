@@ -22,10 +22,12 @@
       '<div class="ga-coach">' +
       '<div id="slQuick" class="ga-sk"></div>' +
       '<div id="slChat" class="ga-chat sl-chat" aria-live="polite"></div>' +
+      '<div id="slLead" class="ga-props"></div>' +
       '<form id="slForm" class="ga-say" autocomplete="off">' +
       '<textarea id="slText" rows="2" maxlength="1500" placeholder="Masalan: mijoz buxgalter, AI Pro ga qiziqadi. Nimadan boşlayman?"></textarea>' +
       '<button class="btn-accent" id="slSend" type="submit"><svg class="i"><use href="#i-send"/></svg><span>Yuboriş</span></button></form>' +
       '<button id="slReset" class="btn-ghost sm" type="button">Suhbatni qaytadan boşlaş</button></div>' +
+      '<h2 class="section"><svg class="i"><use href="#i-check-circle"/></svg>Mijozlar (javob kutayotgan)</h2><div id="slLeads" class="ga-cards"></div>' +
       '<details class="ga-manual" id="slSrc"><summary>Agent nimalarga tayanadi</summary><div id="slSrcBody" class="ga-src"><p class="empty">Yuklanmoqda…</p></div></details>';
     document.body.appendChild(sec);
     if (typeof SCREENS !== 'undefined' && SCREENS.indexOf('sales') < 0) SCREENS.push('sales');
@@ -48,6 +50,54 @@
     return d;
   }
 
+  const LS = { kutmoqda: 'Kutmoqda', yozildi: 'Yozildi', rad: 'Rad etdi' };
+  const dm = (ymd) => ymd.slice(8) + '.' + ymd.slice(5, 7);
+
+  function leadCard(l, today) {
+    const due = l.followup_on && l.followup_on <= today;
+    return '<div class="ga-card' + (due ? ' late' : '') + '" data-id="' + esc(l.id) + '">' +
+      '<div class="st-main"><b>' + esc((l.name ? l.name + ' — ' : '') + (l.job || 'Mijoz')) + '</b>' +
+      (l.pain ? '<small>Ağriq: ' + esc(l.pain) + '</small>' : '') + (l.objection ? '<small>E\'tiroz: ' + esc(l.objection) + '</small>' : '') +
+      '<span class="st-due">' + esc(LS[l.status] || l.status) + (l.followup_on ? ' · qayta aloqa ' + dm(l.followup_on) + (due ? ' (vaqti keldi)' : '') : '') + '</span></div>' +
+      (l.status === 'kutmoqda' ? '<div class="st-act"><button class="btn-accent" data-a="prep" type="button">📞 Tayyorla</button><button class="btn-ghost" data-a="yozildi" type="button">✅ Yozildi</button><button class="btn-ghost" data-a="rad" type="button">❌ Rad</button><button class="btn-ghost" data-a="snooze" type="button">+3 kun</button></div>' : '<div class="st-act"><button class="btn-ghost" data-a="snooze" type="button">Qayta aloqa</button><button class="btn-ghost" data-a="delete" type="button">Öçiriş</button></div>') +
+      '</div>';
+  }
+
+  async function loadLeads() {
+    const box = el('slLeads');
+    try {
+      const r = await api('sales', { op: 'leads' });
+      if (!r || !r.ok) { box.innerHTML = '<p class="empty">Yuklab bölmadi</p>'; return; }
+      box.innerHTML = r.leads.length ? r.leads.map((l) => leadCard(l, r.today)).join('') : '<p class="empty">Hali mijoz yöq. Suhbatdan keyin qanday ötganini yozing, kartoçka özi tuziladi.</p>';
+      box.onclick = leadAction;
+    } catch (e) { box.innerHTML = '<p class="empty">Internet yöq</p>'; }
+  }
+
+  async function leadAction(e) {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const card = b.closest('.ga-card'); const id = card.dataset.id; const a = b.dataset.a;
+    if (a === 'prep') {
+      b.disabled = true;
+      const w = bubble('ai wait', 'Tayyorlanyapti…');
+      try { const r = await api('sales', { op: 'leadPrep', id }); w.remove(); bubble('ai', r && r.ok ? r.reply : (r && r.error) || 'Xato'); } catch (x) { w.remove(); bubble('ai', 'Internet yöq'); }
+      b.disabled = false; return;
+    }
+    const doIt = async () => { const r = await api('sales', { op: 'leadSet', id, what: a, value: a === 'snooze' ? 3 : undefined }); if (r && r.ok) loadLeads(); else toast((r && r.error) || 'Xato'); };
+    if (a === 'delete') return confirmAsk('Mijoz öçirilsinmi?', doIt);
+    doIt();
+  }
+
+  function showLead(l) {
+    const box = el('slLead');
+    if (!l) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="ga-prop"><div class="ga-pi"><b>📇 Mijoz kartoçkasi</b><span>' + esc((l.name ? l.name + ' — ' : '') + (l.job || '')) + '</span>' +
+      (l.pain ? '<small>Ağriq: ' + esc(l.pain) + '</small>' : '') + (l.objection ? '<small>E\'tiroz: ' + esc(l.objection) + '</small>' : '') +
+      '<small>' + esc(LS[l.outcome] || '') + (l.followup_days ? ' · ' + l.followup_days + ' kundan keyin eslataman' : '') + '</small></div>' +
+      '<div class="st-act"><button class="btn-accent" id="slLeadSave" type="button">💾 Saqlaş</button><button class="btn-ghost" id="slLeadDrop" type="button">Kerak emas</button></div></div>';
+    el('slLeadSave').onclick = async () => { const r = await api('sales', { op: 'leadSave' }); if (r && r.ok) { toast('Mijoz saqlandi'); showLead(null); loadLeads(); } else toast((r && r.error) || 'Xato'); };
+    el('slLeadDrop').onclick = async () => { await api('sales', { op: 'leadDrop' }); showLead(null); };
+  }
+
   function setMode(p) { practice = !!p; el('slMode').textContent = practice ? 'Maşq (men — mijoz)' : 'Maslahat'; }
 
   async function load() {
@@ -59,6 +109,8 @@
       if (!r.hist.length) bubble('ai', "Salom! Men sotuv ekspertiman. Mijoz e'tirozi, ağrığini aniqlaş yoki kursni mijozga bog'laş haqida yozing. «Maşq qilamiz» desangiz, men mijoz bölaman.");
       r.hist.forEach((m) => bubble(m.r === 'u' ? 'me' : 'ai', m.t));
       setMode(r.practice);
+      showLead(r.lead);
+      loadLeads();
     } catch (e) { el('slMode').textContent = 'Internet yöq'; }
   }
 
@@ -74,7 +126,7 @@
       const r = await api('sales', { op: 'chat', text });
       w.remove();
       if (!r || !r.ok) { bubble('ai', (r && r.error) || 'Xato. Qayta urinib köring.'); }
-      else { bubble('ai', r.reply); setMode(r.practice); }
+      else { bubble('ai', r.reply); setMode(r.practice); showLead(r.lead); }
     } catch (e) { w.remove(); bubble('ai', 'Internet yöq. Qayta urinib köring.'); }
     busy = false;
     el('slSend').disabled = false;
@@ -95,4 +147,6 @@
   }
 
   window.loadSales = load;
+  buildUi();
+  if (location.hash === '#sales' && (IN_TELEGRAM || getToken())) go('sales', false);
 })();
