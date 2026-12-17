@@ -1,5 +1,5 @@
 // Bestseller ekrani (#sales): sotuv eksperti bilan suhbat, tez savollar, maşq rejimi, manbalar.
-// Server: action 'sales' (op: overview | chat | reset | sources).
+// Server: action 'sales' (op: overview | chat | reset | sources | stats | stories | storyAdd | storyDel | msg | practice | daily | leads...).
 // app.js dagi api(), toast(), esc(), go(), confirmAsk(), SCREENS dan foydalanadi.
 (function () {
   const el = (id) => document.getElementById(id);
@@ -27,7 +27,12 @@
       '<textarea id="slText" rows="2" maxlength="1500" placeholder="Masalan: mijoz buxgalter, AI Pro ga qiziqadi. Nimadan boşlayman?"></textarea>' +
       '<button class="btn-accent" id="slSend" type="submit"><svg class="i"><use href="#i-send"/></svg><span>Yuboriş</span></button></form>' +
       '<button id="slReset" class="btn-ghost sm" type="button">Suhbatni qaytadan boşlaş</button></div>' +
+      '<div class="ga-top"><span class="fin-cap">Bu hafta</span><b id="slStats">…</b></div>' +
+      '<div class="ga-sk"><button type="button" class="sl-q" id="slPrac">🎭 Bugungi maşq</button><label class="sl-q"><input type="checkbox" id="slDaily"> Har kuni 11:30 eslat</label></div><small id="slToday" class="hint"></small>' +
       '<h2 class="section"><svg class="i"><use href="#i-check-circle"/></svg>Mijozlar (javob kutayotgan)</h2><div id="slLeads" class="ga-cards"></div>' +
+      '<h2 class="section">✉ Mijozga tayyor xabar</h2><div class="ga-sk" id="slMsgK"></div><div id="slMsgOut" class="ga-msg ai" hidden></div>' +
+      '<h2 class="section">🏆 Muvaffaqiyat hikoyalari</h2><div id="slStories" class="ga-cards"></div>' +
+      '<form id="slStForm" class="ga-say" autocomplete="off"><input id="slStJob" maxlength="60" placeholder="Kasb (masalan: Buxgalter)"><textarea id="slStText" rows="2" maxlength="400" placeholder="Haqiqiy natija. Ism va telefon yozmang."></textarea><button class="btn-accent" type="submit"><span>Qöşiş</span></button></form>' +
       '<details class="ga-manual" id="slSrc"><summary>Agent nimalarga tayanadi</summary><div id="slSrcBody" class="ga-src"><p class="empty">Yuklanmoqda…</p></div></details>';
     document.body.appendChild(sec);
     if (typeof SCREENS !== 'undefined' && SCREENS.indexOf('sales') < 0) SCREENS.push('sales');
@@ -38,7 +43,30 @@
     el('slReset').onclick = () => confirmAsk('Suhbat tarixi öçirilsinmi?', async () => { await api('sales', { op: 'reset' }); load(); });
     el('slText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) el('slForm').requestSubmit(); });
     el('slQuick').innerHTML = QUICK.map((q, i) => '<button type="button" class="sl-q" data-i="' + i + '">' + esc(q) + '</button>').join('');
+    el('slMsgK').innerHTML = MSGK.map((k) => '<button type="button" class="sl-q" data-k="' + k[0] + '">' + esc(k[1]) + '</button>').join('');
+    el('slMsgK').onclick = async (e) => {
+      const b = e.target.closest('.sl-q'); if (!b) return;
+      const o = el('slMsgOut'); o.hidden = false; o.textContent = '…';
+      try { const r = await api('sales', { op: 'msg', kind: b.dataset.k, job: '' }); o.textContent = r && r.ok ? r.reply : (r && r.error) || 'Xato'; } catch (x) { o.textContent = 'Internet yöq'; }
+    };
+    el('slPrac').onclick = async () => {
+      if (busy) return; busy = true;
+      try { const r = await api('sales', { op: 'practice', daily: true }); if (r && r.ok) { el('slChat').innerHTML = ''; bubble('ai', 'Maşq: ' + r.label + '\n\n' + r.reply); setMode(true); window.scrollTo(0, 0); } else toast((r && r.error) || 'Xato'); } catch (x) { toast('Internet yöq'); }
+      busy = false;
+    };
+    el('slDaily').onchange = async () => { const r = await api('sales', { op: 'daily', on: el('slDaily').checked }); if (r && r.ok) toast(r.on ? 'Kunlik maşq yoqildi' : 'Kunlik maşq öçirildi'); };
+    el('slStForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await api('sales', { op: 'storyAdd', text: el('slStText').value, job: el('slStJob').value });
+      if (r && r.ok) { el('slStText').value = ''; el('slStJob').value = ''; toast('Hikoya saqlandi'); loadStories(); } else toast((r && r.error) || 'Xato');
+    };
+    el('slStories').onclick = async (e) => { const b = e.target.closest('[data-sd]'); if (b) { await api('sales', { op: 'storyDel', id: b.dataset.sd }); loadStories(); } };
     el('slQuick').onclick = (e) => { const b = e.target.closest('.sl-q'); if (b) say(QUICK[+b.dataset.i]); };
+  }
+
+  const MSGK = [['ochiq', 'Ochiq darsdan keyin'], ['qayta', 'Qayta aloqa'], ['narx', "Narx e'tirozidan keyin"], ['tolov', 'Joyni band qilişni eslatma']];
+  async function loadStories() {
+    try { const r = await api('sales', { op: 'stories' }); el('slStories').innerHTML = r && r.ok && r.stories.length ? r.stories.map((x) => '<div class="ga-card"><div class="st-main"><b>' + esc(x.job || 'Bitiruvçi') + '</b><small>' + esc(x.text) + '</small></div><div class="st-act"><button class="btn-ghost" data-sd="' + esc(x.id) + '" type="button">🗑</button></div></div>').join('') : '<p class="empty">Hali yöq. Haqiqiy natija qöşing: agent uni isbot sifatida ayta oladi.</p>'; } catch (e) { /* oflayn */ }
   }
 
   function bubble(cls, text) {
@@ -110,7 +138,12 @@
       r.hist.forEach((m) => bubble(m.r === 'u' ? 'me' : 'ai', m.t));
       setMode(r.practice);
       showLead(r.lead);
+      const st = r.stats;
+      el('slStats').textContent = st && st.total ? st.total + ' mijoz · ' + st.yozildi + ' yozildi (' + st.rate + '%)' : 'Hali mijoz saqlanmagan';
+      el('slDaily').checked = !!r.daily;
+      el('slToday').textContent = r.today ? 'Bugungi maşq mijozi: ' + r.today : '';
       loadLeads();
+      loadStories();
     } catch (e) { el('slMode').textContent = 'Internet yöq'; }
   }
 
