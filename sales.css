@@ -1,0 +1,4 @@
+/* Bestseller ekrani (#sales): goals.css (.ga-*) uslublarini ishlatadi */
+.sales .sl-chat { max-height: 52vh; min-height: 120px; }
+.sales .sl-q { min-height: 44px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--c7); font-size: 13px; cursor: pointer; }
+.sales .ga-sk { gap: 8px; }

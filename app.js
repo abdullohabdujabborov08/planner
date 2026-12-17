@@ -24,10 +24,11 @@ const MODULES = [
   { id: 'sport', title: 'Sport agenti', desc: 'Zal kunlari, mashqlar, kreatin', icon: ico('dumbbell'), open: 'sport' },
   { id: 'study', title: 'Öqiş agenti', desc: 'Topşiriqlar, muddatlar, imtihon', icon: ico('note'), open: 'study' },
   { id: 'health', title: 'Salomatlik agenti', desc: 'Ovqat rasmi, kaloriya, vitamin', icon: ico('target'), open: 'health' },
-  { id: 'goals', title: 'Maqsad agenti', desc: 'Haftalik, yillik maqsadlar, maqsad topiş', icon: ico('flag'), open: 'goals' }
+  { id: 'goals', title: 'Maqsad agenti', desc: 'Haftalik, yillik maqsadlar, maqsad topiş', icon: ico('flag'), open: 'goals' },
+  { id: 'sales', title: 'Bestseller', desc: "Sotuv eksperti: e'tiroz, mijoz ağrıği, maşq", icon: ico('target'), open: 'sales' }
 ];
-const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target'), mac: ico('keyboard'), sport: ico('dumbbell'), study: ico('note'), health: ico('target'), goals: ico('flag') };
-const AGENT_OPEN = { planner: 'planner', finance: 'finance', mac: 'mac', sport: 'sport', study: 'study', health: 'health', goals: 'goals' };
+const AGENT_ICONS = { planner: ICONS.calendar, finance: ico('target'), mac: ico('keyboard'), sport: ico('dumbbell'), study: ico('note'), health: ico('target'), goals: ico('flag'), sales: ico('target') };
+const AGENT_OPEN = { planner: 'planner', finance: 'finance', mac: 'mac', sport: 'sport', study: 'study', health: 'health', goals: 'goals', sales: 'sales' };
 
 let view = 'day';          // day | tomorrow | week
 let openMenu = null;       // oçiq turgan vazifa menyusi (id)
@@ -80,7 +81,7 @@ async function api(action, payload = {}) {
 // ---------- Ekranlar orasida yuriş ----------
 
 // 'finance' (fin.js) va 'sport' (sport.js) bölimlari keyin quriladi — qayta yuklaşda #finance / #sport tanilsin deb röyxatda oldindan turadi
-const SCREENS = ['login', 'home', 'tasks', 'agents', 'planner', 'finance', 'sport', 'study', 'health', 'goals'];
+const SCREENS = ['login', 'home', 'tasks', 'agents', 'planner', 'finance', 'sport', 'study', 'health', 'goals', 'sales'];
 
 function go(name, push = true) {
   SCREENS.forEach((s) => { const sc = $('screen-' + s); if (sc) sc.classList.toggle('hidden', s !== name); });
@@ -94,6 +95,7 @@ function go(name, push = true) {
   if (name === 'study' && window.loadStudy) window.loadStudy();
   if (name === 'health' && window.loadHealth) window.loadHealth();
   if (name === 'goals' && window.loadGoals) window.loadGoals();
+  if (name === 'sales' && window.loadSales) window.loadSales();
 }
 
 function currentRoute() {
