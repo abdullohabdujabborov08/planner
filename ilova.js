@@ -44,7 +44,6 @@
       // Yozma suhbat oynasi
       '<div id="chatSheet" class="sheet hidden"><div class="sheet-card chat-card"><i class="grab"></i>' +
       '<div class="sheet-head"><b><svg class="i"><use href="#i-chat"/></svg>Solih bilan yozişiş</b>' +
-      '<button id="chatStop" class="icon-btn chat-stop" aria-label="Töxta" title="Mac\'ni töxtat"><svg class="i"><use href="#i-ban"/></svg></button>' +
       '<button id="chatClose" class="icon-btn" aria-label="Yopiş" title="Yopiş"><svg class="i"><use href="#i-x"/></svg></button></div>' +
       '<div id="chatList" class="chat-list"></div>' +
       '<form id="chatForm" class="chat-form"><input id="chatInput" autocomplete="off" placeholder="Masalan: dökonni 17 ga köçir">' +
@@ -174,29 +173,12 @@
   function chatRender() {
     const list = el('chatList');
     list.innerHTML = chat.map((m, i) => '<div class="msg ' + m.who + '"><div class="bubble">' + esc(m.text) + '</div>' +
-      (m.file ? '<div class="fcard" data-fid="' + esc(m.file.id) + '">' + (/^image\//.test(m.file.mime || '') ? '<img class="fimg" alt="">' : '') +
-        '<div class="frow"><svg class="i"><use href="#i-note"/></svg><div><b>' + esc(m.file.name || 'fayl') + '</b><span>' + fsize(m.file.size) + '</span></div>' +
-        '<button type="button" class="fdl"><svg class="i"><use href="#i-download"/></svg>Yuklab oliş</button></div></div>' : '') +
       (m.buttons && m.buttons.length && !m.used ? '<div class="msg-btns">' + m.buttons.map((row) => '<div class="msg-row">' +
         row.map((b) => '<button data-i="' + i + '" data-d="' + esc(b.data) + '">' + esc(b.text) + '</button>').join('') + '</div>').join('') + '</div>' : '') +
       '</div>').join('') + (chatBusy ? '<div class="msg bot"><div class="bubble typing">Solih yozyapti…</div></div>' : '');
     list.querySelectorAll('.msg-btns button').forEach((b) => { b.onclick = () => chatButton(b); });
-    if (window.macAfterRender) window.macAfterRender(list);
     list.scrollTop = list.scrollHeight;
   }
-  const fsize = (n) => !n ? '' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
-
-  /** Ilova qutisidan (appInbox) kelgan xabarlarni suhbatga qöşadi; yangilari sonini qaytaradi */
-  window.chatInject = function (items) {
-    if (!items || !items.length) return 0;
-    chatLoad();
-    items.forEach((it) => chat.push({ who: 'bot', text: it.text || '', buttons: it.buttons || [], file: it.file || null, inbox: it.id }));
-    chatSave();
-    if (!el('chatSheet').classList.contains('hidden')) chatRender();
-    return items.length;
-  };
-  window.chatIsOpen = () => !!el('chatSheet') && !el('chatSheet').classList.contains('hidden');
-  window.chatStopMac = () => chatSend({ text: 'Solih, töxta' }, '⛔ Töxta');
 
   async function chatSend(payload, echo) {
     if (chatBusy) return;
@@ -381,7 +363,6 @@
     addIcons();
     buildUi();
     el('chatClose').onclick = closeChat;
-    el('chatStop').onclick = () => { haptic('medium'); window.chatStopMac(); };
     el('chatSheet').onclick = (e) => { if (e.target.id === 'chatSheet') closeChat(); };
     el('chatForm').onsubmit = (e) => {
       e.preventDefault();
