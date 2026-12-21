@@ -818,6 +818,42 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !el('talk').classList.contains('hidden')) close(); });
   }
   init();
+
+  // ---------- «Hey Siri, Solih» va Action tugmasi: havola bilan ilovani oçib, Solihni çaqiriş ----------
+  // Shortcuts «URL oçiş»: .../planner/?solih=1  (yoki #solih). Manzil app.js'da #home ga almaştirilgani uçun navigatsiya yozuvidan ham öqiymiz.
+  (function summon() {
+    let want = false;
+    try {
+      const nav = performance.getEntriesByType('navigation')[0];
+      const u = (nav && nav.name) || location.href;
+      want = /[?&]solih=1\b/.test(u) || /#solih\b/.test(u) || /[?&]solih=1\b/.test(location.search) || /#solih\b/.test(location.hash);
+    } catch (e) { /* */ }
+    if (!want) return;
+    try { // havola qayta-qayta ketma-ket oçilmasin: manzilni tozalaymiz
+      const q = new URLSearchParams(location.search); q.delete('solih');
+      const rest = q.toString();
+      history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + (/#solih/.test(location.hash) ? '' : location.hash));
+    } catch (e) { /* */ }
+    let tries = 0;
+    const go = () => {
+      // Kiriş oynasi (login) turgan bölsa — kiriş tugaguça kutamiz
+      const loggedIn = !!(window.getToken && getToken()) || (typeof IN_TELEGRAM !== 'undefined' && IN_TELEGRAM);
+      if (!loggedIn) { if (++tries < 40) setTimeout(go, 500); return; }
+      if (!el('talk').classList.contains('hidden')) return;
+      open();
+      // iPhone ovozni teginişsiz yoqmaydi: Siri/Shortcut ovoz bermagan bölsa, birinçi teginiş uni yoqadi
+      const h = el('talkHint');
+      const prev = h.textContent;
+      h.textContent = 'Ovoz çiqmasa — ekranga bir marta bosing';
+      const unlock = () => {
+        try { if (ctx && ctx.state !== 'running') ctx.resume(); const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) { /* */ }
+        h.textContent = prev;
+        el('talk').removeEventListener('pointerdown', unlock, true);
+      };
+      el('talk').addEventListener('pointerdown', unlock, true);
+    };
+    setTimeout(go, 900);
+  })();
 })();
 
 // ---------- Eslatma kartasi (3-bosqiç): bildiriş bosilganda yoki ilova oçiq turganda ----------
