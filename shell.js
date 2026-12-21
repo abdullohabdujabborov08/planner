@@ -14,6 +14,8 @@
     const dir = depth(name) > depth(prev) ? 'fwd' : depth(name) < depth(prev) ? 'back' : '';
     origGo.apply(this, arguments);
     const sc = el('screen-' + name);
+    // Keç yaratiladigan ekran (news, sales...) «hidden» bilan qurilsa — birinçi bosişda körinsin
+    if (sc && sc.classList.contains('hidden')) sc.classList.remove('hidden');
     if (sc && dir && prev !== name) {
       sc.classList.remove('turn-fwd', 'turn-back');
       void sc.offsetWidth;
