@@ -206,6 +206,8 @@
       if (!resume) await pickMode();
       r = await api('liveToken', { voice: VOICE, style: STYLE, ptt: true, guest: guest, mode: talkMode });
       talkMode = r.mode === 'weekly' ? 'weekly' : 'chat';
+      // Maxfiy kod: server suhbatni qulflasa — mehmon rejimidek (xotiraga yozilmaydi, kartalar yöq) kod aytilgunça
+      guest = !!r.locked;
       if (!r.ok) throw new Error(r.error || 'Ulanib bölmadi');
     } catch (e) {
       fail('Ulanib bölmadi: ' + e.message);
@@ -322,6 +324,7 @@
     setState('thinking', 'Solih');
     // Abdullohning gapi qurol natijasidan oldin yozilsin (tartib saqlansin)
     if (turnMe.trim()) { queueMe(turnMe.trim()); turnMe = ''; }
+    let unlockedNow = false;
     const responses = await Promise.all(calls.map(async (fc) => {
       const lb = TOOL_LABELS[fc.name] || ['sparkles', fc.name];
       chip(lb[0], lb[1]);
@@ -331,6 +334,7 @@
       try {
         const r = await api('liveTool', { name: fc.name, args: fc.args || {} });
         result = r.result || r.error || 'Javob yöq';
+        if (fc.name === 'verify_code' && r.unlocked) unlockedNow = true;
         // Moliya / Mac amali: ekranda tasdiq kartasi «Bekor qiliş» tugmasi bilan
         if (r.card) {
           confirmCard(r.card);
@@ -350,6 +354,20 @@
       return { id: fc.id, name: fc.name, response: { result: result } };
     }));
     if (ws && ready) ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+    // Kod töğri: «Kod töğri» deyişi uçun biroz kutib, töliq (qulfsiz) suhbat bilan qayta ulanamiz
+    if (unlockedNow) {
+      setTimeout(() => {
+        if (closing) return;
+        const old = ws;
+        ws = null; ready = false;
+        resetHold();
+        stopPlayback();
+        if (old) { try { old.close(1000, 'qulf oçildi'); } catch (e) { /* */ } }
+        guest = false;
+        bubble('sys', '🔓 Kod töğri');
+        connect(true);
+      }, 2500);
+    }
     if (changed) holoCards();
     flushLog();
   }
