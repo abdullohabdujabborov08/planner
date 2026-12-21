@@ -4,7 +4,7 @@
   const LAST_KEY = 'sy_inbox_last', PEND_KEY = 'sy_inbox_pend';
   const $ = (id) => document.getElementById(id);
   const imgCache = new Map();  // fayl id → blob URL
-  let busy = false;
+  let busy = false, timer = null;
 
   const getLast = () => Number(localStorage.getItem(LAST_KEY) || 0);
   const getPend = () => { try { return JSON.parse(localStorage.getItem(PEND_KEY) || '[]'); } catch (e) { return []; } };
@@ -101,7 +101,7 @@
     busy = false;
     schedule();
   }
-  const schedule = () => setTimeout(poll, talkOpen() ? 2500 : 15000);
+  const schedule = () => { clearTimeout(timer); timer = setTimeout(poll, talkOpen() ? 2500 : 15000); };
 
   function init() {
     if ($('talkStop')) $('talkStop').onclick = async () => {
@@ -110,8 +110,8 @@
       catch (e) { toast('⚠️ ' + e.message); }
     };
     // Suhbat oynasi oçilganda saqlangan xabarlar çiqadi
-    if ($('talk')) new MutationObserver(() => { if (talkOpen()) setTimeout(flushPending, 50); }).observe($('talk'), { attributes: true, attributeFilter: ['class'] });
-    setTimeout(poll, 3000);
+    if ($('talk')) new MutationObserver(() => { if (talkOpen()) { setTimeout(flushPending, 50); clearTimeout(timer); timer = setTimeout(poll, 300); } }).observe($('talk'), { attributes: true, attributeFilter: ['class'] });
+    timer = setTimeout(poll, 3000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
