@@ -206,8 +206,6 @@
       if (!resume) await pickMode();
       r = await api('liveToken', { voice: VOICE, style: STYLE, ptt: true, guest: guest, mode: talkMode });
       talkMode = r.mode === 'weekly' ? 'weekly' : 'chat';
-      // Maxfiy kod: server suhbatni qulflasa — mehmon rejimidek (xotiraga yozilmaydi, kartalar yöq) kod aytilgunça
-      guest = !!r.locked;
       if (!r.ok) throw new Error(r.error || 'Ulanib bölmadi');
     } catch (e) {
       fail('Ulanib bölmadi: ' + e.message);
@@ -362,7 +360,7 @@
         ws = null; ready = false;
         resetHold();
         stopPlayback();
-        if (old) { try { old.close(1000, 'qulf oçildi'); } catch (e) { /* */ } }
+        if (old) { try { old.close(1000, 'kod töğri'); } catch (e) { /* */ } }
         guest = false;
         bubble('sys', '🔓 Kod töğri');
         connect(true);
