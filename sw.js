@@ -1,7 +1,7 @@
 // Service worker: ilova qobiğini (HTML, CSS, JS, ikonkalar) saqlaydi, internet yöq bölsa ham oçiladi.
 // Ma'lumot (reja) bu yerda saqlanmaydi — u app.js'dagi localStorage keşida.
-const CACHE = 'solih-shell-v77';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'suhbat.js', 'suhbat.css', 'ilova.js', 'ilova.css', 'bolim.js', 'bolim.css', 'ios.css', 'goya.js', 'goya.css', 'fin.js', 'fin.css', 'fin3.js', 'fin3.css', 'goya4.js', 'goya4.css', 'shell.js', 'shell.css', 'sport.js', 'sport.css', 'study.js', 'study.css', 'health.js', 'health.css', 'goals.js', 'goals.css', 'sales.js', 'sales.css', 'holo.js', 'holo/base.jpg', 'holo/head.jpg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo.svg'];
+const CACHE = 'solih-shell-v78';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'suhbat.js', 'suhbat.css', 'ilova.js', 'ilova.css', 'bolim.js', 'bolim.css', 'ios.css', 'goya.js', 'goya.css', 'fin.js', 'fin.css', 'fin3.js', 'fin3.css', 'goya4.js', 'goya4.css', 'shell.js', 'shell.css', 'sport.js', 'sport.css', 'study.js', 'study.css', 'health.js', 'health.css', 'goals.js', 'goals.css', 'sales.js', 'sales.css', 'news.js', 'news.css', 'holo.js', 'holo/base.jpg', 'holo/head.jpg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
