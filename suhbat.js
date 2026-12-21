@@ -558,7 +558,7 @@
 
   const sum = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const MAC_ACT = { open_app: 'Oçiş', quit_app: 'Yopiş', list_apps: 'Ilovalar röyxati', front_app: 'Oldindagi ilova', open_url: 'Sahifani oçiş', search_web: 'Qidiriş', find_files: 'Fayl qidiriş', open_file: 'Faylni oçiş', reveal: 'Finder\'da körsatiş', screenshot: 'Skrinşot', say: 'Gapirtiriş', notify: 'Bildiriş', volume: 'Ovoz balandligi', mute: 'Ovozsiz', clipboard_get: 'Buferni öqiş', clipboard_set: 'Buferga yoziş', status: 'Holat', run_shortcut: 'Shortcut', lock: 'Qulflaş', type_text: 'Matn yoziş', shell: 'Buyruq', trash: 'Savatga', sleep: 'Uyqu rejimi', restart: 'Qayta yoqiş', shutdown: 'Öçiriş' };
-  const MAC_ST = { queued: 'Navbatda', sent: 'Yuborildi', confirm: "Telegram'da tasdiq kutilmoqda", done: 'Bajarildi', cancel: 'Bekor qilindi', expired: 'Muddati ötdi', lost: 'Javob kelmadi' };
+  const MAC_ST = { queued: 'Navbatda', sent: 'Yuborildi', confirm: 'Tasdiq kutilmoqda', done: 'Bajarildi', cancel: 'Bekor qilindi', expired: 'Muddati ötdi', lost: 'Javob kelmadi' };
 
   /** Karta matni: «50 000 söm — Ovqat» yoki «Telegram'ni oçiş — Navbatda» */
   function cardText(c) {
@@ -577,6 +577,7 @@
       '.tcard i::after{content:"";position:absolute;left:8px;top:4px;width:6px;height:11px;border:solid var(--c1);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}' +
       '.tcard div{flex:1;min-width:0}.tcard b{display:block;font-size:15px;font-weight:700}.tcard span{display:block;font-size:13px;color:var(--c5)}' +
       '.tcard button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--c6);font:600 14px/1 inherit}' +
+      '.tcard.confirm{flex-wrap:wrap}.tconf{flex:0 0 100%;display:flex;gap:8px}.tconf button{flex:1}.tconf .yes{background:var(--c6);color:var(--c1);border-color:var(--c6)}' +
       '.tcard.undone{border-color:var(--line);opacity:.75}.tcard.undone b{text-decoration:line-through}.tcard.undone i{background:var(--c4)}' +
       '.tcard.undone i::after{left:6px;top:11px;width:12px;height:0;border-width:2.5px 0 0 0;transform:none}';
     document.head.appendChild(st);
@@ -595,6 +596,28 @@
     const b = document.createElement('b'); b.textContent = t.title;
     const sp = document.createElement('span'); sp.textContent = t.sub;
     d.appendChild(b); d.appendChild(sp); box.appendChild(d);
+    if (c.type === 'mac' && c.confirm && c.id && c.status === 'confirm') {
+      // Xavfli amal: Abdulloh «Ha» bosmaguncha bajarilmaydi
+      const row = document.createElement('div'); row.className = 'tconf';
+      const ask = async (yes) => {
+        row.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        try {
+          const r = await api('macConfirm', { id: c.id, yes });
+          if (!r || !r.ok) throw new Error((r && r.error) || 'Tasdiq ötmadi');
+          sp.textContent = yes ? 'Tasdiqlandi — bajarilmoqda' : 'Bekor qilindi';
+          if (!yes) box.classList.add('undone');
+          row.remove(); haptic(yes ? 'success' : 'light');
+          logQueue.push({ who: 'tool', text: 'macConfirm ' + c.id + ' → ' + (yes ? 'Abdulloh HA dedi' : 'Abdulloh YÖQ dedi') });
+          flushLog();
+        } catch (e) { row.querySelectorAll('button').forEach((x) => { x.disabled = false; }); toast('⚠️ ' + e.message); }
+      };
+      [['Ha', true], ['Yöq', false]].forEach(([tx, y]) => {
+        const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = tx; bt.className = y ? 'yes' : 'no';
+        bt.onclick = () => ask(y); row.appendChild(bt);
+      });
+      box.appendChild(row);
+      box.classList.add('confirm');
+    }
     if (c.undo && c.id) {
       const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Bekor qiliş';
       btn.onclick = async () => {
