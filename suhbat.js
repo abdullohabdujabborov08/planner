@@ -80,6 +80,8 @@
   let openedAt = 0;               // joriy aloqa qaçon tayyor böldi
   let resumeHandle = null;        // Google bergan sessiya kaliti: yangi ulanişda suhbat öşa joydan davom etadi
   let sessLocked = false;         // şu sessiya qulflangan holatda oçilganmi (maxfiy kod)
+  // Serverning imzoli belgisi: sessiya qulfli yoki oçiq edi. Kalit doim öz sessiyasining belgisi bilan juft yuradi, belgisiz kalit qabul qilinmaydi
+  let resumeTag = null, sessTag = null; // saqlangan kalitniki va joriy sessiyaniki
   let renewSoon = false;          // Google «ulaniş tugayapti» dedi
   let asleep = false;             // uzoq jimlik: aloqa ataylab qöyib yuborilgan
   let awaiting = false;           // Solihning navbati hali tugamagan
@@ -254,7 +256,7 @@
     };
     // ptt: true — server ruxsatnomada avtomatik "gap tugadi" aniqlaşni öçiradi
     const ask = (handle) => Promise.race([
-      api('liveToken', Object.assign({ voice: VOICE, style: STYLE, ptt: true, guest: guest, mode: talkMode }, handle ? { resumeHandle: handle } : {})),
+      api('liveToken', Object.assign({ voice: VOICE, style: STYLE, ptt: true, guest: guest, mode: talkMode }, handle ? { resumeHandle: handle, resumeTag: resumeTag } : {})),
       pause(LINK_MS).then(() => { const e = new Error('Internet juda sekin'); e.offline = true; throw e; })
     ]);
     let r, resumed = false;
@@ -281,8 +283,8 @@
       fail('Ulanib bölmadi: ' + e.message);
       return;
     }
-    if (!resumed) resumeHandle = null;
-    sessLocked = !!r.locked;
+    if (!resumed) resumeHandle = resumeTag = null;
+    sessLocked = !!r.locked; sessTag = r.resumeTag || null;
     let opened = false;
     const sock = new WebSocket(WS_URL + '?access_token=' + encodeURIComponent(r.token));
     ws = sock;
@@ -432,7 +434,7 @@
   function onServer(m) {
     msgAt = Date.now();
     const ru = m.sessionResumptionUpdate;
-    if (ru && ru.resumable && ru.newHandle) { resumeHandle = ru.newHandle; handleAt = msgAt; }
+    if (ru && ru.resumable && ru.newHandle) { resumeHandle = ru.newHandle; resumeTag = sessTag; handleAt = msgAt; }
     if (m.goAway) { renewLater(); return; }
     if (m.setupComplete) {
       ready = true; connecting = false; openedAt = Date.now();
@@ -491,7 +493,7 @@
       try {
         const r = await api('liveTool', { name: fc.name, args: fc.args || {} });
         result = r.result || r.error || 'Javob yöq';
-        if (fc.name === 'verify_code' && r.unlocked) unlockedNow = true;
+        if (fc.name === 'verify_code' && r.unlocked) { unlockedNow = true; resumeHandle = null; sessTag = r.resumeTag || null; }
         // Moliya / Mac amali: ekranda tasdiq kartasi «Bekor qiliş» tugmasi bilan
         if (r.card) {
           confirmCard(r.card);
