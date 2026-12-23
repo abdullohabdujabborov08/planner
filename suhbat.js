@@ -756,7 +756,8 @@
   // ---------- Ovozda tasdiq kartasi (moliya va Mac amallari) ----------
 
   const sum = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  const MAC_ACT = { open_app: 'Oçiş', quit_app: 'Yopiş', list_apps: 'Ilovalar röyxati', front_app: 'Oldindagi ilova', open_url: 'Sahifani oçiş', search_web: 'Qidiriş', find_files: 'Fayl qidiriş', open_file: 'Faylni oçiş', reveal: 'Finder\'da körsatiş', screenshot: 'Skrinşot', say: 'Gapirtiriş', notify: 'Bildiriş', volume: 'Ovoz balandligi', mute: 'Ovozsiz', clipboard_get: 'Buferni öqiş', clipboard_set: 'Buferga yoziş', status: 'Holat', run_shortcut: 'Shortcut', lock: 'Qulflaş', type_text: 'Matn yoziş', shell: 'Buyruq', trash: 'Savatga', sleep: 'Uyqu rejimi', restart: 'Qayta yoqiş', shutdown: 'Öçiriş' };
+  const MAC_ACT = { open_app: 'Oçiş', quit_app: 'Yopiş', list_apps: 'Ilovalar röyxati', front_app: 'Oldindagi ilova', open_url: 'Sahifani oçiş', search_web: 'Qidiriş', find_files: 'Fayl qidiriş', open_file: 'Faylni oçiş', reveal: 'Finder\'da körsatiş', screenshot: 'Skrinşot', say: 'Gapirtiriş', notify: 'Bildiriş', volume: 'Ovoz balandligi', mute: 'Ovozsiz', clipboard_get: 'Buferni öqiş', clipboard_set: 'Buferga yoziş', status: 'Holat', run_shortcut: 'Shortcut', lock: 'Qulflaş', type_text: 'Matn yoziş', shell: 'Buyruq', trash: 'Savatga', sleep: 'Uyqu rejimi', restart: 'Qayta yoqiş', shutdown: 'Öçiriş',
+    tg_send: 'Telegram\'ga yoziş', tg_chat: 'Telegram çatini oçiş', tg_open: 'Telegram\'da oçiş', settings: 'Sozlamalar', wifi: 'Wi-Fi', dark_mode: 'Tun rejimi', brightness: 'Yorug\'lik', send_file: 'Faylni yuboriş', recent_files: 'Oxirgi fayllar', list_dir: 'Papka içi', fetch_url: 'Sayt xulosasi', agent: 'Köp qadamli iş', macro: 'Tayyor buyruq', key: 'Tugma', click: 'Bosiş' };
   const MAC_ST = { queued: 'Navbatda', sent: 'Yuborildi', confirm: 'Tasdiq kutilmoqda', done: 'Bajarildi', cancel: 'Bekor qilindi', expired: 'Muddati ötdi', lost: 'Javob kelmadi' };
 
   /** Karta matni: «50 000 söm — Ovqat» yoki «Telegram'ni oçiş — Navbatda» */
@@ -764,7 +765,7 @@
     if (c.type === 'finance') {
       return { title: (c.kind === 'in' ? '+' : '') + sum(c.amount) + ' söm — ' + (c.category || 'Boşqa'), sub: [c.kind === 'in' ? 'Kirim' : 'Xarajat', c.note, c.card].filter(Boolean).join(' · ') };
     }
-    if (c.type === 'mac') return { title: [MAC_ACT[c.action] || c.action, c.target].filter(Boolean).join(' — '), sub: 'Kompyuter · ' + (MAC_ST[c.status] || c.status || '') };
+    if (c.type === 'mac') return { title: [MAC_ACT[c.action] || c.action, c.action === 'tg_send' ? (c.to || c.target) : c.target].filter(Boolean).join(' — '), sub: 'Kompyuter · ' + (MAC_ST[c.status] || c.status || '') };
     return { title: 'Bajarildi', sub: '' };
   }
 
