@@ -25,3 +25,4 @@
 .nw-feed.bad i { color: #f3a0a0; font-style: normal; }
 .nw-time { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: var(--c7); }
 .nw-time input { min-height: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; }
+.nw-card .nw-sum { white-space: pre-line; }
