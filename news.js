@@ -67,13 +67,20 @@
       el('nwList').innerHTML = items.map((i) => {
         const head = i.day !== last ? '<h2 class="section">' + (i.day === data.today ? 'Bugun' : dm(i.day)) + '</h2>' : '';
         last = i.day;
-        return head + '<a class="nw-card" href="' + esc(i.link) + '" target="_blank" rel="noopener noreferrer">' +
+        return head + '<article class="nw-card" data-id="' + esc(i.id) + '" tabindex="0">' +
           '<small>' + esc(i.source) + (i.pub ? ' · ' + dm(i.pub) : '') + '</small>' +
           '<b>' + esc(i.title) + '</b>' +
-          (i.summary ? '<p>' + esc(i.summary) + '</p>' : '<p class="nw-raw">Xulosa tayyorlanmadi, asl maqolani oçing.</p>') +
-          (i.why ? '<p class="nw-why">💡 ' + esc(i.why) + '</p>' : '') + '</a>';
+          '<div class="nw-body">' +
+          (i.summary ? '<p class="nw-sum">' + esc(i.summary) + '</p>' : '<p class="nw-raw">Xulosa tayyorlanmadi, asl maqolani oçing.</p>') +
+          (i.why ? '<p class="nw-why"><span>Nima uçun foydali</span>' + esc(i.why) + '</p>' : '') +
+          '<a class="nw-open" href="' + esc(i.link) + '" target="_blank" rel="noopener noreferrer">Asl maqolani oçiş</a></div></article>';
       }).join('') + '<p class="nw-note">Xulosalar sun\'iy intellekt tomonidan yozilgan: muhim bölsa, asl maqolani oçib tekşiring.</p>';
     }
+    el('nwList').querySelectorAll('.nw-card').forEach((c) => {
+      const tgl = (e) => { if (e.target.closest('a')) return; c.classList.toggle('open'); };
+      c.onclick = tgl;
+      c.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tgl(e); } };
+    });
     const f = data.feeds && data.feeds.status;
     el('nwFeeds').innerHTML = f ? f.map((s) => '<div class="nw-feed ' + (s.ok ? 'ok' : 'bad') + '"><span>' + esc(s.source) + '</span><i>' + (s.ok ? 'işlayapti' : esc(s.error || 'xato')) + '</i></div>').join('') : '<p class="nw-empty">Hali tekşirilmagan.</p>';
     const t = data.tick;
