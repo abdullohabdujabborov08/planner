@@ -14,24 +14,24 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?v=84">
-  <link rel="stylesheet" href="suhbat.css?v=84">
-  <link rel="stylesheet" href="ilova.css?v=84">
-  <link rel="stylesheet" href="bolim.css?v=84">
-  <link rel="stylesheet" href="ios.css?v=84">
-  <link rel="stylesheet" href="goya.css?v=84">
-  <link rel="stylesheet" href="fin.css?v=84">
-  <link rel="stylesheet" href="fin3.css?v=84">
-  <link rel="stylesheet" href="goya4.css?v=84">
-  <link rel="stylesheet" href="shell.css?v=84">
-  <link rel="stylesheet" href="sport.css?v=84">
-  <link rel="stylesheet" href="study.css?v=84">
-  <link rel="stylesheet" href="health.css?v=84">
-  <link rel="stylesheet" href="goals.css?v=84">
-  <link rel="stylesheet" href="sales.css?v=84">
-  <link rel="stylesheet" href="news.css?v=84">
-  <link rel="stylesheet" href="daftar.css?v=84">
-  <link rel="stylesheet" href="macv2.css?v=84">
+  <link rel="stylesheet" href="style.css?v=85">
+  <link rel="stylesheet" href="suhbat.css?v=85">
+  <link rel="stylesheet" href="ilova.css?v=85">
+  <link rel="stylesheet" href="bolim.css?v=85">
+  <link rel="stylesheet" href="ios.css?v=85">
+  <link rel="stylesheet" href="goya.css?v=85">
+  <link rel="stylesheet" href="fin.css?v=85">
+  <link rel="stylesheet" href="fin3.css?v=85">
+  <link rel="stylesheet" href="goya4.css?v=85">
+  <link rel="stylesheet" href="shell.css?v=85">
+  <link rel="stylesheet" href="sport.css?v=85">
+  <link rel="stylesheet" href="study.css?v=85">
+  <link rel="stylesheet" href="health.css?v=85">
+  <link rel="stylesheet" href="goals.css?v=85">
+  <link rel="stylesheet" href="sales.css?v=85">
+  <link rel="stylesheet" href="news.css?v=85">
+  <link rel="stylesheet" href="daftar.css?v=85">
+  <link rel="stylesheet" href="macv2.css?v=85">
 </head>
 <body>
 
@@ -66,6 +66,8 @@
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></symbol>
     <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -347,10 +349,16 @@
       <span class="brand"><i class="brand-dot">S</i>Solih</span>
       <span id="talkState" class="talk-state"></span>
       <button id="talkStop" class="icon-btn talk-stop" type="button" aria-label="Mac'ni töxtat" title="Mac'ni töxtat"><svg class="i"><use href="#i-ban"/></svg></button>
+      <button id="talkCamBtn" class="icon-btn talk-cam-btn" type="button" aria-label="Kamerani yoqiş (Solih körsin)" aria-pressed="false" title="Kamera"><svg class="i"><use href="#i-cam"/></svg></button>
       <button id="talkClose" class="icon-btn" aria-label="Suhbatni tugatiş" title="Tugatiş">
         <svg class="i"><use href="#i-x"/></svg>
       </button>
     </header>
+    <div class="talk-cam" aria-live="polite">
+      <video id="talkCam" playsinline muted autoplay></video>
+      <button id="talkCamFlip" class="talk-cam-flip" type="button" aria-label="Kamerani almaştiriş"><svg class="i"><use href="#i-flip"/></svg></button>
+      <span class="talk-cam-tag">Solih körib turibdi</span>
+    </div>
     <div class="talk-orb-wrap">
       <button id="talkOrb" class="talk-orb" type="button" aria-label="Mikrofon: yoqiş yoki öçiriş">
         <svg class="i"><use href="#i-mic"/></svg>
@@ -372,22 +380,22 @@
     <button type="button" data-t="settings"><svg class="i"><use href="#i-sliders"/></svg><span>Sozlamalar</span></button>
   </nav>
 
-  <script src="app.js?v=84"></script>
-  <script src="holo.js?v=84"></script>
-  <script src="suhbat.js?v=84"></script>
-  <script src="ilova.js?v=84"></script>
-  <script src="macv2.js?v=84"></script>
-  <script src="bolim.js?v=84"></script>
-  <script src="goya.js?v=84"></script>
-  <script src="fin.js?v=84"></script>
-  <script src="fin3.js?v=84"></script>
-  <script src="goya4.js?v=84"></script>
-  <script src="shell.js?v=84"></script>
-  <script src="sport.js?v=84"></script>
-  <script src="study.js?v=84"></script>
-  <script src="health.js?v=84"></script>
-  <script src="goals.js?v=84"></script>
-  <script src="sales.js?v=84"></script>
-  <script src="news.js?v=84"></script>
+  <script src="app.js?v=85"></script>
+  <script src="holo.js?v=85"></script>
+  <script src="suhbat.js?v=85"></script>
+  <script src="ilova.js?v=85"></script>
+  <script src="macv2.js?v=85"></script>
+  <script src="bolim.js?v=85"></script>
+  <script src="goya.js?v=85"></script>
+  <script src="fin.js?v=85"></script>
+  <script src="fin3.js?v=85"></script>
+  <script src="goya4.js?v=85"></script>
+  <script src="shell.js?v=85"></script>
+  <script src="sport.js?v=85"></script>
+  <script src="study.js?v=85"></script>
+  <script src="health.js?v=85"></script>
+  <script src="goals.js?v=85"></script>
+  <script src="sales.js?v=85"></script>
+  <script src="news.js?v=85"></script>
 </body>
 </html>

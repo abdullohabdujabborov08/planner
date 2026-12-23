@@ -165,6 +165,7 @@
     flushLog();
     guest = false;
     resetHold();
+    camOff(true);
     stopMic();
     stopPlayback();
     if (ws) { try { ws.close(1000, 'yopildi'); } catch (e) { /* */ } }
@@ -380,6 +381,7 @@
     bubble('me', t);
     commitTurn();
     turnMe = t; askText = t;
+    sendFrame();
     ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: t }] }], turnComplete: true } }));
     el('talkText').value = '';
     setState('thinking', 'Solih');
@@ -418,6 +420,7 @@
       started = true;
       meUi = null; botUi = null;
       ws.send(JSON.stringify({ realtimeInput: { activityStart: {} } }));
+      sendFrame(); startCamLoop();
       flushMic();
     }, ARM_MS);
   }
@@ -447,6 +450,7 @@
     if (!started) return;
     started = false;
     flushMic();
+    sendFrame(); stopCamLoop();
     if (ws && ready) ws.send(JSON.stringify({ realtimeInput: { activityEnd: {} } }));
     startWait();
   }
@@ -454,6 +458,7 @@
   function resetHold() {
     clearTimeout(armTimer); clearTimeout(tailTimer); clearWait();
     holding = false; capturing = false; started = false; pending = [];
+    stopCamLoop();
   }
 
   /** Javob uzoq kelmasa — Abdullohga aytamiz */
@@ -777,6 +782,83 @@
     }
   }
 
+
+  // ---------- Kamera (Solih körsin) ----------
+  // Abdulloh qarori (2026-12-23): kamera DOIM öçiq; faqat tugma bosilganda yoqiladi. Kadr faqat gapirganda (doira bosilganda) yoki yozma xabar yuborilganda ketadi.
+  // Tugma qayta bosilsa, suhbat yopilsa yoki ilova fonga ketsa — kamera töliq öçadi (treklar töxtatiladi, chiroq öçadi).
+  const CAM_W = 640;         // kadr eni (Gemini sekundiga ≤1 kadr qabul qiladi)
+  const CAM_EVERY_MS = 1000; // gapirayotganda har sekund
+  let camStream = null, camTimer = null, camFacing = 'user';
+  let camBusy = false;
+
+  function camNote(on) {
+    if (!ws || !ready) return;
+    const t = on
+      ? '[Tizim: Abdulloh kamerani yoqdi. Gapirganda sizga kameradan kadr keladi — körganingni özbekça (yangi lotin) qisqa ayting. Kamera öçganda kadr kelmaydi.]'
+      : '[Tizim: Abdulloh kamerani öçirdi. Endi hech narsa körmaysiz.]';
+    try { ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: t }] }], turnComplete: false } })); } catch (e) { /* */ }
+  }
+
+  async function camOn() {
+    if (camStream || camBusy) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('⚠️ Bu qurilmada kamera yöq'); return; }
+    camBusy = true;
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    } catch (e) {
+      camBusy = false;
+      toast('⚠️ Kameraga ruxsat berilmadi');
+      return;
+    }
+    camBusy = false;
+    if (closing || el('talk').classList.contains('hidden')) { camOff(); return; }
+    const v = el('talkCam');
+    v.srcObject = camStream;
+    v.classList.toggle('mirror', camFacing === 'user');
+    try { await v.play(); } catch (e) { /* */ }
+    el('talk').classList.add('cam-on');
+    el('talkCamBtn').classList.add('on');
+    el('talkCamBtn').setAttribute('aria-pressed', 'true');
+    camNote(true);
+    if (holding) startCamLoop();
+  }
+
+  function camOff(silent) {
+    stopCamLoop();
+    if (camStream) { camStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* */ } }); camStream = null; if (!silent) camNote(false); }
+    const v = el('talkCam');
+    if (v) { try { v.pause(); } catch (e) { /* */ } v.srcObject = null; }
+    el('talk').classList.remove('cam-on');
+    const b = el('talkCamBtn');
+    if (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }
+  }
+
+  async function camFlip() {
+    if (!camStream) return;
+    camFacing = camFacing === 'user' ? 'environment' : 'user';
+    camOff(true);
+    await camOn();
+  }
+
+  /** Bitta kadrni Gemini'ga yuboramiz (JPEG, ≤640 px) */
+  function sendFrame() {
+    const v = el('talkCam');
+    if (!camStream || !ws || !ready || !v || !v.videoWidth) return;
+    const w = Math.min(CAM_W, v.videoWidth), h = Math.round(w * v.videoHeight / v.videoWidth);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(v, 0, 0, w, h);
+    const data = c.toDataURL('image/jpeg', 0.7).split(',')[1];
+    if (!data) return;
+    try { ws.send(JSON.stringify({ realtimeInput: { video: { data: data, mimeType: 'image/jpeg' } } })); } catch (e) { /* */ }
+  }
+
+  function startCamLoop() {
+    if (!camStream || camTimer) return;
+    camTimer = setInterval(sendFrame, CAM_EVERY_MS);
+  }
+  function stopCamLoop() { clearInterval(camTimer); camTimer = null; }
+
   function stopMic() {
     if (!mic) return;
     try {
@@ -830,6 +912,8 @@
   function init() {
     ['talkBtn', 'talkBtn2'].forEach((id) => { const b = el(id); if (b) b.onclick = open; });
     el('talkClose').onclick = close;
+    el('talkCamBtn').onclick = () => { haptic('light'); if (camStream) camOff(); else camOn(); };
+    el('talkCamFlip').onclick = camFlip;
     const orb = el('talkOrb');
     orb.setAttribute('aria-label', 'Bosib turib gapiring');
     orb.addEventListener('pointerdown', onPress);
