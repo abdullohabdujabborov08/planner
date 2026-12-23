@@ -18,3 +18,4 @@
 .tconf .yes { background: #0A4174; color: #fff; }
 .tconf .no { color: #B42318; border-color: rgba(180,35,24,.35); }
 .tcard.confirm { background: #fff; border-color: rgba(10,65,116,.35); }
+.mac-remind { border-color: rgba(214,154,45,.6) !important; background: #FFF8EA !important; }

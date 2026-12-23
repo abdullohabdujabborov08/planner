@@ -52,7 +52,8 @@
   /** Bitta qutidagi xabarni suhbat oynasiga çiqaradi */
   function render(it) {
     const wrap = mk('div', 'mac-item'); wrap.dataset.inbox = it.id;
-    wrap.appendChild(mk('div', 'tmsg bot', it.text || ''));
+    const txt = it.kind === 'eslatma' && !/^⏰/.test(it.text || '') ? '⏰ Yetib bormagan eslatma: ' + (it.text || '') : (it.text || '');
+    wrap.appendChild(mk('div', 'tmsg bot' + (it.kind === 'eslatma' ? ' mac-remind' : ''), txt));
     if (it.file) {
       const f = it.file, card = mk('div', 'fcard');
       if (/^image\//.test(f.mime || '')) {
@@ -94,7 +95,7 @@
         localStorage.setItem(LAST_KEY, String(Math.max(getLast(), last || 0)));
         if (fresh.length) {
           if (talkOpen()) { fresh.forEach(render); haptic('light'); }
-          else { setPend(getPend().concat(fresh)); haptic('light'); toast('💻 Mac: ' + String(fresh[fresh.length - 1].text || 'yangi xabar').slice(0, 60)); }
+          else { setPend(getPend().concat(fresh)); haptic('light'); toast((fresh[fresh.length - 1].kind === 'eslatma' ? '⏰ ' : '💻 Mac: ') + String(fresh[fresh.length - 1].text || 'yangi xabar').slice(0, 60)); }
         }
       }
     } catch (e) { /* oflayn — keyingi safar */ }
