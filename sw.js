@@ -1,7 +1,9 @@
 // Service worker: ilova qobiğini (HTML, CSS, JS, ikonkalar) saqlaydi, internet yöq bölsa ham oçiladi.
 // Ma'lumot (reja) bu yerda saqlanmaydi — u app.js'dagi localStorage keşida.
-const CACHE = 'solih-shell-v86';
+const CACHE = 'solih-shell-v87';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'suhbat.js', 'suhbat.css', 'face.js', 'ilova.js', 'ilova.css', 'bolim.js', 'bolim.css', 'ios.css', 'goya.js', 'goya.css', 'fin.js', 'fin.css', 'fin3.js', 'fin3.css', 'goya4.js', 'goya4.css', 'shell.js', 'shell.css', 'sport.js', 'sport.css', 'study.js', 'study.css', 'health.js', 'health.css', 'goals.js', 'goals.css', 'sales.js', 'sales.css', 'news.js', 'news.css', 'daftar.css', 'macv2.css', 'macv2.js', 'holo.js', 'holo/base.jpg', 'holo/head.jpg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo.svg'];
+// Yuz taniş kutubxonasi (face/, ~8 MB) — alohida keşda: ilova yangilanganda qayta yuklanmaydi. face/ özgarsa, raqamni oşiring.
+const FACE_CACHE = 'solih-face-1';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -10,7 +12,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== FACE_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -27,6 +29,13 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.includes('/face/')) {
+    e.respondWith(caches.open(FACE_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) c.put(req, res.clone()).catch(() => {});
+      return res;
+    }))));
+    return;
+  }
   // ?v= li fayl (style.css?v=59) özgarmaydi: keşda aynan şu versiya bölsa darhol beramiz
   if (url.searchParams.has('v')) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
