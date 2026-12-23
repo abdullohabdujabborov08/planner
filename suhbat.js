@@ -160,7 +160,7 @@
   }
 
   function close() {
-    closing = true;
+    closing = true; resumeHandle = null;
     commitTurn();
     flushLog();
     guest = false;
@@ -215,7 +215,7 @@
     if (closing) return;
     const sock = new WebSocket(WS_URL + '?access_token=' + encodeURIComponent(r.token));
     ws = sock;
-    sock.onopen = () => sock.send(JSON.stringify({ setup: { model: 'models/' + r.model } }));
+    sock.onopen = () => sock.send(JSON.stringify({ setup: Object.assign({ model: 'models/' + r.model }, resumeHandle ? { sessionResumption: { handle: resumeHandle } } : { sessionResumption: {} }) }));
     sock.onmessage = async (ev) => {
       if (ws !== sock) return;
       let m;
@@ -227,11 +227,11 @@
       ws = null; ready = false;
       if (closing) return;
       // Uzilib qoldi (10–15 daqiqalik çek, internet): özimiz qayta ulanamiz, suhbat davom etadi
-      if (retries < 3 && document.visibilityState === 'visible') {
+      if (retries < 8 && document.visibilityState === 'visible') {
         retries++;
         resetHold();
         stopPlayback();
-        bubble('sys', 'Aloqa uzildi — qayta ulanyapman…');
+        if (!quiet) bubble('sys', 'Aloqa uzildi — qayta ulanyapman…');
         connect(true);
         return;
       }
@@ -287,13 +287,18 @@
   }
 
   function onServer(m) {
+    // Uzun suhbat: Google «tez orada uzaman» desa (goAway) yoki ulaniş kalitini yuborsa — jim qayta ulanamiz
+    if (m.sessionResumptionUpdate && m.sessionResumptionUpdate.newHandle) resumeHandle = m.sessionResumptionUpdate.newHandle;
+    if (m.goAway && !closing && ws && ready && !holding) { const old = ws; retries = 0; quiet = true; try { old.close(1000, 'yangilash'); } catch (e) { /* */ } return; }
     if (m.setupComplete) {
       ready = true;
       idleState();
+      if (retries && resumeHandle) { /* sessiya tiklandi */ }
       if (resumeNext) {
         // Qayta ulandik: salom yöq, Solih bugungi suhbatni biladi
         resumeNext = false;
-        bubble('sys', guest ? 'Aloqa tiklandi' : 'Aloqa tiklandi — davom eting');
+        if (!quiet) bubble('sys', guest ? 'Aloqa tiklandi' : 'Aloqa tiklandi — davom eting');
+        quiet = false;
         return;
       }
       if (talkMode === 'weekly' && weekly && holo()) holo().weekPanel(weekly);
@@ -788,6 +793,7 @@
   // Tugma qayta bosilsa, suhbat yopilsa yoki ilova fonga ketsa — kamera töliq öçadi (treklar töxtatiladi, chiroq öçadi).
   const CAM_W = 640;         // kadr eni (Gemini sekundiga ≤1 kadr qabul qiladi)
   const CAM_EVERY_MS = 1000; // gapirayotganda har sekund
+  let resumeHandle = null, quiet = false; // uzilmaslik: Gemini sessiya kaliti, jim qayta ulaniş
   let camStream = null, camTimer = null, camFacing = 'user';
   let camBusy = false;
 
