@@ -106,7 +106,7 @@ body.talk-open { overflow: hidden; }
 .talk.cam-on.face-open .talk-face { display: block; }
 .talk-face p { margin: 2px 0 10px; color: #dfe7ef; font-size: 13px; }
 .talk-face input[type=text] { width: 100%; box-sizing: border-box; height: 44px; margin: 0; padding: 0 12px; border-radius: 10px; font-size: 16px; }
-.talk-face input[type=text]::placeholder { color: #6b7c8c; }
+#talkFaceName::placeholder { color: #55687a !important; } /* daftar.css'dagi umumiy rang bu yerda juda oç (2.8:1) */
 .talk-face .talk-face-ok { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; color: #dfe7ef; font-size: 13px; line-height: 1.35; }
 .talk-face .talk-face-ok input { -webkit-appearance: none; appearance: none; flex: none; width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; border: 2px solid #9fb3c8 !important; border-radius: 7px; background: #fff !important; }
 .talk-face .talk-face-ok input:checked { border-color: #2f6fed !important; background: #2f6fed url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px no-repeat !important; }
