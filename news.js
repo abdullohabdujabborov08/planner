@@ -61,19 +61,26 @@
     el('nwTabs').querySelectorAll('button').forEach((b) => { b.onclick = () => { tab = b.dataset.t; render(); }; });
     const items = data.items.filter((i) => i.topic === tab);
     if (!items.length) {
-      el('nwList').innerHTML = '<p class="nw-empty">Hali maqola yöq. Yangiliklar har kuni soat ' + esc(data.time) + ' da keladi. Hoziroq körmoqçi bölsangiz, yuqoridagi yangilaş tugmasini bosing.</p>';
+      el('nwList').innerHTML = '<p class="nw-empty">Hali maqola yöq. Har kuni soat ' + esc(data.time) + ' da Sizga foydali va tuşunarli maqolalarni saralab qöyaman (yönalişga 5 tagaça). Hoziroq körmoqçi bölsangiz, yuqoridagi yangilaş tugmasini bosing.</p>';
     } else {
       let last = '';
       el('nwList').innerHTML = items.map((i) => {
         const head = i.day !== last ? '<h2 class="section">' + (i.day === data.today ? 'Bugun' : dm(i.day)) + '</h2>' : '';
         last = i.day;
-        return head + '<a class="nw-card" href="' + esc(i.link) + '" target="_blank" rel="noopener noreferrer">' +
+        return head + '<article class="nw-card" data-id="' + esc(i.id) + '" tabindex="0">' +
           '<small>' + esc(i.source) + (i.pub ? ' · ' + dm(i.pub) : '') + '</small>' +
           '<b>' + esc(i.title) + '</b>' +
-          (i.summary ? '<p>' + esc(i.summary) + '</p>' : '<p class="nw-raw">Xulosa tayyorlanmadi, asl maqolani oçing.</p>') +
-          (i.why ? '<p class="nw-why">💡 ' + esc(i.why) + '</p>' : '') + '</a>';
-      }).join('') + '<p class="nw-note">Xulosalar sun\'iy intellekt tomonidan yozilgan: muhim bölsa, asl maqolani oçib tekşiring.</p>';
+          '<div class="nw-body">' +
+          (i.summary ? '<p class="nw-sum">' + esc(i.summary) + '</p>' : '<p class="nw-raw">Xulosa tayyorlanmadi, asl maqolani oçing.</p>') +
+          (i.why ? '<p class="nw-why"><span>Siz uçun kiçik qadam</span>' + esc(i.why) + '</p>' : '') +
+          '<a class="nw-open" href="' + esc(i.link) + '" target="_blank" rel="noopener noreferrer">Asl maqolani oçiş</a></div></article>';
+      }).join('') + '<p class="nw-note">Maqolalar Siz uçun saralangan, xulosalarni sun\'iy intellekt yozgan: muhim bölsa, asl maqolani oçib tekşiring.</p>';
     }
+    el('nwList').querySelectorAll('.nw-card').forEach((c) => {
+      const tgl = (e) => { if (e.target.closest('a')) return; c.classList.toggle('open'); };
+      c.onclick = tgl;
+      c.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tgl(e); } };
+    });
     const f = data.feeds && data.feeds.status;
     el('nwFeeds').innerHTML = f ? f.map((s) => '<div class="nw-feed ' + (s.ok ? 'ok' : 'bad') + '"><span>' + esc(s.source) + '</span><i>' + (s.ok ? 'işlayapti' : esc(s.error || 'xato')) + '</i></div>').join('') : '<p class="nw-empty">Hali tekşirilmagan.</p>';
     const t = data.tick;
