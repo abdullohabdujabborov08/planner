@@ -821,7 +821,7 @@
       box.appendChild(row);
       box.classList.add('confirm');
     }
-    if (c.undo && c.id) {
+    if (c.undo && c.id && !box.classList.contains('confirm')) {
       const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Bekor qiliş';
       btn.onclick = async () => {
         btn.disabled = true; btn.textContent = '…';
