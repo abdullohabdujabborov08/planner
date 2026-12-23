@@ -766,7 +766,7 @@
     if (c.type === 'finance') {
       return { title: (c.kind === 'in' ? '+' : '') + sum(c.amount) + ' söm — ' + (c.category || 'Boşqa'), sub: [c.kind === 'in' ? 'Kirim' : 'Xarajat', c.note, c.card].filter(Boolean).join(' · ') };
     }
-    if (c.type === 'mac') return { title: [MAC_ACT[c.action] || c.action, c.action === 'tg_send' ? (c.to || c.target) : c.target].filter(Boolean).join(' — '), sub: (c.action === 'tg_send' && c.text ? '«' + String(c.text).slice(0, 80) + '» · ' : 'Kompyuter · ') + (MAC_ST[c.status] || c.status || '') };
+    if (c.type === 'mac') return { title: [MAC_ACT[c.action] || c.action, c.action === 'tg_send' ? (c.to || c.target) : c.target].filter(Boolean).join(' — '), sub: (c.action === 'tg_send' && c.text ? '«' + String(c.text) + '»\n' : 'Kompyuter · ') + (MAC_ST[c.status] || c.status || '') };
     return { title: 'Bajarildi', sub: '' };
   }
 
@@ -778,7 +778,8 @@
       '.tcard i::after{content:"";position:absolute;left:8px;top:4px;width:6px;height:11px;border:solid var(--c1);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}' +
       '.tcard div{flex:1;min-width:0}.tcard b{display:block;font-size:15px;font-weight:700}.tcard span{display:block;font-size:13px;color:var(--c5)}' +
       '.tcard button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--c6);font:600 14px/1 inherit}' +
-      '.tcard.confirm{flex-wrap:wrap}.tconf{flex:0 0 100%;display:flex;gap:8px}.tconf button{flex:1}.tconf .yes{background:var(--c6);color:var(--c1);border-color:var(--c6)}' +
+      '.tcard.confirm{flex-wrap:wrap}.tcard .tconf{flex:0 0 100%;display:flex;gap:8px}.tcard span{white-space:pre-wrap;word-break:break-word;max-height:140px;overflow-y:auto}' +
+      '.tcard.confirm i{background:var(--c4)}.tcard.confirm i::after{content:"?";left:0;top:0;width:24px;height:24px;border:0;transform:none;text-align:center;font:700 15px/24px system-ui;color:#fff}.tconf button{flex:1}.tconf .yes{background:var(--c6);color:var(--c1);border-color:var(--c6)}' +
       '.tcard.undone{border-color:var(--line);opacity:.75}.tcard.undone b{text-decoration:line-through}.tcard.undone i{background:var(--c4)}' +
       '.tcard.undone i::after{left:6px;top:11px;width:12px;height:0;border-width:2.5px 0 0 0;transform:none}';
     document.head.appendChild(st);
@@ -806,6 +807,7 @@
           const r = await api('macConfirm', { id: c.id, yes });
           if (!r || !r.ok) throw new Error((r && r.error) || 'Tasdiq ötmadi');
           sp.textContent = yes ? 'Tasdiqlandi — bajarilmoqda' : 'Bekor qilindi';
+          box.classList.remove('confirm');
           if (!yes) box.classList.add('undone');
           row.remove(); haptic(yes ? 'success' : 'light');
           logQueue.push({ who: 'tool', text: 'macConfirm ' + c.id + ' → ' + (yes ? 'Abdulloh HA dedi' : 'Abdulloh YÖQ dedi') });
@@ -840,7 +842,8 @@
     el('talkLog').appendChild(box);
     el('talkLog').scrollTop = el('talkLog').scrollHeight;
     haptic('success');
-    if (holo()) holo().action({ title: c.type === 'finance' ? (c.kind === 'in' ? 'Kirim yozildi' : 'Xarajat yozildi') : 'Kompyuter', text: t.title });
+    const waitOk = c.type === 'mac' && c.status === 'confirm';
+    if (holo()) holo().action({ title: c.type === 'finance' ? (c.kind === 'in' ? 'Kirim yozildi' : 'Xarajat yozildi') : waitOk ? 'Tasdiq kutilmoqda' : 'Kompyuter', text: t.title, ok: waitOk ? false : undefined });
   }
 
   /** Gologramma amal kartoçkasi matni: Solih nima qilganini qisqa körsatadi */
