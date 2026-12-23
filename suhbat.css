@@ -85,12 +85,33 @@ body.talk-open { overflow: hidden; }
 .talk.holding .talk-orb::after { border-color: var(--c7); }
 
 /* ---------- Kamera (Solih körsin): doim öçiq, faqat tugma bosilganda ---------- */
-.talk-cam { display: none; position: fixed; z-index: 5; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 64px); width: 112px; height: 150px; border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 2px 14px rgba(0,0,0,.35); }
+.talk-cam { display: none; position: absolute; z-index: 5; right: max(12px, calc(50% - 300px)); top: calc(env(safe-area-inset-top, 0px) + 64px); width: 112px; height: 150px; border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 2px 14px rgba(0,0,0,.35); }
 .talk.cam-on .talk-cam { display: block; }
 .talk-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .talk-cam video.mirror { transform: scaleX(-1); }
-.talk-cam-flip { position: absolute; right: 4px; top: 4px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; display: grid; place-items: center; padding: 0; }
-.talk-cam-flip .i { width: 16px; height: 16px; }
-.talk-cam-tag { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 4px; font-size: 10px; text-align: center; color: #fff; background: rgba(0,0,0,.55); }
+.talk-cam .talk-cam-btn2 { width: 44px; height: 44px; border: 0; padding: 0; background: none; color: #fff; display: grid; place-items: center; }
+.talk-cam .talk-cam-btn2 .i { width: 28px; height: 28px; padding: 6px; box-sizing: border-box; border-radius: 50%; background: rgba(0,0,0,.55); }
+/* id bilan: style.css'dagi «button { position: relative }» dan kuçli bölsin */
+.talk-cam #talkFaceToggle { position: absolute; top: 0; left: 0; }
+.talk-cam #talkCamFlip { position: absolute; top: 0; right: 0; }
+.talk-cam #talkCamFlip[hidden] { display: none; }
+.talk-cam-tag { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px; font-size: 11px; line-height: 1.25; text-align: center; color: #fff; background: rgba(0,0,0,.6); overflow: hidden; text-overflow: ellipsis; }
+.talk.face-known .talk-cam-tag { font-weight: 600; background: rgba(22,120,70,.9); }
+.talk-cam-btn { position: relative; }
 .talk-cam-btn.on { color: #e5484d; }
-.talk-cam-btn.on::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #e5484d; margin: -14px 0 0 14px; }
+.talk-cam-btn.on::after { content: ''; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; }
+
+/* Yaqin odamni taniştiriş */
+.talk-face { display: none; position: absolute; z-index: 6; right: max(12px, calc(50% - 300px)); top: calc(env(safe-area-inset-top, 0px) + 222px); width: min(290px, calc(100vw - 24px)); box-sizing: border-box; padding: 12px; border-radius: 14px; background: rgba(18,20,26,.95); color: #fff; font-size: 14px; box-shadow: 0 4px 22px rgba(0,0,0,.4); }
+.talk.cam-on.face-open .talk-face { display: block; }
+.talk-face p { margin: 2px 0 10px; color: #dfe7ef; font-size: 13px; }
+.talk-face input[type=text] { width: 100%; box-sizing: border-box; height: 44px; margin: 0; padding: 0 12px; border-radius: 10px; font-size: 16px; }
+.talk-face input[type=text]::placeholder { color: #6b7c8c; }
+.talk-face .talk-face-ok { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; color: #dfe7ef; font-size: 13px; line-height: 1.35; }
+.talk-face .talk-face-ok input { -webkit-appearance: none; appearance: none; flex: none; width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; border: 2px solid #9fb3c8 !important; border-radius: 7px; background: #fff !important; }
+.talk-face .talk-face-ok input:checked { border-color: #2f6fed !important; background: #2f6fed url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px no-repeat !important; }
+.talk-face button[type=submit] { width: 100%; height: 44px; border: 0; border-radius: 10px; background: #2f6fed; color: #fff; font-size: 15px; font-weight: 600; }
+.talk-face button[type=submit]:disabled { opacity: .65; }
+.talk-face-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.talk-face-list:not(:empty) { margin-bottom: 8px; }
+.talk-face-chip { min-height: 32px; border: 0; border-radius: 16px; padding: 0 12px; background: #333843; color: #fff; font-size: 13px; }

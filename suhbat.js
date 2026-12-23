@@ -68,6 +68,28 @@
   let logBusy = null;             // yuborilayotgan sörov
   let resumeNext = false;         // keyingi ulaniş — davom (salomsiz)
   let retries = 0;                // ketma-ket avtomatik qayta ulanişlar
+  // Uzilmaslik (Abdulloh talabi, 2026-12-23: «uzun gapda ham uzilmasin»). Google har ulanişni ~10 daqiqada yopadi —
+  // biz böş paytda jimgina yangisiga ötamiz; aloqa gap ustida uzilsa, öşa gap yangi ulanişda qayta yuboriladi.
+  const IDLE_MS = 5 * 60000;      // şunça jimlikdan keyin fonda qayta ulanmaymiz (maxfiy kod qulfi ham yopila olsin); doira bosilsa — özi ulanadi
+  const RETRY_MS = [0, 1000, 2000, 4000, 8000, 8000, 8000, 8000]; // internet yöqolsa: ~40 soniya urinamiz
+  const LINK_MS = 15000;          // ulaniş şunçada tayyor bölmasa — qayta urinamiz
+  const DEAD_MS = 8000;           // gapdan keyin Gemini'dan birorta ham belgi yöq — aloqa «ölik» (tarmoq almaşgan)
+  const UTT_MAX = 3000;           // saqlanadigan gap: eng köpi 5 daqiqa (100 ms böläklar)
+  let connecting = false;         // ulaniş ketyapti (yoki qayta urinişni kutyapti)
+  let connSeq = 0;                // eskirgan ulanişni ajratiş uçun raqam
+  let openedAt = 0;               // joriy aloqa qaçon tayyor böldi
+  let resumeHandle = null;        // Google bergan sessiya kaliti: yangi ulanişda suhbat öşa joydan davom etadi
+  let sessLocked = false;         // şu sessiya qulflangan holatda oçilganmi (maxfiy kod)
+  let renewSoon = false;          // Google «ulaniş tugayapti» dedi
+  let asleep = false;             // uzoq jimlik: aloqa ataylab qöyib yuborilgan
+  let awaiting = false;           // Solihning navbati hali tugamagan
+  let toolsBusy = 0;              // bajarilayotgan qurollar
+  let toldLost = false;           // «Aloqa uzildi» deb aytdikmi
+  let msgAt = 0, heardAt = 0;     // Gemini'dan oxirgi xabar (har qanday) va Solihdan oxirgi böläk (ovoz, matn) vaqti
+  let handleAt = 0, answerAt = 0; // sessiya kaliti va Solihning oxirgi javobi (ovoz yoki amal) qaçon keldi
+  let retryTimer = null, renewTimer = null, deadTimer = null;
+  let utt = null;                 // javobi hali kelmagan gap: { chunks: [ovoz böläklari], text, ended }
+  let lastUserAt = 0;             // Abdulloh oxirgi marta qaçon gapirdi yoki yozdi
   let guest = false;              // mehmon rejimi: Face ID tasdiqlanmadi
   let analyser = null;            // Solih ovozi balandligi (gologramma oğzi uçun)
   // 2026-12-07: iPhone'da xotira yetmay sahifa yopildi — gologramma yengil (canvas) versiyasigaça öçiq
@@ -95,8 +117,13 @@
     el('talkHint').textContent = HINTS[s] || '';
   }
 
+  const live = () => !!(ws && ready);
+  /** Kalit oxirgi javobdan keyin kelganmi. Eskisi bilan ulansak, Solih oxirgi gaplarni bilmay qoladi */
+  const freshHandle = () => !!resumeHandle && handleAt >= answerAt;
+  function send(o) { try { ws.send(JSON.stringify(o)); return true; } catch (e) { return false; } }
+
   function idleState() {
-    if (!ws || !ready) return;
+    if (!live() && !asleep) return;
     setState(mic ? 'idle' : 'muted', 'Solih');
   }
 
@@ -155,21 +182,32 @@
       holo().cards([]); // vazifalar connect() da yuklanadi
     }
     guest = false;
+    dropLink();
+    retries = 0; resumeHandle = null; handleAt = answerAt = 0; lastUserAt = Date.now();
     startMic();
     connect();
   }
 
+  /** Ulaniş holatini tozalaydi (yangi suhbat, yopiş, xato) */
+  function dropLink() {
+    connSeq++;
+    clearTimeout(retryTimer); clearInterval(renewTimer);
+    connecting = false; renewSoon = false; asleep = false; awaiting = false; toldLost = false; toolsBusy = 0; utt = null;
+    ws = null; ready = false;
+  }
+
   function close() {
-    closing = true; resumeHandle = null;
+    closing = true;
     commitTurn();
     flushLog();
     guest = false;
     resetHold();
-    camOff(true);
+    camOff();
     stopMic();
     stopPlayback();
-    if (ws) { try { ws.close(1000, 'yopildi'); } catch (e) { /* */ } }
-    ws = null; ready = false;
+    const old = ws;
+    dropLink(); resumeHandle = null;
+    if (old) { try { old.close(1000, 'yopildi'); } catch (e) { /* */ } }
     el('talk').classList.add('hidden');
     document.body.classList.remove('talk-open');
     if (holo()) { holo().table(null); holo().unmount(); }
@@ -184,59 +222,164 @@
   }
 
   function fail(text) {
+    const unsent = !!utt;
     resetHold();
+    dropLink();
     setState('off', 'Ulanmagan');
-    bubble('sys', text);
+    bubble('sys', text + (unsent ? ' Oxirgi gapingiz yetib bormadi, uni qayta ayting.' : ''));
     stopPlayback();
-    ws = null; ready = false;
   }
 
   // ---------- Ulaniş ----------
 
-  /** resume = true: aloqa uzilib qayta ulanyapmiz — Solih salom bermaydi, suhbat davom etadi */
-  async function connect(resume) {
+  /**
+   * resume = true: davom etayotgan suhbatga qayta ulanyapmiz — Solih salom bermaydi.
+   * silent = true: fonda, ekranda hech narsa özgarmaydi.
+   */
+  async function connect(resume, silent) {
+    const my = ++connSeq;
+    clearTimeout(retryTimer); retryTimer = null; clearInterval(renewTimer);
+    connecting = true; asleep = false; renewSoon = false;
     if (!resume) { holoCards(); holoMood(); todayCard(); }
-    setState('connecting', 'Ulanmoqda…');
+    if (!silent && !holding && !utt) setState('connecting', 'Ulanmoqda…');
     resumeNext = !!resume;
-    // Avval oxirgi gaplar serverga yozilsin — yangi ruxsatnomadagi xotiraga tuşadi
+    if (utt) dropMe(); // bu gap qayta yuboriladi — matni ikki marta yozilmasin
     commitTurn();
-    await Promise.race([flushLog(), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
-    let r;
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    // Yangi sessiya oçilsa, avval oxirgi gaplar va bajarilayotgan amal serverga yozilsin — ruxsatnomadagi xotiraga tuşadi
+    const saved = async () => {
+      for (let i = 0; toolsBusy && i < 15; i++) await pause(200);
+      commitTurn();
+      await Promise.race([flushLog(), pause(1500)]).catch(() => {});
+    };
+    // ptt: true — server ruxsatnomada avtomatik "gap tugadi" aniqlaşni öçiradi
+    const ask = (handle) => Promise.race([
+      api('liveToken', Object.assign({ voice: VOICE, style: STYLE, ptt: true, guest: guest, mode: talkMode }, handle ? { resumeHandle: handle } : {})),
+      pause(LINK_MS).then(() => { const e = new Error('Internet juda sekin'); e.offline = true; throw e; })
+    ]);
+    let r, resumed = false;
     try {
-      // ptt: true — server ruxsatnomada avtomatik "gap tugadi" aniqlaşni öçiradi
+      // Kalit eskirgan bölsa — yangi sessiya: oxirgi gaplarni server xotirasidan biladi
+      const handle = resume && freshHandle() ? resumeHandle : null;
+      if (!handle) await saved();
       if (!resume) await pickMode();
-      r = await api('liveToken', { voice: VOICE, style: STYLE, ptt: true, guest: guest, mode: talkMode });
-      talkMode = r.mode === 'weekly' ? 'weekly' : 'chat';
+      if (my !== connSeq) return;
+      r = await ask(handle);
+      resumed = !!(handle && r.ok && r.resumed);
+      // Kalit ötmadi yoki maxfiy kod qulfi bu orada yopilgan/oçilgan — eski suhbat davom etmaydi, yangisi oçiladi
+      if (handle && (!r.ok || (resumed && !!r.locked !== sessLocked))) {
+        resumed = false;
+        await saved();
+        r = await ask(null);
+      }
+      if (my !== connSeq) return;
       if (!r.ok) throw new Error(r.error || 'Ulanib bölmadi');
+      talkMode = r.mode === 'weekly' ? 'weekly' : 'chat';
     } catch (e) {
+      if (my !== connSeq) return;
+      if (resume && e.offline) { lost(); return; } // internet yöq — birozdan keyin yana urinamiz
       fail('Ulanib bölmadi: ' + e.message);
       return;
     }
-    if (closing) return;
+    if (!resumed) resumeHandle = null;
+    sessLocked = !!r.locked;
+    let opened = false;
     const sock = new WebSocket(WS_URL + '?access_token=' + encodeURIComponent(r.token));
     ws = sock;
-    sock.onopen = () => sock.send(JSON.stringify({ setup: Object.assign({ model: 'models/' + r.model }, resumeHandle ? { sessionResumption: { handle: resumeHandle } } : { sessionResumption: {} }) }));
+    // Sessiya sozlamalari (kalit, siqiş, körsatma) ruxsatnoma içida — bu yerda faqat model nomi
+    sock.onopen = () => { opened = true; sock.send(JSON.stringify({ setup: { model: 'models/' + r.model } })); };
     sock.onmessage = async (ev) => {
       if (ws !== sock) return;
       let m;
       try { m = JSON.parse(typeof ev.data === 'string' ? ev.data : await ev.data.text()); } catch (e) { return; }
+      if (ws !== sock) return;
       onServer(m);
     };
+    setTimeout(() => { if (ws === sock && !ready) relink(); }, LINK_MS);
     sock.onclose = (ev) => {
       if (ws !== sock) return; // eski aloqa
+      if (opened && !ready) resumeHandle = null; // Google kalitni qabul qilmadi — keyingi safar yangi sessiya
+      if (ready && Date.now() - openedAt > 60000) retries = 0;
       ws = null; ready = false;
-      if (closing) return;
-      // Uzilib qoldi (10–15 daqiqalik çek, internet): özimiz qayta ulanamiz, suhbat davom etadi
-      if (retries < 8 && document.visibilityState === 'visible') {
-        retries++;
-        resetHold();
-        stopPlayback();
-        if (!quiet) bubble('sys', 'Aloqa uzildi — qayta ulanyapman…');
-        connect(true);
-        return;
-      }
-      fail('Aloqa uzildi' + (ev.reason ? ' (' + ev.reason + ')' : '') + '. Qayta ulaniş uçun doirani bosing.');
+      lost(ev.reason);
     };
+  }
+
+  /** Aloqa uzildi: suhbatni özimiz tiklaymiz. Gapirilayotgan yoki javobsiz qolgan gap (utt) saqlanib turadi. */
+  function lost(reason) {
+    const cut = midAnswer() && !utt; // Solihning javobi yarmida qoldi
+    if (cut) resumeHandle = null;    // kalitda bu savol ham, bajarilgan amal ham yöq — xotirali yangi sessiya oçamiz
+    clearInterval(renewTimer);
+    connecting = false; renewSoon = false; awaiting = false;
+    if (!holding && !utt && Date.now() - lastUserAt > IDLE_MS) { asleep = true; idleState(); return; }
+    if (retries >= RETRY_MS.length || document.visibilityState !== 'visible') {
+      fail('Aloqa uzildi' + (reason ? ' (' + reason + ')' : '') + '. Qayta ulaniş uçun doirani bosing.');
+      return;
+    }
+    const n = retries++;
+    // Birinçi uriniş bir zumda bitadi — uni aytib ötirmaymiz
+    if ((n > 0 || cut) && !toldLost) { toldLost = true; bubble('sys', 'Aloqa uzildi — qayta ulanyapman…'); }
+    connecting = true; resumeNext = true;
+    retryTimer = setTimeout(() => connect(true, n === 0 && !cut), RETRY_MS[n]);
+  }
+
+  /** Aloqa tirikka öxşaydi, lekin javob bermayapti: öşani taşlab, yangisini oçamiz */
+  function relink() {
+    const old = ws;
+    ws = null; ready = false;
+    try { old.close(1000, 'javob yöq'); } catch (e) { /* */ }
+    lost();
+  }
+
+  // Internet qaytdi yoki Wi-Fi ↔ mobil almaşdi
+  window.addEventListener('online', () => {
+    if (connecting && !ws && retryTimer) connect(true); // navbatdagi urinişni kutib ötirmaymiz
+    else if (live()) renewLater();                      // eski ulaniş odatda «ölik» qoladi
+  });
+
+  /** Solih hozir javob beryaptimi (navbat tugadi degan belgi kelmay qolsa ham 3 soniya jimlik — tugagani) */
+  const midAnswer = () => awaiting && (el('talk').dataset.state === 'thinking' || Date.now() - heardAt < 3000);
+
+  /** Ulanişni almaştiriş kerak (Google «tugayapti» dedi): birinçi qulay paytda */
+  function renewLater() {
+    renewSoon = true;
+    clearInterval(renewTimer);
+    renewTimer = setInterval(renew, 500);
+    renew();
+  }
+
+  /** Gap ham, javob ham yöq paytda jimgina yangi ulanişga ötamiz */
+  function renew() {
+    if (!renewSoon || !live() || holding || capturing || utt || toolsBusy || midAnswer()) return;
+    if (resumeHandle && !freshHandle() && Date.now() - answerAt < 4000) return; // oxirgi javobni ham oladigan yangi kalit kelsin
+    clearInterval(renewTimer);
+    const old = ws;
+    ws = null; ready = false; renewSoon = false;
+    try { old.close(1000, 'yangilaş'); } catch (e) { /* */ }
+    if (Date.now() - lastUserAt > IDLE_MS) { asleep = true; idleState(); return; }
+    connect(true, true);
+  }
+
+  /** Joriy gapning ekrandagi yarim matnini olib taşlaydi (qayta yuborilganda yangisi keladi) */
+  function dropMe() {
+    turnMe = ''; askText = '';
+    turnMeUis.forEach((u) => u.remove());
+    turnMeUis = []; meUi = null;
+  }
+
+  /** Javobsiz qolgan gapni yangi ulanişda boşidan yuboramiz; hali gapirayotgan bölsa — davomi jonli ketadi */
+  function replay() {
+    if (utt.chunks.length || !utt.text) {
+      beginTurn();
+      utt.chunks.forEach(sendAudio);
+      if (!utt.ended) return;
+      stopCamLoop();
+      send({ realtimeInput: { activityEnd: {} } });
+    }
+    if (utt.text) sendTyped(utt.text);
+    awaiting = true;
+    if (!holding) setState('thinking', 'Solih');
+    startWait();
   }
 
   // ---------- Suhbat xotirasi ----------
@@ -287,29 +430,36 @@
   }
 
   function onServer(m) {
-    // Uzun suhbat: Google «tez orada uzaman» desa (goAway) yoki ulaniş kalitini yuborsa — jim qayta ulanamiz
-    if (m.sessionResumptionUpdate && m.sessionResumptionUpdate.newHandle) resumeHandle = m.sessionResumptionUpdate.newHandle;
-    if (m.goAway && !closing && ws && ready && !holding) { const old = ws; retries = 0; quiet = true; try { old.close(1000, 'yangilash'); } catch (e) { /* */ } return; }
+    msgAt = Date.now();
+    const ru = m.sessionResumptionUpdate;
+    if (ru && ru.resumable && ru.newHandle) { resumeHandle = ru.newHandle; handleAt = msgAt; }
+    if (m.goAway) { renewLater(); return; }
     if (m.setupComplete) {
-      ready = true;
-      idleState();
-      if (retries && resumeHandle) { /* sessiya tiklandi */ }
-      if (resumeNext) {
-        // Qayta ulandik: salom yöq, Solih bugungi suhbatni biladi
-        resumeNext = false;
-        if (!quiet) bubble('sys', guest ? 'Aloqa tiklandi' : 'Aloqa tiklandi — davom eting');
-        quiet = false;
+      ready = true; connecting = false; openedAt = Date.now();
+      const again = resumeNext;
+      resumeNext = false;
+      if (again) {
+        // Qayta ulandik: salom yöq, Solih suhbatni biladi
+        if (utt) replay();
+        else if (!holding && !sources.length) idleState();
+        if (toldLost) { toldLost = false; bubble('sys', guest ? 'Aloqa tiklandi' : 'Aloqa tiklandi — davom eting'); }
         return;
       }
+      idleState();
       if (talkMode === 'weekly' && weekly && holo()) holo().weekPanel(weekly);
       // Solih suhbatni özi boşlaydi: bugun gaplaşmagan bölsangiz — salom, aks holda «Ha, eşitaman» (bu matn ekranda körinmaydi)
-      ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[BOŞLANDI]' }] }], turnComplete: true } }));
+      awaiting = true; heardAt = Date.now();
+      send({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[BOŞLANDI]' }] }], turnComplete: true } });
       return;
     }
-    if (m.toolCall) { clearWait(); runTools(m.toolCall.functionCalls || []); return; }
+    // Qurol çaqirildi yoki Solih gapira boşladi — gap yetib borgan, uni qayta yubormaymiz (amal ikki marta bajarilmasin)
+    if (m.toolCall || m.serverContent) heardAt = msgAt;
+    if (m.toolCall || (m.serverContent && m.serverContent.modelTurn)) answerAt = msgAt;
+    if (m.toolCall) { if (utt && utt.ended) utt = null; clearWait(); runTools(m.toolCall.functionCalls || []); return; }
     const sc = m.serverContent;
     if (!sc) return;
-    if (sc.interrupted) { stopPlayback(); botUi = null; if (turnBot) turnBot += ' …(bölindi)'; commitTurn(); }
+    if (utt && utt.ended && (sc.modelTurn || (sc.outputTranscription && sc.outputTranscription.text) || sc.turnComplete)) utt = null;
+    if (sc.interrupted) { awaiting = false; stopPlayback(); botUi = null; if (turnBot) turnBot += ' …(bölindi)'; commitTurn(); }
     if (sc.inputTranscription && sc.inputTranscription.text) { botUi = null; turnMe += sc.inputTranscription.text; askText += sc.inputTranscription.text; addText('me', sc.inputTranscription.text); }
     if (sc.outputTranscription && sc.outputTranscription.text) { clearWait(); meUi = null; turnBot += sc.outputTranscription.text; addText('bot', sc.outputTranscription.text); if (holo()) { holo().say(sc.outputTranscription.text); holoTableCheck(sc.outputTranscription.text); } }
     ((sc.modelTurn && sc.modelTurn.parts) || []).forEach((p) => {
@@ -318,8 +468,9 @@
     if (sc.turnComplete) {
       meUi = null; botUi = null;
       commitTurn();
-      retries = 0;
+      retries = 0; awaiting = false;
       if (!sources.length && !holding && el('talk').dataset.state === 'thinking') idleState();
+      renew();
     }
   }
 
@@ -329,6 +480,8 @@
     // Abdullohning gapi qurol natijasidan oldin yozilsin (tartib saqlansin)
     if (turnMe.trim()) { queueMe(turnMe.trim()); turnMe = ''; }
     let unlockedNow = false;
+    const sock = ws;
+    toolsBusy++;
     const responses = await Promise.all(calls.map(async (fc) => {
       const lb = TOOL_LABELS[fc.name] || ['sparkles', fc.name];
       chip(lb[0], lb[1]);
@@ -357,15 +510,18 @@
       }
       return { id: fc.id, name: fc.name, response: { result: result } };
     }));
-    if (ws && ready) ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+    toolsBusy = Math.max(0, toolsBusy - 1);
+    if (live() && ws === sock) send({ toolResponse: { functionResponses: responses } });
     // Kod töğri: «Kod töğri» deyişi uçun biroz kutib, töliq (qulfsiz) suhbat bilan qayta ulanamiz
     if (unlockedNow) {
       setTimeout(() => {
         if (closing) return;
         const old = ws;
-        ws = null; ready = false;
         resetHold();
         stopPlayback();
+        dropLink();
+        resumeHandle = null; // qulflangan suhbat davom etmaydi: töliq körsatma bilan yangisi oçiladi
+        toldLost = true;
         if (old) { try { old.close(1000, 'kod töğri'); } catch (e) { /* */ } }
         guest = false;
         bubble('sys', '🔓 Kod töğri');
@@ -380,17 +536,27 @@
     e.preventDefault();
     const t = el('talkText').value.trim();
     if (!t) return;
-    if (!ws || !ready) { toast('⚠️ Solih hali ulanmagan'); return; }
+    if (!live() && connecting && !resumeNext) { toast('⚠️ Solih hali ulanmagan'); return; } // birinçi ulaniş
+    lastUserAt = Date.now();
     stopPlayback();
     meUi = null; botUi = null;
     bubble('me', t);
-    commitTurn();
-    turnMe = t; askText = t;
-    sendFrame();
-    ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: t }] }], turnComplete: true } }));
     el('talkText').value = '';
     setState('thinking', 'Solih');
     startWait();
+    if (live()) { utt = { chunks: [], text: t, ended: true }; awaiting = true; sendTyped(t); return; }
+    // Aloqa yöq: xabar saqlanadi va ulanişi bilan ketadi
+    utt = { chunks: utt ? utt.chunks : [], text: utt && utt.text ? utt.text + '\n' + t : t, ended: true };
+    if (!connecting) { closing = false; retries = 0; connect(true, true); }
+  }
+
+  /** Yozma gapni Gemini'ga beradi. Kamera yoqiq bölsa — avval kadr (tartib uçun biroz oldinroq) */
+  function sendTyped(t) {
+    commitTurn();
+    turnMe = t; askText = t;
+    const sock = ws;
+    const go = () => { if (ws === sock) send({ clientContent: { turns: [{ role: 'user', parts: [{ text: t }] }], turnComplete: true } }); };
+    if (sendFrame()) setTimeout(go, 250); else go();
   }
 
   // ---------- Bosib gapiriş ----------
@@ -399,18 +565,16 @@
   function onPress(e) {
     e.preventDefault();
     haptic('light');
-    // Ulanmagan bölsa — qayta ulanamiz
-    if (!ws) {
-      closing = false;
-      retries = 0;
-      if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
-      if (!mic) startMic();
-      connect(el('talkLog').children.length > 0); // shu oynada gaplaşgan bölsak — davom
-      return;
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+    lastUserAt = Date.now();
+    // Aloqa yöq (uzoq jimlik yoki uzilgan): ulanişni boşlaymiz, gapni esa hoziroq yozib boramiz — ulangaç özi ketadi
+    if (!ws && !connecting) {
+      const wasAsleep = asleep;
+      closing = false; retries = 0;
+      connect(el('talkLog').children.length > 0, wasAsleep); // şu oynada gaplaşgan bölsak — davom
     }
-    if (!ready) return;
     if (!mic) { startMic(); toast('🎙 Mikrofon yoqilyapti — yana bir bosing'); return; }
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (!live() && !resumeNext) return; // birinçi ulaniş: avval Solih salom beradi
     try { el('talkOrb').setPointerCapture(e.pointerId); } catch (err) { /* */ }
     clearTimeout(tailTimer);
     if (capturing && started) endActivity(); // oldingi gapning "dumi" hali yuborilmagan bölsa
@@ -421,13 +585,20 @@
     setState('recording', 'Eşityapman');
     // Juda qisqa teginiş gap hisoblanmaydi
     armTimer = setTimeout(() => {
-      if (!holding || !ws || !ready) return;
+      if (!holding) return;
       started = true;
       meUi = null; botUi = null;
-      ws.send(JSON.stringify({ realtimeInput: { activityStart: {} } }));
-      sendFrame(); startCamLoop();
+      // Oldingi gap hali javobsiz bölsa — bittaga qöşamiz: aloqa uzilsa ikkalasi ham saqlanib qoladi
+      if (utt) { utt.ended = false; utt.again = false; } else utt = { chunks: [], text: '', ended: false };
+      if (live()) beginTurn();
       flushMic();
     }, ARM_MS);
+  }
+
+  /** Gap boşlandi: Gemini'ga belgi va (kamera yoqiq bölsa) birinçi kadr */
+  function beginTurn() {
+    send({ realtimeInput: { activityStart: {} } });
+    sendFrame(); startCamLoop();
   }
 
   /** Barmoq qöyib yuborildi */
@@ -438,8 +609,9 @@
     el('talkOrb').style.setProperty('--lvl', 0);
     if (!started) {
       capturing = false; pending = [];
-      idleState();
+      if (live() || asleep) idleState(); else setState('connecting', 'Ulanmoqda…');
       el('talkHint').textContent = 'Bosib turib gapiring, keyin qöyib yuboring';
+      renew();
       return;
     }
     haptic('light');
@@ -455,8 +627,10 @@
     if (!started) return;
     started = false;
     flushMic();
-    sendFrame(); stopCamLoop();
-    if (ws && ready) ws.send(JSON.stringify({ realtimeInput: { activityEnd: {} } }));
+    stopCamLoop();
+    if (utt) utt.ended = true;
+    lastUserAt = Date.now();
+    if (live()) { sendFrame(); awaiting = true; send({ realtimeInput: { activityEnd: {} } }); }
     startWait();
   }
 
@@ -469,14 +643,23 @@
   /** Javob uzoq kelmasa — Abdullohga aytamiz */
   function startWait() {
     clearWait();
+    const from = Date.now();
+    deadTimer = setTimeout(() => {
+      if (!live() || !utt || !utt.ended || utt.again || msgAt >= from) return;
+      utt.again = true; // bir marta: yangi ulanişda ham jim bölsa — odatdagi xabar çiqadi
+      relink();
+    }, DEAD_MS);
     waitTimer = setTimeout(() => {
       if (el('talk').dataset.state !== 'thinking') return;
+      if (!live()) { startWait(); return; } // hali ulanyapti: natijani ulaniş özi aytadi
+      utt = null; awaiting = false;
       idleState();
       bubble('sys', 'Solih javob bermadi. Yana bir bosib ayting yoki pastga yozing.');
+      renew();
     }, WAIT_MS);
   }
 
-  function clearWait() { clearTimeout(waitTimer); waitTimer = null; }
+  function clearWait() { clearTimeout(waitTimer); clearTimeout(deadTimer); waitTimer = null; }
 
   // ---------- Gologramma kartalari: bugungi yaqin vazifalar ----------
 
@@ -640,7 +823,7 @@
           if (holo()) { holo().action({ title: 'Bekor qilindi', text: t.title, ok: false }); }
           // Solih ham bilsin (qayta yozmasin)
           logQueue.push({ who: 'tool', text: 'undoCard ' + c.type + ' ' + c.id + ' → ' + t.title + ' bekor qilindi' });
-          if (ws && ready) ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[Abdulloh ekrandagi kartada bekor qildi: ' + t.title + '. Qayta yozma, qisqa tasdiqla.]' }] }], turnComplete: true } }));
+          if (live()) { awaiting = true; send({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[Abdulloh ekrandagi kartada bekor qildi: ' + t.title + '. Qayta yozma, qisqa tasdiqla.]' }] }], turnComplete: true } }); }
           flushLog();
         } catch (e) { btn.disabled = false; btn.textContent = 'Bekor qiliş'; toast('⚠️ ' + e.message); }
       };
@@ -787,83 +970,170 @@
     }
   }
 
-
   // ---------- Kamera (Solih körsin) ----------
-  // Abdulloh qarori (2026-12-23): kamera DOIM öçiq; faqat tugma bosilganda yoqiladi. Kadr faqat gapirganda (doira bosilganda) yoki yozma xabar yuborilganda ketadi.
-  // Tugma qayta bosilsa, suhbat yopilsa yoki ilova fonga ketsa — kamera töliq öçadi (treklar töxtatiladi, chiroq öçadi).
-  const CAM_W = 640;         // kadr eni (Gemini sekundiga ≤1 kadr qabul qiladi)
-  const CAM_EVERY_MS = 1000; // gapirayotganda har sekund
-  let resumeHandle = null, quiet = false; // uzilmaslik: Gemini sessiya kaliti, jim qayta ulaniş
-  let camStream = null, camTimer = null, camFacing = 'user';
-  let camBusy = false;
-
-  function camNote(on) {
-    if (!ws || !ready) return;
-    const t = on
-      ? '[Tizim: Abdulloh kamerani yoqdi. Gapirganda sizga kameradan kadr keladi — körganingni özbekça (yangi lotin) qisqa ayting. Kamera öçganda kadr kelmaydi.]'
-      : '[Tizim: Abdulloh kamerani öçirdi. Endi hech narsa körmaysiz.]';
-    try { ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: t }] }], turnComplete: false } })); } catch (e) { /* */ }
-  }
+  // Abdulloh qarori (2026-12-23): kamera DOIM öçiq, faqat tugma bosilganda yoqiladi. Kadr faqat gapirganda (doira bosilganda)
+  // yoki yozma xabar bilan ketadi. Tugma qayta bosilsa, suhbat yopilsa yoki ilova fonga ketsa — kamera töliq öçadi (chiroği ham).
+  const CAM_MAX = 768;        // kadrning uzun tomoni, piksel
+  const CAM_EVERY_MS = 1000;  // Gemini sekundiga köpi bilan 1 ta kadr qabul qiladi
+  let camStream = null, camTimer = null, camBusy = false, camFacing = 'user', camLast = 0, camCanvas = null;
 
   async function camOn() {
     if (camStream || camBusy) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('⚠️ Bu qurilmada kamera yöq'); return; }
     camBusy = true;
+    let stream;
     try {
-      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     } catch (e) {
       camBusy = false;
-      toast('⚠️ Kameraga ruxsat berilmadi');
+      camOff();
+      toast(e.name === 'NotFoundError' ? '⚠️ Kamera topilmadi'
+        : e.name === 'NotReadableError' ? '⚠️ Kamerani boşqa dastur işlatyapti'
+        : '⚠️ Kameraga ruxsat yöq. Sozlamalar → Safari (yoki Telegram) → Kamera');
       return;
     }
     camBusy = false;
-    if (closing || el('talk').classList.contains('hidden')) { camOff(); return; }
+    if (closing || el('talk').classList.contains('hidden')) { stream.getTracks().forEach((t) => t.stop()); return; }
+    camStream = stream;
+    stream.getVideoTracks().forEach((t) => { t.onended = () => { if (camStream === stream) camOff(); }; }); // qöngiroq kelsa, tizim kamerani olib qöyadi
     const v = el('talkCam');
-    v.srcObject = camStream;
+    v.srcObject = stream;
     v.classList.toggle('mirror', camFacing === 'user');
-    try { await v.play(); } catch (e) { /* */ }
+    v.play().catch(() => {});
     el('talk').classList.add('cam-on');
-    el('talkCamBtn').classList.add('on');
-    el('talkCamBtn').setAttribute('aria-pressed', 'true');
-    camNote(true);
-    if (holding) startCamLoop();
+    camButton(true);
+    faceList(); showFaces();
+    faceTimer = setInterval(faceTick, FACE_EVERY_MS);
+    if (started) startCamLoop();
+    // Bitta kamera bölsa (Mac) almaştiriş tugmasi kerak emas
+    navigator.mediaDevices.enumerateDevices().then((d) => { el('talkCamFlip').hidden = d.filter((x) => x.kind === 'videoinput').length < 2; }).catch(() => {});
+    // iPhone kamera yonganda ovozni töxtatib yoki mikrofonni uzib qöyişi mumkin
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (mic && !mic.stream.getAudioTracks().some((t) => t.readyState === 'live')) { stopMic(); startMic(); }
   }
 
-  function camOff(silent) {
+  function camOff(flip) {
     stopCamLoop();
-    if (camStream) { camStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* */ } }); camStream = null; if (!silent) camNote(false); }
+    clearInterval(faceTimer); faceTimer = null;
+    faces = []; facesAt = 0;
+    if (camStream) { const st = camStream; camStream = null; st.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* */ } }); }
     const v = el('talkCam');
-    if (v) { try { v.pause(); } catch (e) { /* */ } v.srcObject = null; }
-    el('talk').classList.remove('cam-on');
-    const b = el('talkCamBtn');
-    if (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }
+    try { v.pause(); } catch (e) { /* */ }
+    v.srcObject = null;
+    el('talk').classList.remove('cam-on', 'face-open');
+    camButton(false);
+    if (window.Faces && !flip) Faces.free(); // iPhone xotirasi boşasin
   }
 
+  function camButton(on) {
+    const b = el('talkCamBtn');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? 'Kamerani öçiriş' : 'Kamerani yoqiş (Solih körsin)');
+  }
+
+  /** Oldi ↔ orqa kamera */
   async function camFlip() {
-    if (!camStream) return;
+    if (!camStream || camBusy) return;
     camFacing = camFacing === 'user' ? 'environment' : 'user';
     camOff(true);
     await camOn();
   }
 
-  /** Bitta kadrni Gemini'ga yuboramiz (JPEG, ≤640 px) */
+  /** Bitta kadrni Gemini'ga yuboradi (JPEG). Yuborilgan bölsa — true */
   function sendFrame() {
     const v = el('talkCam');
-    if (!camStream || !ws || !ready || !v || !v.videoWidth) return;
-    const w = Math.min(CAM_W, v.videoWidth), h = Math.round(w * v.videoHeight / v.videoWidth);
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    c.getContext('2d').drawImage(v, 0, 0, w, h);
-    const data = c.toDataURL('image/jpeg', 0.7).split(',')[1];
-    if (!data) return;
-    try { ws.send(JSON.stringify({ realtimeInput: { video: { data: data, mimeType: 'image/jpeg' } } })); } catch (e) { /* */ }
+    const now = Date.now();
+    if (!camStream || !live() || !v.videoWidth || now - camLast < CAM_EVERY_MS - 50) return false;
+    const k = Math.min(1, CAM_MAX / Math.max(v.videoWidth, v.videoHeight));
+    if (!camCanvas) camCanvas = document.createElement('canvas');
+    camCanvas.width = Math.round(v.videoWidth * k);
+    camCanvas.height = Math.round(v.videoHeight * k);
+    const g = camCanvas.getContext('2d');
+    g.drawImage(v, 0, 0, camCanvas.width, camCanvas.height);
+    if (now - facesAt < FACE_FRESH_MS) labelFaces(g, k);
+    const data = camCanvas.toDataURL('image/jpeg', 0.7).split(',')[1];
+    if (!data) return false;
+    camLast = now;
+    return send({ realtimeInput: { video: { data: data, mimeType: 'image/jpeg' } } });
   }
 
-  function startCamLoop() {
-    if (!camStream || camTimer) return;
-    camTimer = setInterval(sendFrame, CAM_EVERY_MS);
-  }
+  function startCamLoop() { if (camStream && !camTimer) camTimer = setInterval(sendFrame, CAM_EVERY_MS); }
   function stopCamLoop() { clearInterval(camTimer); camTimer = null; }
+
+  // ---------- Yaqinlarni taniş (face.js) ----------
+  // Abdulloh qarori (2026-12-23): Solih yaqinlarni ismi bilan bilsin. Taniş shu qurilmaning özida bajariladi; faqat «Eslat» bilan,
+  // odamning roziligi bilan qöşilganlar taniladi. Solihga ism kadr ustidagi yorliq bölib boradi — alohida xabar yuborilmaydi, gapi bölinmaydi.
+  const FACE_EVERY_MS = 3000;
+  const FACE_FRESH_MS = 6000;  // bundan eski natija bilan yorliq qöyilmaydi
+  let faceTimer = null, faceBusy = false, faces = [], facesAt = 0;
+
+  async function faceTick() {
+    const st = camStream;
+    if (faceBusy || !st || !window.Faces || !Faces.names().length || !el('talkCam').videoWidth) return;
+    faceBusy = true;
+    try {
+      const r = await Faces.recognize(el('talkCam'));
+      if (camStream === st) { faces = r; facesAt = Date.now(); showFaces(); }
+    } catch (e) { /* yuklanmadi — keyingi safar yana urinamiz */ }
+    faceBusy = false;
+  }
+
+  /** Kamera oynasi tagidagi yozuv: kim tanilgani */
+  function showFaces() {
+    const names = faces.map((f) => f.name);
+    el('talkCamTag').textContent = names.length ? names.join(', ') : 'Gapirganda köradi';
+    el('talk').classList.toggle('face-known', !!names.length);
+  }
+
+  /** Kadrda tanilgan odam yuzi ustiga ismini yozadi */
+  function labelFaces(g, k) {
+    g.font = '600 22px -apple-system, system-ui, sans-serif';
+    g.textBaseline = 'middle';
+    faces.forEach((f) => {
+      const w = g.measureText(f.name).width + 16;
+      const x = Math.max(0, Math.min(f.box.x * k, g.canvas.width - w));
+      const y = Math.max(0, f.box.y * k - 34);
+      g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(x, y, w, 30);
+      g.fillStyle = '#fff'; g.fillText(f.name, x + 8, y + 16);
+    });
+  }
+
+  function faceList() {
+    const box = el('talkFaceList');
+    box.innerHTML = '';
+    (window.Faces ? Faces.names() : []).forEach((n) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'talk-face-chip'; b.textContent = n + ' ×';
+      b.setAttribute('aria-label', n + 'ni öçiriş');
+      b.onclick = () => { Faces.remove(n); faces = faces.filter((f) => f.name !== n); faceList(); showFaces(); toast(n + ' öçirildi: yuz izi ham yöq'); };
+      box.appendChild(b);
+    });
+  }
+
+  async function faceEnroll(e) {
+    e.preventDefault();
+    const name = el('talkFaceName').value.trim();
+    if (!name) { toast('⚠️ Ismni yozing'); return; }
+    if (!el('talkFaceOk').checked) { toast('⚠️ Avval şu odamdan rozilik oling va belgilang'); return; }
+    if (!camStream || !window.Faces) { toast('⚠️ Avval kamerani yoqing'); return; }
+    const b = el('talkFaceSave');
+    let saved = false;
+    faceBusy = true;
+    b.disabled = true; b.textContent = Faces.loaded() ? 'Kameraga qarab turing…' : 'Yuklanyapti (birinçi marta ~8 MB)…';
+    try {
+      await Faces.enroll(el('talkCam'), name, () => { b.textContent = 'Kameraga qarab turing…'; });
+      haptic('success');
+      toast('✅ ' + name + ' eslab qolindi');
+      el('talkFaceName').value = ''; el('talkFaceOk').checked = false;
+      el('talk').classList.remove('face-open');
+      faceList();
+      saved = true;
+    } catch (err) { toast('⚠️ ' + (!camStream ? 'Kamera öçdi, saqlanmadi' : err.offline ? 'Yuz taniş yuklanmadi, internetni tekşiring' : err.message)); }
+    faceBusy = false;
+    b.disabled = false; b.textContent = 'Eslat';
+    if (saved) faceTick(); // ismi darhol körinsin
+  }
 
   function stopMic() {
     if (!mic) return;
@@ -900,7 +1170,7 @@
   }
 
   function flushMic() {
-    if (!ws || !ready || !pending.length) { pending = []; return; }
+    if (!pending.length) return;
     const bytes = new Uint8Array(pending.length * 2);
     for (let i = 0; i < pending.length; i++) {
       const v = Math.max(-1, Math.min(1, pending[i]));
@@ -910,8 +1180,12 @@
     pending = [];
     let s = '';
     for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
-    ws.send(JSON.stringify({ realtimeInput: { audio: { data: btoa(s), mimeType: 'audio/pcm;rate=16000' } } }));
+    const data = btoa(s);
+    if (utt) { utt.chunks.push(data); if (utt.chunks.length > UTT_MAX) utt.chunks.shift(); }
+    if (live()) sendAudio(data);
   }
+
+  function sendAudio(data) { send({ realtimeInput: { audio: { data: data, mimeType: 'audio/pcm;rate=16000' } } }); }
 
   // ---------- Ulaş ----------
 
@@ -920,6 +1194,8 @@
     el('talkClose').onclick = close;
     el('talkCamBtn').onclick = () => { haptic('light'); if (camStream) camOff(); else camOn(); };
     el('talkCamFlip').onclick = camFlip;
+    el('talkFaceToggle').onclick = () => { faceList(); el('talk').classList.toggle('face-open'); };
+    el('talkFace').onsubmit = faceEnroll;
     const orb = el('talkOrb');
     orb.setAttribute('aria-label', 'Bosib turib gapiring');
     orb.addEventListener('pointerdown', onPress);

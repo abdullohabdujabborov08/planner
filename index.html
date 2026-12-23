@@ -66,6 +66,7 @@
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></symbol>
     <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
     <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></symbol>
     <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></symbol>
@@ -354,11 +355,20 @@
         <svg class="i"><use href="#i-x"/></svg>
       </button>
     </header>
-    <div class="talk-cam" aria-live="polite">
+    <div class="talk-cam">
       <video id="talkCam" playsinline muted autoplay></video>
-      <button id="talkCamFlip" class="talk-cam-flip" type="button" aria-label="Kamerani almaştiriş"><svg class="i"><use href="#i-flip"/></svg></button>
-      <span class="talk-cam-tag">Solih körib turibdi</span>
+      <button id="talkFaceToggle" class="talk-cam-btn2" type="button" aria-label="Bu odamni Solihga taniştiriş"><svg class="i"><use href="#i-user"/></svg></button>
+      <button id="talkCamFlip" class="talk-cam-btn2" type="button" aria-label="Oldi yoki orqa kamera"><svg class="i"><use href="#i-flip"/></svg></button>
+      <span id="talkCamTag" class="talk-cam-tag"></span>
     </div>
+    <form id="talkFace" class="talk-face" aria-label="Yaqin odamni Solihga taniştiriş">
+      <b>Bu kim?</b>
+      <p>Kamerada faqat şu odam tursin.</p>
+      <div id="talkFaceList" class="talk-face-list"></div>
+      <input id="talkFaceName" type="text" placeholder="Ismi, masalan Ali" autocomplete="off" maxlength="40" enterkeyhint="done">
+      <label class="talk-face-ok"><input id="talkFaceOk" type="checkbox"><span>Bu odam rozi: yuz izi faqat shu qurilmada saqlanadi, kamera kadri va ismi esa suhbat paytida Google'ga ketadi.</span></label>
+      <button id="talkFaceSave" type="submit">Eslat</button>
+    </form>
     <div class="talk-orb-wrap">
       <button id="talkOrb" class="talk-orb" type="button" aria-label="Mikrofon: yoqiş yoki öçiriş">
         <svg class="i"><use href="#i-mic"/></svg>
@@ -382,6 +392,7 @@
 
   <script src="app.js?v=86"></script>
   <script src="holo.js?v=86"></script>
+  <script src="face.js?v=86"></script>
   <script src="suhbat.js?v=86"></script>
   <script src="ilova.js?v=86"></script>
   <script src="macv2.js?v=86"></script>
