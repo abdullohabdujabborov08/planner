@@ -644,11 +644,15 @@
   function startWait() {
     clearWait();
     const from = Date.now();
-    deadTimer = setTimeout(() => {
+    let queued = Infinity;
+    const check = () => {
       if (!live() || !utt || !utt.ended || utt.again || msgAt >= from) return;
+      const q = ws.bufferedAmount || 0;
+      if (q && q < queued) { queued = q; deadTimer = setTimeout(check, 2000); return; } // sekin internet: gap hali ketyapti
       utt.again = true; // bir marta: yangi ulanişda ham jim bölsa — odatdagi xabar çiqadi
       relink();
-    }, DEAD_MS);
+    };
+    deadTimer = setTimeout(check, DEAD_MS);
     waitTimer = setTimeout(() => {
       if (el('talk').dataset.state !== 'thinking') return;
       if (!live()) { startWait(); return; } // hali ulanyapti: natijani ulaniş özi aytadi
@@ -1003,6 +1007,7 @@
     el('talk').classList.add('cam-on');
     camButton(true);
     faceList(); showFaces();
+    v.onloadeddata = faceTick; // birinçi kadrdayoq qidiramiz: «Bu kim?» darhol söralişi mumkin
     faceTimer = setInterval(faceTick, FACE_EVERY_MS);
     if (started) startCamLoop();
     // Bitta kamera bölsa (Mac) almaştiriş tugmasi kerak emas
