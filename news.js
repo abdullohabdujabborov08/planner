@@ -76,6 +76,8 @@
     }
     const f = data.feeds && data.feeds.status;
     el('nwFeeds').innerHTML = f ? f.map((s) => '<div class="nw-feed ' + (s.ok ? 'ok' : 'bad') + '"><span>' + esc(s.source) + '</span><i>' + (s.ok ? 'işlayapti' : esc(s.error || 'xato')) + '</i></div>').join('') : '<p class="nw-empty">Hali tekşirilmagan.</p>';
+    const t = data.tick;
+    el('nwFeeds').innerHTML = '<p class="nw-note">' + (t ? 'Oxirgi avtomatik yig\'iş: ' + esc(t.day) + ', ' + new Date(t.at).toLocaleTimeString('uz', { hour: '2-digit', minute: '2-digit' }) + '. Bugungi maqola: ' + t.today + ', bildiriş: ' + (t.push ? 'ilovaga yetdi (' + t.push + ')' : t.tg ? 'Telegram\'ga' : 'yuborilmadi') + (t.note ? ' (' + esc(t.note) + ')' : '') : 'Avtomatik yig\'iş hali bölmagan (ertaga ' + esc(data.time) + ' da).') + '</p>' + el('nwFeeds').innerHTML;
     el('nwTime').value = data.time || '09:20';
   }
 
