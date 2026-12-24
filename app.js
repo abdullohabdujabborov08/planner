@@ -1125,6 +1125,16 @@ function b64uToBytes(s) {
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
+// Server push holati ('ok' | 'bad' | 'unknown'): digest yoki settings javobidan
+window.pushHealth = 'unknown';
+function setPushHealth(h) {
+  if (!h || h === window.pushHealth) return;
+  window.pushHealth = h;
+  if ($('pushBox')) refreshPushBox().catch(() => {});
+}
+document.addEventListener('digest-data', (e) => setPushHealth(e.detail && e.detail.pushHealth));
+document.addEventListener('settings-data', (e) => setPushHealth(e.detail && e.detail.pushHealth));
+
 /** Bosh ekrandagi «Bildirişlar» kartasini holatga qarab körsatadi */
 async function refreshPushBox() {
   const box = $('pushBox');
@@ -1150,8 +1160,17 @@ async function refreshPushBox() {
   if (sub && Notification.permission === 'granted') {
     // Telefondagi obuna serverda ham borligini tekşiramiz: server eskirgan obunani öçirgan bölsa — qayta saqlaymiz
     resyncPush(sub).catch(() => {});
-    state.textContent = '✅ Yoqilgan: vazifa eslatmalari şu telefonga keladi.';
     test.classList.remove('hidden');
+    if (window.pushHealth === 'bad') {
+      // Server: oxirgi bildirişlar telefonga yetib kelmagan (pushAck yöq)
+      box.classList.add('push-bad');
+      state.textContent = '⚠️ Bildirişlar yetib kelmayapti. «Sinab köriş»ni bosing; kelmasa: iPhone Sozlamalar → Bildirişlar → Personal App → bildirişlarga ruxsat bering.';
+      test.querySelector('span').textContent = 'Sinab köriş';
+    } else {
+      box.classList.remove('push-bad');
+      state.textContent = '✅ Yoqilgan: vazifa eslatmalari şu telefonga keladi.';
+      test.querySelector('span').textContent = 'Sinov bildirişi';
+    }
   } else {
     state.textContent = 'Eslatmalar telefon ekraniga kelsin.';
     btn.classList.remove('hidden');
