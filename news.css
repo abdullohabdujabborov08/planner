@@ -21,8 +21,15 @@
 .nw-feeds { margin: 16px 0 8px; }
 .nw-feeds summary { min-height: 44px; display: flex; align-items: center; color: var(--c6); cursor: pointer; }
 .nw-feed { display: flex; justify-content: space-between; gap: 8px; padding: 8px 2px; font-size: 13px; border-bottom: 1px solid var(--line); }
-.nw-feed.ok i { color: #8fd6a8; font-style: normal; }
-.nw-feed.bad i { color: #f3a0a0; font-style: normal; }
+.nw-feed.ok i { color: var(--ok, #8fd6a8); font-style: normal; }
+.nw-feed.bad i { color: var(--bad, #f3a0a0); font-style: normal; }
 .nw-time { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: var(--c7); }
 .nw-time input { min-height: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; }
 .nw-card .nw-sum { white-space: pre-line; }
+/* 👍 / 👎 baho tugmalari (yopiq va oçiq kartada ham körinadi) */
+.nw-rate { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.nw-rb { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nw-rb .i { width: 18px; height: 18px; }
+.nw-rb.up.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.nw-rb.down.on { background: rgba(180, 35, 24, .08); border-color: var(--bad, #B42318); color: var(--bad, #B42318); }
+.nw-rb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
