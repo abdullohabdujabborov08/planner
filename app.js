@@ -1233,6 +1233,8 @@ async function testPush() {
   try {
     const r = await api('pushTest');
     toast(r.ok && r.sent ? '📨 Yuborildi — bir neçta soniyada keladi' : '⚠️ ' + (r.error || 'Yuborilmadi'));
+    // Bildiriş yetib borgaç sariq ogohlantiriş özi yöqolsin
+    if (r.ok && r.sent) setTimeout(async () => { try { const s = await api('settings'); setPushHealth(s && (s.pushHealth || (s.settings && s.settings.pushHealth))); } catch (e) { /* oflayn */ } }, 6000);
   } catch (e) {
     toast('⚠️ ' + e.message);
   }
