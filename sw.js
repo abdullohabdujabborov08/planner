@@ -87,9 +87,8 @@ self.addEventListener('push', (e) => {
       icon: 'icons/icon-192.png',
       badge: 'icons/icon-192.png',
       data: { url: d.url || './' }
-    }),
-    // Yetib boriş belgisi: server pid'ni imzolagan, token kerak emas; xato bölsa jim
-    d.pid ? fetch(ACK_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'pushAck', id: d.pid, tag: d.tag || '' }) }).catch(() => {}) : null,
+    // Yetib boriş belgisi faqat bildiriş haqiqatan körsatilgaç ketadi (ruxsat yöq bölsa — ketmaydi); pid imzolangan, token kerak emas
+    }).then(() => d.pid ? fetch(ACK_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'pushAck', id: d.pid, tag: d.tag || '' }) }).catch(() => {}) : null),
     // Ilova oçiq bölsa — eslatma kartasini darhol körsatsin (qisqa signal)
     d.eslatma ? self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       .then((list) => list.forEach((c) => c.postMessage({ type: 'eslatma', id: d.eslatma }))) : null
