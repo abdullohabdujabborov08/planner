@@ -97,3 +97,6 @@ input, select, textarea { background: #F3F7FA !important; color: #001D39 !import
 .talk.has-holo .mac-btns button:not(.yes):not(.no) { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.2); }
 .talk.has-holo .mac-btns .yes { background: #7BBDE8; color: #001D39; border-color: #7BBDE8; }
 .talk.has-holo .mac-remind { background: rgba(214,154,45,.16) !important; color: #fff; border-color: rgba(214,154,45,.6) !important; }
+/* Push yetib kelmayapti (server pushHealth = 'bad') */
+.push-box.push-bad { border-color: rgba(214,154,45,.6) !important; background: #FFF8EA !important; }
+.push-box.push-bad #pushState { color: #001D39; }
