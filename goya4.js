@@ -291,6 +291,12 @@
   function renderPerms(r) {
     const box = el('mpPerms');
     if (!box) return;
+    if (r && r.old === true) {
+      // Mac'dagi Solih dasturi eski: tekşiruv yuborilmaydi, yöriqnomani darhol körsatamiz
+      box.innerHTML = '<div class="mp-perm bad"><span class="mk">⚠️</span><div><b>Mac dasturini yangilang</b><small>' +
+        esc(r.hint || "Mac'dagi Solih dasturi eski. Telegram'da /mac buyruği bilan qayta örnating.") + '</small></div></div>';
+      return;
+    }
     const labels = (r && r.labels) || {};
     const last = r && r.last;
     if (!last || !Array.isArray(last.perms)) {
@@ -328,6 +334,7 @@
     try {
       const r0 = await api('mac', { op: 'perms', check: true });
       if (!r0 || !r0.ok) throw new Error((r0 && r0.error) || 'Boşlanmadi');
+      if (r0.old === true) { renderPerms(r0); return; }
       if (r0.online === false) { renderPerms(r0); toast('Mac hozir ulanmagan — yoqilganda tekşiriladi'); return; }
       const t0 = r0.last ? r0.last.ts : 0;
       let r = r0;
