@@ -238,6 +238,11 @@
     if (!card || el('macPlus')) return;
     card.insertAdjacentHTML('beforeend',
       '<div id="macPlus" class="mac-plus">' +
+      // Ruxsatlar tekşiruvi
+      '<h3 class="set-h"><svg class="i"><use href="#i-lock"/></svg>Mac ruxsatlari</h3>' +
+      '<p class="hint small">Solih Mac\'da işlaşi uçun kerakli ruxsatlar. ❌ bölsa «Oçiş» — Mac\'da öşa sahifa oçiladi.</p>' +
+      '<div id="mpPerms" class="mp-perms"></div>' +
+      '<button id="mpPermBtn" class="btn-ghost" type="button"><svg class="i"><use href="#i-refresh"/></svg><span>Ruxsatlarni tekşir</span></button>' +
       // Diqqat rejimi
       '<h3 class="set-h"><svg class="i"><use href="#i-target"/></svg>Diqqat rejimi</h3>' +
       '<label class="switch-row"><span class="lb">Vazifa boşlanganda Mac\'ni tayyorlaş</span><input id="mpFocus" type="checkbox" class="switch"></label>' +
@@ -259,6 +264,7 @@
       '<label class="switch-row"><span class="lb">Qaysi dastur oldinda turganini hisoblaş</span><input id="mpTrack" type="checkbox" class="switch"></label>' +
       '<div id="mpUsage" class="mp-usage"></div>' +
       '</div>');
+    el('mpPermBtn').onclick = checkPerms;
     el('mpFocus').onchange = () => saveFocus({ on: el('mpFocus').checked });
     el('mpTrack').onchange = toggleTrack;
     el('mpStepAdd').onclick = () => addStepRow();
@@ -268,12 +274,80 @@
 
   async function loadMacPlus() {
     if (!el('macPlus')) return;
+    loadPerms();
     try {
       const [m, f, u] = await Promise.all([api('mac', { op: 'macros' }), api('mac', { op: 'focus' }), api('mac', { op: 'usage', days: 7 })]);
       if (m && m.ok) { macros = m.macros || {}; defaults = m.defaults || []; renderMacros(); }
       if (f && f.ok) { focus = { on: !!f.on, map: f.map || {} }; renderFocus(); }
       if (u && u.ok) renderUsage(u);
     } catch (e) { el('mpList').innerHTML = '<p class="muted">Internet yöq.</p>'; }
+  }
+
+  // --- Ruxsatlar ---
+  const PERM_ORDER = ['accessibility', 'screen', 'automation', 'fulldisk'];
+  let permBusy = false;
+
+  /** Ruxsatlar röyxati: ✅ / ❌ / ❔, ❌ yonida «Oçiş» */
+  function renderPerms(r) {
+    const box = el('mpPerms');
+    if (!box) return;
+    const labels = (r && r.labels) || {};
+    const last = r && r.last;
+    if (!last || !Array.isArray(last.perms)) {
+      box.innerHTML = '<p class="muted small">' + (r && r.online === false ? 'Mac hozir ulanmagan.' : 'Hali tekşirilmagan.') + '</p>';
+      return;
+    }
+    const list = last.perms.slice().sort((a, b) => PERM_ORDER.indexOf(a.key) - PERM_ORDER.indexOf(b.key));
+    box.innerHTML = list.map((p) => {
+      const mark = p.ok === true ? '✅' : p.ok === false ? '❌' : '❔';
+      const apps = Array.isArray(p.apps) && p.apps.length ? '<small>' + p.apps.map((a) => (a.ok === true ? '✅ ' : a.ok === false ? '❌ ' : '❔ ') + esc(a.name)).join(' · ') + '</small>' : '';
+      const note = p.note ? '<small>' + esc(p.note) + '</small>' : '';
+      return '<div class="mp-perm' + (p.ok === false ? ' bad' : '') + '"><span class="mk">' + mark + '</span>' +
+        '<div><b>' + esc(labels[p.key] || p.key) + (p.optional ? ' <em>ixtiyoriy</em>' : '') + '</b>' + note + apps + '</div>' +
+        (p.ok === false ? '<button type="button" class="btn-ghost mp-open" data-k="' + esc(p.key) + '">Oçiş</button>' : '') + '</div>';
+    }).join('') + '<p class="muted small">Tekşirildi: ' + esc(permTime(last.ts)) + '</p>';
+    box.querySelectorAll('.mp-open').forEach((b) => { b.onclick = () => openPerm(b); });
+  }
+
+  function permTime(ts) {
+    const d = new Date(typeof ts === 'number' && ts < 1e12 ? ts * 1000 : ts);
+    if (isNaN(d)) return '';
+    const p = (n) => String(n).padStart(2, '0');
+    return p(d.getDate()) + '.' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  async function loadPerms() {
+    try { const r = await api('mac', { op: 'perms' }); if (r && r.ok) renderPerms(r); } catch (e) { /* oflayn */ }
+  }
+
+  /** Mac'da tekşiruv boşlanadi, har 3 s da natijani kutamiz (30 s gaça) */
+  async function checkPerms() {
+    if (permBusy) return;
+    const btn = el('mpPermBtn');
+    permBusy = true; setBusy(btn, true, 'Tekşirilmoqda…');
+    try {
+      const r0 = await api('mac', { op: 'perms', check: true });
+      if (!r0 || !r0.ok) throw new Error((r0 && r0.error) || 'Boşlanmadi');
+      if (r0.online === false) { renderPerms(r0); toast('Mac hozir ulanmagan — yoqilganda tekşiriladi'); return; }
+      const t0 = r0.last ? r0.last.ts : 0;
+      let r = r0;
+      for (let i = 0; i < 10; i++) {
+        await new Promise((res) => setTimeout(res, 3000));
+        r = await api('mac', { op: 'perms' });
+        if (r && r.last && r.last.ts !== t0) break;
+      }
+      renderPerms(r);
+      if (r && r.last && r.last.ts !== t0) haptic('success'); else toast('Mac javob bermadi — keyinroq qayta tekşiring');
+    } catch (e) { toast('⚠️ ' + e.message); } finally { permBusy = false; setBusy(btn, false); }
+  }
+
+  async function openPerm(b) {
+    b.disabled = true;
+    try {
+      const r = await api('mac', { op: 'perms', open: b.dataset.k });
+      toast(r && r.ok ? 'Mac\'da sozlama sahifasi oçildi' : '⚠️ ' + ((r && r.error) || 'Oçilmadi'));
+    } catch (e) { toast('⚠️ ' + e.message); }
+    b.disabled = false;
   }
 
   // --- Diqqat rejimi ---
