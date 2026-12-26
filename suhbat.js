@@ -39,6 +39,8 @@
   const DO_TOOLS = WRITE_TOOLS.concat(['add_expense', 'add_income', 'sport_log', 'health_log', 'mac_command', 'mac_stop', 'leave_message']);
   const CLAIM_RE = /(qosh(ib qoy)?dim|qoydim|yoz(ib qoy)?dim|kochir(ib qoy)?dim|saqla(b qoy)?dim|belgila(b qoy)?dim|bekor qil(ib qoy)?dim|ozgartir(ib qoy)?dim|yubor(ib qoy)?dim|och(ib qoy)?dim)/;
   const CLAIM_GAP_MS = 90000; // şunça vaqt içida haqiqiy amal bölgan bölsa — «Ha, qöşdim» kabi eslatiş, tekşirmaymiz
+  // Gapingizda amal söralgan (buyruq: «qöş», «bekor qil», «köçirib qöy»…) — «qöşdingmi?» kabi savol emas. Unda 90 s ham kutilmaydi
+  const ASK_RE = /(^|[^a-z])(qosh|yoz|kochir|sur|saqla|belgila|bekor qil|ozgartir|yubor|ochir|och|olib tashla)(ib qoy(ing|gin)?|ib yubor(ing)?|ing|gin|chi)?($|[^a-z])/;
   /** Transkripsiya eski yoki yangi yozuvda, tutuq belgili/belgisiz keladi — bitta körinişga keltiramiz */
   const fold = (s) => String(s || '').toLowerCase().replace(/[ʻʼ'‘’`]/g, '').replace(/ö/g, 'o').replace(/ğ/g, 'g').replace(/ş/g, 'sh').replace(/ç/g, 'ch');
   const WORKLET = "class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('pcm-cap',P);";
@@ -112,6 +114,12 @@
   let analyser = null;            // Solih ovozi balandligi (gologramma oğzi uçun)
   let actTools = 0, doneAt = 0;   // oxirgi gapingizdan keyin çaqirilgan amal qurollari; oxirgi muvaffaqiyatli amal vaqti
   let nudged = false;             // şu gapga «[TEKŞIRUV]» yuborildimi (bir gapga bir marta)
+  let fromUser = false;           // joriy navbat gapingizga javobmi (salom yoki tekşiruvga emas)
+  let turnAsk = '';               // joriy gapingiz matni: unda amal söralganmi
+  let claimLater = '';            // qurol işlayotganda kelgan «qöşdim» — natijasidan keyin tekşiriladi
+  let endAt = 0;                  // joriy gap yopilgan (activityEnd ketgan) vaqt
+  let goodIx = 0;                 // oxirgi ulangan model: yangi suhbat va qayta bosiş şundan boşlanadi
+  let wantAwake = false;          // ekran yoqiq turişi kerakmi (so'rov javobi kelgunça yopilsa ham qöyib yuborilsin)
   let reports = 0;                // şu oynada serverga yozilgan aloqa xatolari (/xatolar)
   let wake = null;                // ekranni yoqiq tutiş (Screen Wake Lock)
   // 2026-12-07: iPhone'da xotira yetmay sahifa yopildi — gologramma yengil (canvas) versiyasigaça öçiq
@@ -206,7 +214,8 @@
     guest = false;
     dropLink();
     retries = 0; resumeHandle = null; handleAt = answerAt = 0; lastUserAt = Date.now();
-    actTools = 0; doneAt = 0; nudged = false; reports = 0; modelIx = 0; setupFails = 0; greeted = false;
+    actTools = 0; doneAt = 0; nudged = false; reports = 0; modelIx = goodIx; setupFails = 0; greeted = false;
+    fromUser = false; turnAsk = ''; claimLater = ''; endAt = 0;
     keepAwake();
     startMic();
     connect();
@@ -254,6 +263,7 @@
     setState('off', 'Ulanmagan');
     bubble('sys', text + (unsent ? ' Oxirgi gapingiz yetib bormadi, uni qayta ayting.' : ''));
     stopPlayback();
+    letSleep(); // ulanmagan holatda ekran özi öçsin; doira bosilsa yana yoqiladi
   }
 
   /**
@@ -268,23 +278,29 @@
 
   // Ekran özi öçmasin: iPhone qulflansa ilova fonga ketadi va suhbat yopiladi. Uzoq jimlikda (uyqu) qöyib yuboramiz — batareya
   async function keepAwake() {
-    if (wake || !navigator.wakeLock || el('talk').classList.contains('hidden')) return;
+    if (!navigator.wakeLock || el('talk').classList.contains('hidden')) return;
+    wantAwake = true;
+    if (wake) return;
     try {
       const w = await navigator.wakeLock.request('screen');
-      if (el('talk').classList.contains('hidden') || wake) { w.release().catch(() => {}); return; }
+      if (!wantAwake || el('talk').classList.contains('hidden') || wake) { w.release().catch(() => {}); return; }
       wake = w;
       w.addEventListener('release', () => { if (wake === w) wake = null; });
     } catch (e) { /* ruxsat yöq yoki quvvatni tejaş rejimi — odatdagidek */ }
   }
-  function letSleep() { const w = wake; wake = null; if (w) w.release().catch(() => {}); }
+  function letSleep() { wantAwake = false; const w = wake; wake = null; if (w) w.release().catch(() => {}); }
 
   /** Solih amal bajarilganini aytdi, lekin gapingizdan keyin birorta amal quroli çaqirilmadi — bir marta yaşirin tekşiruv */
   function claimCheck(said) {
-    if (nudged || guest || !live() || holding || capturing || utt || toolsBusy) return;
-    if (actTools || Date.now() - doneAt < CLAIM_GAP_MS || !CLAIM_RE.test(fold(said))) return;
+    if (nudged || guest || !fromUser || !live() || holding || capturing || utt) return; // salomdagi eslatiş — tekşirilmaydi
+    if (toolsBusy) { claimLater = said; return; } // qurol hali işlayapti — natijasidan keyin
+    if (actTools || !CLAIM_RE.test(fold(said))) return;
+    // Yaqinda haqiqiy amal bölgan bölsa, «Ha, qöşdim» — eslatiş bölişi mumkin; lekin şu gapingizda yangi amal söralgan bölsa — tekşiramiz
+    if (Date.now() - doneAt < CLAIM_GAP_MS && !ASK_RE.test(fold(turnAsk))) return;
     nudged = true;
     const quote = String(said).replace(/\s+/g, ' ').trim().slice(-160);
-    report('amal', { note: 'Solih: «' + quote + '» — qurol çaqirilmadi' });
+    // Serverga faqat «qöşdim» sözi: gapda summa yoki karta raqami bölişi mumkin
+    report('amal', { note: '«' + (fold(said).match(CLAIM_RE) || [''])[0] + '» dedi, qurol çaqirilmadi' });
     logQueue.push({ who: 'tool', text: 'tekşiruv: Solih «' + quote.slice(-80) + '» dedi, lekin qurol çaqirilmagan edi (amal bajarilmagan)' });
     awaiting = true; heardAt = Date.now(); // holat özgarmaydi: Solih jim qolişi ham mumkin (amal oldin bajarilgan bölsa)
     send({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[TEKŞIRUV] Sen hozir amal bajarilganini aytding («' + quote.slice(-100) + '»), lekin oxirgi gapimdan keyin hech qanday qurol çaqirilmadi — demak u BAJARILMAGAN. Men rozi bölgan bölsam, hoziroq tegişli qurolni çaqir va natijasini ayt. Rozilik bölmagan bölsa, «hali qilmadim» deb qisqa ayt va söra. Bu amal oldinroq qurol bilan haqiqatan bajarilgan bölsa — hech narsa dema.' }] }], turnComplete: true } });
@@ -362,8 +378,9 @@
       if (!opened) report('ulanmadi', info); // Google serveriga umuman ulanib bölmadi (odatda internet)
       else if (!ready) { // Google sozlamani qabul qilmadi — keyingi safar yangi sessiya
         resumeHandle = null; report('setup', info);
-        // Şu model ketma-ket rad etyapti — şu oynada zaxira modelga ötamiz (kalit modelga bog'liq, şuning uçun yangi sessiya)
-        if (++setupFails >= 2 && modelIx < MODELS.length - 1) { modelIx++; setupFails = 0; resumeTag = null; }
+        // Şu model ketma-ket 2 marta rad etdi — keyingisiga ötamiz, röyxat tugasa boşiga qaytamiz: zaxira ham öçirilgan,
+        // asosiysi esa vaqtinça rad etgan bölişi mumkin (kalit modelga bog'liq, şuning uçun yangi sessiya)
+        if (++setupFails >= 2 && MODELS.length > 1) { modelIx = (modelIx + 1) % MODELS.length; setupFails = 0; resumeTag = null; }
       }
       else if (!renewSoon) report('uzildi', Object.assign(info, { secs: (Date.now() - openedAt) / 1000 })); // «tugayapti» ogohlantirişisiz uzildi
       if (ready && Date.now() - openedAt > 60000) retries = 0;
@@ -441,6 +458,7 @@
       utt.chunks.forEach(sendAudio);
       if (!utt.ended) return;
       stopCamLoop();
+      endAt = Date.now();
       send({ realtimeInput: { activityEnd: {} } });
       armStall();
     }
@@ -500,12 +518,15 @@
   function onServer(m) {
     msgAt = Date.now();
     const sc0 = m.serverContent;
-    if (m.toolCall || (sc0 && (sc0.modelTurn || sc0.turnComplete || sc0.interrupted || (sc0.inputTranscription && sc0.inputTranscription.text) || (sc0.outputTranscription && sc0.outputTranscription.text)))) gotAt = msgAt;
+    // Gemini şu gapni olganining belgisi: gap matni — istalgan payt; qurol va javob — faqat gap yopilgandan keyin
+    // (undan oldingisi bölingan eski javobning dumi). «interrupted» — belgi emas
+    const afterEnd = endAt >= uttAt && msgAt >= endAt;
+    if ((sc0 && sc0.inputTranscription && sc0.inputTranscription.text) || (afterEnd && (m.toolCall || (sc0 && (sc0.modelTurn || sc0.turnComplete || (sc0.outputTranscription && sc0.outputTranscription.text)))))) gotAt = msgAt;
     const ru = m.sessionResumptionUpdate;
     if (ru && ru.resumable && ru.newHandle) { resumeHandle = ru.newHandle; resumeTag = sessTag; handleAt = msgAt; }
     if (m.goAway) { renewLater(); return; }
     if (m.setupComplete) {
-      ready = true; connecting = false; openedAt = Date.now(); setupFails = 0;
+      ready = true; connecting = false; openedAt = Date.now(); setupFails = 0; goodIx = modelIx;
       // Oldingi ulanişlar sozlamada rad etilgan bölsa, salom hali yöq: gap ham bölmasa — bu ham suhbat boşi
       const again = resumeNext && (greeted || !!utt);
       resumeNext = false;
@@ -520,7 +541,7 @@
       idleState();
       if (talkMode === 'weekly' && weekly && holo()) holo().weekPanel(weekly);
       // Solih suhbatni özi boşlaydi: bugun gaplaşmagan bölsangiz — salom, aks holda «Ha, eşitaman» (bu matn ekranda körinmaydi)
-      awaiting = true; heardAt = Date.now(); greeted = true;
+      awaiting = true; heardAt = Date.now(); greeted = true; fromUser = false;
       send({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[BOŞLANDI]' }] }], turnComplete: true } });
       return;
     }
@@ -532,7 +553,7 @@
     if (!sc) return;
     if (utt && utt.ended && (sc.modelTurn || (sc.outputTranscription && sc.outputTranscription.text) || sc.turnComplete)) utt = null;
     if (sc.interrupted) { awaiting = false; stopPlayback(); botUi = null; if (turnBot) turnBot += ' …(bölindi)'; commitTurn(); }
-    if (sc.inputTranscription && sc.inputTranscription.text) { botUi = null; turnMe += sc.inputTranscription.text; askText += sc.inputTranscription.text; addText('me', sc.inputTranscription.text); }
+    if (sc.inputTranscription && sc.inputTranscription.text) { botUi = null; turnMe += sc.inputTranscription.text; askText += sc.inputTranscription.text; turnAsk += sc.inputTranscription.text; addText('me', sc.inputTranscription.text); }
     if (sc.outputTranscription && sc.outputTranscription.text) { clearWait(); meUi = null; turnBot += sc.outputTranscription.text; addText('bot', sc.outputTranscription.text); if (holo()) { holo().say(sc.outputTranscription.text); holoTableCheck(sc.outputTranscription.text); } }
     ((sc.modelTurn && sc.modelTurn.parts) || []).forEach((p) => {
       if (p.inlineData && p.inlineData.data && !holding) { clearWait(); play(p.inlineData.data); }
@@ -588,6 +609,7 @@
     }));
     toolsBusy = Math.max(0, toolsBusy - 1);
     if (live() && ws === sock) send({ toolResponse: { functionResponses: responses } });
+    if (claimLater && !toolsBusy) { const said = claimLater; claimLater = ''; claimCheck(said); }
     // Kod töğri: «Kod töğri» deyişi uçun biroz kutib, töliq (qulfsiz) suhbat bilan qayta ulanamiz
     if (unlockedNow) {
       setTimeout(() => {
@@ -624,13 +646,13 @@
     if (live()) { utt = { chunks: [], text: t, ended: true }; awaiting = true; sendTyped(t); return; }
     // Aloqa yöq: xabar saqlanadi va ulanişi bilan ketadi
     utt = { chunks: utt ? utt.chunks : [], text: utt && utt.text ? utt.text + '\n' + t : t, ended: true };
-    if (!connecting) { closing = false; retries = 0; connect(true, true); }
+    if (!connecting) { closing = false; retries = 0; modelIx = goodIx; setupFails = 0; connect(true, true); }
   }
 
   /** Yozma gapni Gemini'ga beradi. Kamera yoqiq bölsa — avval kadr (tartib uçun biroz oldinroq) */
   function sendTyped(t) {
     commitTurn();
-    actTools = 0; nudged = false;
+    actTools = 0; nudged = false; fromUser = true; turnAsk = t; claimLater = '';
     turnMe = t; askText = t;
     const sock = ws;
     const go = () => { if (ws === sock) send({ clientContent: { turns: [{ role: 'user', parts: [{ text: t }] }], turnComplete: true } }); };
@@ -649,7 +671,7 @@
     // Aloqa yöq (uzoq jimlik yoki uzilgan): ulanişni boşlaymiz, gapni esa hoziroq yozib boramiz — ulangaç özi ketadi
     if (!ws && !connecting) {
       const wasAsleep = asleep;
-      closing = false; retries = 0;
+      closing = false; retries = 0; modelIx = goodIx; setupFails = 0;
       connect(el('talkLog').children.length > 0, wasAsleep); // şu oynada gaplaşgan bölsak — davom
     }
     if (!mic) { startMic(); toast('🎙 Mikrofon yoqilyapti — yana bir bosing'); return; }
@@ -676,7 +698,7 @@
 
   /** Gap boşlandi: Gemini'ga belgi va (kamera yoqiq bölsa) birinçi kadr */
   function beginTurn() {
-    actTools = 0; nudged = false; // yangi gap: «aytdi-yu, qilmadi» tekşiruvi qaytadan
+    actTools = 0; nudged = false; fromUser = true; turnAsk = ''; claimLater = ''; // yangi gap: «aytdi-yu, qilmadi» tekşiruvi qaytadan
     uttAt = Date.now(); clearTimeout(stallTimer);
     send({ realtimeInput: { activityStart: {} } });
     sendFrame(); startCamLoop();
@@ -711,7 +733,7 @@
     stopCamLoop();
     if (utt) utt.ended = true;
     lastUserAt = Date.now();
-    if (live()) { sendFrame(); awaiting = true; send({ realtimeInput: { activityEnd: {} } }); armStall(); }
+    if (live()) { sendFrame(); awaiting = true; endAt = Date.now(); send({ realtimeInput: { activityEnd: {} } }); armStall(); }
     startWait();
   }
 
@@ -729,11 +751,18 @@
   function armStall() {
     clearTimeout(stallTimer);
     const sock = ws, u = utt;
-    stallTimer = setTimeout(() => {
+    let since = Date.now();
+    const tick = () => {
       if (ws !== sock || !live() || !u || utt !== u || !u.ended || u.viaText || holding || capturing) return;
-      if (gotAt >= uttAt || msgAt < uttAt) return;
+      if (gotAt >= uttAt) return; // Gemini gapni oldi
+      // Sekin internet: gap hali telefondan ketib bölmagan, Gemini uni olmagan — ketgaçgina yana STALL_MS kutamiz
+      if ((sock.bufferedAmount || 0) > 0) since = Date.now();
+      const left = STALL_MS - (Date.now() - since);
+      if (left > 0) { stallTimer = setTimeout(tick, Math.min(left, 1000)); return; }
+      if (msgAt < uttAt) return; // Gemini umuman jim — bu tiqiliş emas (startWait qayta ulaydi)
       audioAsTurn(u);
-    }, STALL_MS);
+    };
+    stallTimer = setTimeout(tick, 1000);
   }
 
   function audioAsTurn(u) {
