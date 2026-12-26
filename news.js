@@ -2,7 +2,8 @@
 // Server: action 'news' (op: overview | refresh | setTime | rate | tts). app.js dagi api(), toast(), esc(), go(), SCREENS dan foydalanadi.
 // 👍/👎 (2026-12-24): har kartada ikkita tugma; bosilgan tugma tanlangan qoladi, ikkinçi marta bosilsa baho bekor (v = 0).
 // «Tingla» (2026-12-26): bugungi eng foydali 3 ta yangilik Solih ovozida (Gemini TTS, Puck). Audio kuniga bir marta
-// yasaladi va qurilmada (IndexedDB) saqlanadi — qayta bosilganda serverga bormaydi. Pauza va töxtatiş bor.
+// yasaladi va qurilmada (IndexedDB, har foydalanuvçiga alohida) saqlanadi — qayta bosilganda serverga bormaydi.
+// Pauza va töxtatiş bor. Jonli suhbat oçilsa yoki ovozli buyruq yozilsa — pauza; ilovadan çiqilsa — töxtaydi.
 (function () {
   const el = (id) => document.getElementById(id);
   let data = null;
@@ -47,6 +48,7 @@
     el('nwRefresh').onclick = refresh;
     el('nwPlay').onclick = onListen;
     el('nwStop').onclick = stopListen;
+    watchListen();
     el('nwTime').onchange = async () => {
       const r = await api('news', { op: 'setTime', time: el('nwTime').value });
       toast(r && r.ok ? r.text : (r && r.error) || 'Saqlanmadi');
@@ -55,12 +57,12 @@
 
   async function load() {
     buildUi();
-    loadSaved();
     try {
       const r = await api('news', { op: 'overview' });
       if (!r || !r.ok) { el('nwList').textContent = (r && r.error) || 'Yuklab bölmadi'; return; }
       data = r;
       render();
+      loadSaved(curUser());
     } catch (e) { el('nwList').textContent = 'Internet yöq'; }
   }
 
@@ -139,11 +141,20 @@
 
   // ---------- «Tingla» ----------
   const AUDIO_DB = 'solih-news';
-  const AUDIO_KEY = 'today';
+  const AUDIO_KEY = 'u:';
   let player = null;  // bitta <audio> (iOS: bir marta foydalanuvçi bosişida «uyğotiladi»)
   let clip = null;    // { day, ids, url } — şu kungi tayyor audio
   let pstate = 'idle'; // idle | loading | playing | paused
-  let dbReady = null; // qurilmadagi audio bir marta, Yangiliklar ekrani birinçi oçilganda öqiladi
+  let dbReady = null; // qurilmadagi audio (foydalanuvçi böyiça bir marta öqiladi)
+  let dbFor = '';     // dbReady qaysi foydalanuvçiniki
+
+  // Audio kimniki: maqola id'si «<foydalanuvçi>:<versiya>:<xeş>» — bitta telefonda ikki kişi kirsa, aralaşmasin
+  const ownerOf = (id) => String(id || '').split(':')[0];
+  const curUser = () => (data && data.items && data.items.length ? ownerOf(data.items[0].id) : '');
+  const isReady = () => !!(clip && data && clip.day === data.today && clip.uid && clip.uid === curUser());
+  // Mikrofon band: Solih bilan jonli suhbat (body.talk-open) yoki ovozli buyruq (#micBtn.rec) — yangilik eşitilmasin
+  const micBusy = () => document.body.classList.contains('talk-open') || !!(el('micBtn') && el('micBtn').classList.contains('rec'));
+  const loggedOut = () => { const l = el('screen-login'); return !!(l && !l.classList.contains('hidden')); };
 
   const mmss = (t) => (isFinite(t) && t > 0 ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : '0:00');
   const listenCount = () => (data ? Math.min(3, data.items.filter((i) => i.day === data.today && i.rate !== -1).length) : 0);
@@ -154,7 +165,7 @@
     if (!box) return;
     const a = player;
     const n = listenCount();
-    const ready = !!(clip && data && clip.day === data.today);
+    const ready = isReady();
     box.className = 'nw-listen ' + pstate + (pstate === 'playing' || pstate === 'paused' ? ' on' : '');
     const btn = el('nwPlay');
     btn.innerHTML = pstate === 'playing' ? IC_PAUSE : IC_PLAY;
@@ -184,13 +195,16 @@
     // iOS «uyğotiş» jimligi (silentUrl) holatga ta'sir qilmaydi — faqat haqiqiy audio
     const real = () => !!(clip && player.src === clip.url);
     player.addEventListener('playing', () => { if (real()) setP('playing'); });
+    // Qulf ekranidan «play» bosilsa ham — suhbat paytida çalinmaydi
+    player.addEventListener('play', () => { if (real() && micBusy()) player.pause(); });
     player.addEventListener('pause', () => { if (real() && pstate !== 'loading') setP(player.ended || player.currentTime === 0 ? 'idle' : 'paused'); });
     player.addEventListener('ended', () => { if (!real()) return; player.currentTime = 0; setP('idle'); });
     player.addEventListener('timeupdate', () => { if (real() && (pstate === 'playing' || pstate === 'paused')) renderListen(); });
     player.addEventListener('error', () => {
       if (pstate === 'loading' || !real()) return;
       // Saqlangan audio buzilgan bölsa — keyingi safar qayta yasaladi
-      clip = null; dbPut(null); setP('idle'); toast('Audio öqilmadi, qayta urinib köring');
+      const uid = clip.uid;
+      clip = null; dbPut(uid, null); setP('idle'); toast('Audio öqilmadi, qayta urinib köring');
     });
     return player;
   }
@@ -245,10 +259,11 @@
       const rate = Number((String(parts[0].inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1]) || 24000;
       bytes = wavWrap(pcm, rate);
     }
-    return { day: r.day, ids: r.ids || [], type: 'audio/wav', buf: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
+    const ids = r.ids || [];
+    return { uid: ownerOf(ids[0]), day: r.day, ids, type: 'audio/wav', buf: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
   }
 
-  // IndexedDB: bitta yozuv (bugungi audio). Xato bölsa jim — audio faqat şu sessiyada qoladi
+  // IndexedDB: bitta yozuv — oxirgi foydalanuvçining bugungi audiosi (kalit 'u:<id>'). Xato bölsa jim — audio faqat şu sessiyada
   function dbOpen() {
     return new Promise((res, rej) => {
       try {
@@ -259,27 +274,34 @@
       } catch (e) { rej(e); }
     });
   }
-  async function dbGet() {
+  async function dbGet(uid) {
+    if (!uid) return null;
     try {
       const db = await dbOpen();
-      return await new Promise((res) => { const q = db.transaction('audio').objectStore('audio').get(AUDIO_KEY); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); });
+      return await new Promise((res) => { const q = db.transaction('audio').objectStore('audio').get(AUDIO_KEY + uid); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); });
     } catch (e) { return null; }
   }
-  async function dbPut(v) {
+  /** v bölsa — boşqa yozuvlar öçirilib, faqat şu saqlanadi (telefonda ~5 MB dan oşmasin); v = null — öçiriş */
+  async function dbPut(uid, v) {
+    if (!uid) return;
     try {
       const db = await dbOpen();
-      await new Promise((res) => { const t = db.transaction('audio', 'readwrite'); const st = t.objectStore('audio'); if (v) st.put(v, AUDIO_KEY); else st.delete(AUDIO_KEY); t.oncomplete = res; t.onerror = res; t.onabort = res; });
+      await new Promise((res) => { const t = db.transaction('audio', 'readwrite'); const st = t.objectStore('audio'); if (v) { st.clear(); st.put(v, AUDIO_KEY + uid); } else st.delete(AUDIO_KEY + uid); t.oncomplete = res; t.onerror = res; t.onabort = res; });
     } catch (e) { /* jim */ }
   }
 
   function useClip(c) {
     if (clip && clip.url) URL.revokeObjectURL(clip.url);
-    clip = { day: c.day, ids: c.ids || [], url: URL.createObjectURL(new Blob([c.buf], { type: c.type || 'audio/wav' })) };
+    clip = { uid: c.uid, day: c.day, ids: c.ids || [], url: URL.createObjectURL(new Blob([c.buf], { type: c.type || 'audio/wav' })) };
   }
 
-  /** Qurilmadagi audio (bir marta): bugungisi bölsa, bosilganda serverga bormay darhol çalinadi */
-  function loadSaved() {
-    if (!dbReady) dbReady = dbGet().then((c) => { if (c && c.day && c.buf && !clip) { useClip(c); renderListen(); } }).catch(() => {});
+  /** Qurilmadagi audio (foydalanuvçi böyiça bir marta): bugungisi bölsa, bosilganda serverga bormay darhol çalinadi */
+  function loadSaved(uid) {
+    if (!uid) return Promise.resolve();
+    if (dbFor !== uid || !dbReady) {
+      dbFor = uid;
+      dbReady = dbGet(uid).then((c) => { if (c && c.uid === uid && c.day && c.buf && !(clip && clip.uid === uid)) { useClip(c); renderListen(); } }).catch(() => {});
+    }
     return dbReady;
   }
 
@@ -292,7 +314,7 @@
       if ('mediaSession' in navigator) {
         try {
           navigator.mediaSession.metadata = new MediaMetadata({ title: 'Bugungi yangiliklar', artist: 'Solih', album: 'Personal App' });
-          navigator.mediaSession.setActionHandler('play', () => a.play());
+          navigator.mediaSession.setActionHandler('play', () => { if (!micBusy()) a.play().catch(() => {}); });
           navigator.mediaSession.setActionHandler('pause', () => a.pause());
           navigator.mediaSession.setActionHandler('stop', stopListen);
         } catch (e) { /* ba'zi amallar qöllanmaydi */ }
@@ -309,21 +331,25 @@
     const a = audioEl();
     if (pstate === 'loading') return;
     if (pstate === 'playing') { a.pause(); return; }
-    if (pstate === 'paused') { a.play().catch(() => {}); return; }
+    if (pstate === 'paused') { if (!micBusy()) a.play().catch(() => {}); return; }
+    if (micBusy()) return;
     // Bugungi audio tayyor — play() şu bosişning özida (iOS ruxsati uçun kutişsiz)
-    if (clip && data && clip.day === data.today) return startClip();
+    if (isReady()) return startClip();
     unlock(a);
     setP('loading');
     try {
-      await loadSaved();
-      if (!(clip && data && clip.day === data.today)) {
+      await loadSaved(curUser());
+      if (!isReady()) {
         const r = await api('news', { op: 'tts' });
         if (!r || !r.ok) throw new Error((r && r.error) || 'Ovoz tayyorlanmadi');
         const c = toClip(r);
         useClip(c);
-        dbPut(c);
+        dbPut(c.uid, c);
       }
       setP('idle');
+      // Kutiş paytida ilovadan çiqilgan, Solih bilan suhbat oçilgan yoki ovozli buyruq yozilayotgan bölsa — özi boşlanmaydi
+      if (loggedOut() || !isReady()) return;
+      if (micBusy()) { toast('Yangiliklar ovozi tayyor: suhbatdan keyin «Tingla»ni bosing'); return; }
       await startClip();
     } catch (e) {
       setP('idle');
@@ -336,6 +362,28 @@
     player.pause();
     try { player.currentTime = 0; } catch (e) { /* hali yuklanmagan */ }
     setP('idle');
+  }
+
+  /**
+   * Bir marta (ekran birinçi oçilganda): suhbat oçilsa yoki ovozli buyruq yozilsa — pauza (mikrofon yangilikni
+   * eşitib, Solih unga javob bermasin); kiriş ekrani çiqsa (çiqiş yoki muddat tugaşi) — töxtatiş va xotiradan
+   * öçiriş, keyingi foydalanuvçiga qolmasin. suhbat.js / app.js'ga tegilmaydi — faqat class'lar kuzatiladi.
+   */
+  let watching = false;
+  function watchListen() {
+    if (watching || typeof MutationObserver === 'undefined') return;
+    watching = true;
+    const onMic = () => { if (player && pstate === 'playing' && micBusy()) player.pause(); };
+    const opts = { attributes: true, attributeFilter: ['class'] };
+    new MutationObserver(onMic).observe(document.body, opts);
+    if (el('micBtn')) new MutationObserver(onMic).observe(el('micBtn'), opts);
+    if (el('screen-login')) new MutationObserver(() => {
+      if (!loggedOut()) return;
+      stopListen();
+      if (clip && clip.url) URL.revokeObjectURL(clip.url);
+      clip = null; dbReady = null; dbFor = '';
+      if (player) { player.removeAttribute('src'); try { player.load(); } catch (e) { /* jim */ } }
+    }).observe(el('screen-login'), opts);
   }
 
   window.loadNews = load;
