@@ -34,6 +34,13 @@
     mac_command: ['grid', 'Kompyuterga buyruq beryapti']
   };
   const WRITE_TOOLS = ['add_task', 'move_task', 'set_task_status', 'change_block', 'set_week_goals'];
+  // «Aytdi-yu, qilmadi» tekşiruvi (Abdulloh, 2026-12-26: «vazifani qilmayapti»): Solih «qöşdim», «köçirdim» desa-yu,
+  // gapingizdan keyin birorta amal quroli çaqirilmagan bölsa — unga bitta yaşirin «[TEKŞIRUV]» xabari ketadi: yo bajaradi, yo halol aytadi
+  const DO_TOOLS = WRITE_TOOLS.concat(['add_expense', 'add_income', 'sport_log', 'health_log', 'mac_command', 'mac_stop', 'leave_message']);
+  const CLAIM_RE = /(qosh(ib qoy)?dim|qoydim|yoz(ib qoy)?dim|kochir(ib qoy)?dim|saqla(b qoy)?dim|belgila(b qoy)?dim|bekor qil(ib qoy)?dim|ozgartir(ib qoy)?dim|yubor(ib qoy)?dim|och(ib qoy)?dim)/;
+  const CLAIM_GAP_MS = 90000; // şunça vaqt içida haqiqiy amal bölgan bölsa — «Ha, qöşdim» kabi eslatiş, tekşirmaymiz
+  /** Transkripsiya eski yoki yangi yozuvda, tutuq belgili/belgisiz keladi — bitta körinişga keltiramiz */
+  const fold = (s) => String(s || '').toLowerCase().replace(/[ʻʼ'‘’`]/g, '').replace(/ö/g, 'o').replace(/ğ/g, 'g').replace(/ş/g, 'sh').replace(/ç/g, 'ch');
   const WORKLET = "class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('pcm-cap',P);";
   const el = (id) => document.getElementById(id);
 
@@ -67,6 +74,7 @@
   let lastBot = '';               // Solihning oxirgi gapi (tuzatişga kontekst)
   let logBusy = null;             // yuborilayotgan sörov
   let resumeNext = false;         // keyingi ulaniş — davom (salomsiz)
+  let greeted = false;            // şu oynada Solih salom berdimi (birinçi ulanişlar rad etilsa ham salom yöqolmasin)
   let retries = 0;                // ketma-ket avtomatik qayta ulanişlar
   // Uzilmaslik (Abdulloh talabi, 2026-12-23: «uzun gapda ham uzilmasin»). Google har ulanişni ~10 daqiqada yopadi —
   // biz böş paytda jimgina yangisiga ötamiz; aloqa gap ustida uzilsa, öşa gap yangi ulanişda qayta yuboriladi.
@@ -75,6 +83,11 @@
   const LINK_MS = 15000;          // ulaniş şunçada tayyor bölmasa — qayta urinamiz
   const DEAD_MS = 8000;           // gapdan keyin Gemini'dan birorta ham belgi yöq — aloqa «ölik» (tarmoq almaşgan)
   const UTT_MAX = 3000;           // saqlanadigan gap: eng köpi 5 daqiqa (100 ms böläklar)
+  // Model (2026-12-26): Google eski 3.1 ni öçiryapti → asosiy 3.8. 3.8 sozlamani ketma-ket 2 marta qabul qilmasa — şu oynada zaxira 3.1
+  const MODELS = ['gemini-3.8-live', 'gemini-3.1-flash-live-preview'];
+  // 3.8 ba'zan ovozli gapni «eşitib» (ACTIVITY_START) javobsiz qoladi (forum, 2026-11). Şunda öşa ovozni matnli navbat (clientContent) bilan qayta beramiz
+  const STALL_MS = 5000;          // gap tugaganidan keyin şunça kutamiz: na matni, na javob kelsa — «tiqilib qoldi»
+  const STALL_MAX = 450;          // qayta beriladigan ovoz: oxirgi ~45 soniya (100 ms böläklar)
   let connecting = false;         // ulaniş ketyapti (yoki qayta urinişni kutyapti)
   let connSeq = 0;                // eskirgan ulanişni ajratiş uçun raqam
   let openedAt = 0;               // joriy aloqa qaçon tayyor böldi
@@ -88,12 +101,19 @@
   let toolsBusy = 0;              // bajarilayotgan qurollar
   let toldLost = false;           // «Aloqa uzildi» deb aytdikmi
   let msgAt = 0, heardAt = 0;     // Gemini'dan oxirgi xabar (har qanday) va Solihdan oxirgi böläk (ovoz, matn) vaqti
+  let gotAt = 0, uttAt = 0;       // Gemini gapni tuşunganining belgisi (matni, javob, qurol) va joriy gap boşlangan vaqt
+  let stallTimer = null;
+  let modelIx = 0, setupFails = 0; // joriy model (MODELS) va sozlama ketma-ket necha marta rad etildi
   let handleAt = 0, answerAt = 0; // sessiya kaliti va Solihning oxirgi javobi (ovoz yoki amal) qaçon keldi
   let retryTimer = null, renewTimer = null, deadTimer = null;
   let utt = null;                 // javobi hali kelmagan gap: { chunks: [ovoz böläklari], text, ended }
   let lastUserAt = 0;             // Abdulloh oxirgi marta qaçon gapirdi yoki yozdi
   let guest = false;              // mehmon rejimi: Face ID tasdiqlanmadi
   let analyser = null;            // Solih ovozi balandligi (gologramma oğzi uçun)
+  let actTools = 0, doneAt = 0;   // oxirgi gapingizdan keyin çaqirilgan amal qurollari; oxirgi muvaffaqiyatli amal vaqti
+  let nudged = false;             // şu gapga «[TEKŞIRUV]» yuborildimi (bir gapga bir marta)
+  let reports = 0;                // şu oynada serverga yozilgan aloqa xatolari (/xatolar)
+  let wake = null;                // ekranni yoqiq tutiş (Screen Wake Lock)
   // 2026-12-07: iPhone'da xotira yetmay sahifa yopildi — gologramma yengil (canvas) versiyasigaça öçiq
   const HOLO_ON = true;
   const holo = () => (HOLO_ON && window.SolihHolo) || null;
@@ -186,6 +206,8 @@
     guest = false;
     dropLink();
     retries = 0; resumeHandle = null; handleAt = answerAt = 0; lastUserAt = Date.now();
+    actTools = 0; doneAt = 0; nudged = false; reports = 0; modelIx = 0; setupFails = 0; greeted = false;
+    keepAwake();
     startMic();
     connect();
   }
@@ -193,7 +215,7 @@
   /** Ulaniş holatini tozalaydi (yangi suhbat, yopiş, xato) */
   function dropLink() {
     connSeq++;
-    clearTimeout(retryTimer); clearInterval(renewTimer);
+    clearTimeout(retryTimer); clearInterval(renewTimer); clearTimeout(stallTimer);
     connecting = false; renewSoon = false; asleep = false; awaiting = false; toldLost = false; toolsBusy = 0; utt = null;
     ws = null; ready = false;
   }
@@ -210,6 +232,7 @@
     const old = ws;
     dropLink(); resumeHandle = null;
     if (old) { try { old.close(1000, 'yopildi'); } catch (e) { /* */ } }
+    letSleep();
     el('talk').classList.add('hidden');
     document.body.classList.remove('talk-open');
     if (holo()) { holo().table(null); holo().unmount(); }
@@ -225,11 +248,46 @@
 
   function fail(text) {
     const unsent = !!utt;
+    report('fail', { note: text });
     resetHold();
     dropLink();
     setState('off', 'Ulanmagan');
     bubble('sys', text + (unsent ? ' Oxirgi gapingiz yetib bormadi, uni qayta ayting.' : ''));
     stopPlayback();
+  }
+
+  /**
+   * Haqiqiy uziliş sababini serverga yozamiz — /xatolar va /tekşir'da «live …» bölib körinadi (Google kodi va sababi, internet bormi).
+   * Oddiy 10 daqiqalik almaşinuv yozilmaydi. Bitta oynada eng köpi 12 ta.
+   */
+  function report(kind, o) {
+    if (reports >= 12) return;
+    reports++;
+    try { api('liveErr', Object.assign({ kind: kind, online: navigator.onLine !== false }, o || {})).catch(() => {}); } catch (e) { /* */ }
+  }
+
+  // Ekran özi öçmasin: iPhone qulflansa ilova fonga ketadi va suhbat yopiladi. Uzoq jimlikda (uyqu) qöyib yuboramiz — batareya
+  async function keepAwake() {
+    if (wake || !navigator.wakeLock || el('talk').classList.contains('hidden')) return;
+    try {
+      const w = await navigator.wakeLock.request('screen');
+      if (el('talk').classList.contains('hidden') || wake) { w.release().catch(() => {}); return; }
+      wake = w;
+      w.addEventListener('release', () => { if (wake === w) wake = null; });
+    } catch (e) { /* ruxsat yöq yoki quvvatni tejaş rejimi — odatdagidek */ }
+  }
+  function letSleep() { const w = wake; wake = null; if (w) w.release().catch(() => {}); }
+
+  /** Solih amal bajarilganini aytdi, lekin gapingizdan keyin birorta amal quroli çaqirilmadi — bir marta yaşirin tekşiruv */
+  function claimCheck(said) {
+    if (nudged || guest || !live() || holding || capturing || utt || toolsBusy) return;
+    if (actTools || Date.now() - doneAt < CLAIM_GAP_MS || !CLAIM_RE.test(fold(said))) return;
+    nudged = true;
+    const quote = String(said).replace(/\s+/g, ' ').trim().slice(-160);
+    report('amal', { note: 'Solih: «' + quote + '» — qurol çaqirilmadi' });
+    logQueue.push({ who: 'tool', text: 'tekşiruv: Solih «' + quote.slice(-80) + '» dedi, lekin qurol çaqirilmagan edi (amal bajarilmagan)' });
+    awaiting = true; heardAt = Date.now(); // holat özgarmaydi: Solih jim qolişi ham mumkin (amal oldin bajarilgan bölsa)
+    send({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[TEKŞIRUV] Sen hozir amal bajarilganini aytding («' + quote.slice(-100) + '»), lekin oxirgi gapimdan keyin hech qanday qurol çaqirilmadi — demak u BAJARILMAGAN. Men rozi bölgan bölsam, hoziroq tegişli qurolni çaqir va natijasini ayt. Rozilik bölmagan bölsa, «hali qilmadim» deb qisqa ayt va söra. Bu amal oldinroq qurol bilan haqiqatan bajarilgan bölsa — hech narsa dema.' }] }], turnComplete: true } });
   }
 
   // ---------- Ulaniş ----------
@@ -256,7 +314,7 @@
     };
     // ptt: true — server ruxsatnomada avtomatik "gap tugadi" aniqlaşni öçiradi
     const ask = (handle) => Promise.race([
-      api('liveToken', Object.assign({ voice: VOICE, style: STYLE, ptt: true, guest: guest, mode: talkMode }, handle ? { resumeHandle: handle, resumeTag: resumeTag } : {})),
+      api('liveToken', Object.assign({ voice: VOICE, style: STYLE, ptt: true, guest: guest, mode: talkMode, model: MODELS[modelIx] }, handle ? { resumeHandle: handle, resumeTag: resumeTag } : {})),
       pause(LINK_MS).then(() => { const e = new Error('Internet juda sekin'); e.offline = true; throw e; })
     ]);
     let r, resumed = false;
@@ -300,7 +358,14 @@
     setTimeout(() => { if (ws === sock && !ready) relink(); }, LINK_MS);
     sock.onclose = (ev) => {
       if (ws !== sock) return; // eski aloqa
-      if (opened && !ready) resumeHandle = null; // Google kalitni qabul qilmadi — keyingi safar yangi sessiya
+      const info = { code: ev.code, reason: ev.reason || '', model: r.model, resumed: resumed };
+      if (!opened) report('ulanmadi', info); // Google serveriga umuman ulanib bölmadi (odatda internet)
+      else if (!ready) { // Google sozlamani qabul qilmadi — keyingi safar yangi sessiya
+        resumeHandle = null; report('setup', info);
+        // Şu model ketma-ket rad etyapti — şu oynada zaxira modelga ötamiz (kalit modelga bog'liq, şuning uçun yangi sessiya)
+        if (++setupFails >= 2 && modelIx < MODELS.length - 1) { modelIx++; setupFails = 0; resumeTag = null; }
+      }
+      else if (!renewSoon) report('uzildi', Object.assign(info, { secs: (Date.now() - openedAt) / 1000 })); // «tugayapti» ogohlantirişisiz uzildi
       if (ready && Date.now() - openedAt > 60000) retries = 0;
       ws = null; ready = false;
       lost(ev.reason);
@@ -313,7 +378,7 @@
     if (cut) resumeHandle = null;    // kalitda bu savol ham, bajarilgan amal ham yöq — xotirali yangi sessiya oçamiz
     clearInterval(renewTimer);
     connecting = false; renewSoon = false; awaiting = false;
-    if (!holding && !utt && Date.now() - lastUserAt > IDLE_MS) { asleep = true; idleState(); return; }
+    if (!holding && !utt && Date.now() - lastUserAt > IDLE_MS) { asleep = true; letSleep(); idleState(); return; }
     if (retries >= RETRY_MS.length || document.visibilityState !== 'visible') {
       fail('Aloqa uzildi' + (reason ? ' (' + reason + ')' : '') + '. Qayta ulaniş uçun doirani bosing.');
       return;
@@ -358,7 +423,7 @@
     const old = ws;
     ws = null; ready = false; renewSoon = false;
     try { old.close(1000, 'yangilaş'); } catch (e) { /* */ }
-    if (Date.now() - lastUserAt > IDLE_MS) { asleep = true; idleState(); return; }
+    if (Date.now() - lastUserAt > IDLE_MS) { asleep = true; letSleep(); idleState(); return; }
     connect(true, true);
   }
 
@@ -377,6 +442,7 @@
       if (!utt.ended) return;
       stopCamLoop();
       send({ realtimeInput: { activityEnd: {} } });
+      armStall();
     }
     if (utt.text) sendTyped(utt.text);
     awaiting = true;
@@ -433,12 +499,15 @@
 
   function onServer(m) {
     msgAt = Date.now();
+    const sc0 = m.serverContent;
+    if (m.toolCall || (sc0 && (sc0.modelTurn || sc0.turnComplete || sc0.interrupted || (sc0.inputTranscription && sc0.inputTranscription.text) || (sc0.outputTranscription && sc0.outputTranscription.text)))) gotAt = msgAt;
     const ru = m.sessionResumptionUpdate;
     if (ru && ru.resumable && ru.newHandle) { resumeHandle = ru.newHandle; resumeTag = sessTag; handleAt = msgAt; }
     if (m.goAway) { renewLater(); return; }
     if (m.setupComplete) {
-      ready = true; connecting = false; openedAt = Date.now();
-      const again = resumeNext;
+      ready = true; connecting = false; openedAt = Date.now(); setupFails = 0;
+      // Oldingi ulanişlar sozlamada rad etilgan bölsa, salom hali yöq: gap ham bölmasa — bu ham suhbat boşi
+      const again = resumeNext && (greeted || !!utt);
       resumeNext = false;
       if (again) {
         // Qayta ulandik: salom yöq, Solih suhbatni biladi
@@ -447,10 +516,11 @@
         if (toldLost) { toldLost = false; bubble('sys', guest ? 'Aloqa tiklandi' : 'Aloqa tiklandi — davom eting'); }
         return;
       }
+      toldLost = false;
       idleState();
       if (talkMode === 'weekly' && weekly && holo()) holo().weekPanel(weekly);
       // Solih suhbatni özi boşlaydi: bugun gaplaşmagan bölsangiz — salom, aks holda «Ha, eşitaman» (bu matn ekranda körinmaydi)
-      awaiting = true; heardAt = Date.now();
+      awaiting = true; heardAt = Date.now(); greeted = true;
       send({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[BOŞLANDI]' }] }], turnComplete: true } });
       return;
     }
@@ -468,10 +538,12 @@
       if (p.inlineData && p.inlineData.data && !holding) { clearWait(); play(p.inlineData.data); }
     });
     if (sc.turnComplete) {
+      const said = turnBot;
       meUi = null; botUi = null;
       commitTurn();
       retries = 0; awaiting = false;
       if (!sources.length && !holding && el('talk').dataset.state === 'thinking') idleState();
+      claimCheck(said);
       renew();
     }
   }
@@ -485,13 +557,14 @@
     const sock = ws;
     toolsBusy++;
     const responses = await Promise.all(calls.map(async (fc) => {
+      if (DO_TOOLS.indexOf(fc.name) !== -1) actTools++; // amal quroli çaqirildi — «aytdi-yu, qilmadi» emas
       const lb = TOOL_LABELS[fc.name] || ['sparkles', fc.name];
       chip(lb[0], lb[1]);
       if (holo()) holo().gesture(fc.name === 'get_day_plan' || fc.name === 'check_time' ? 'point' : 'think');
       if (fc.name === 'get_day_plan' && fc.args && fc.args.date) holoTable('day', String(fc.args.date));
       let result;
       try {
-        const r = await api('liveTool', { name: fc.name, args: fc.args || {} });
+        const r = await api('liveTool', { name: fc.name, args: fc.args || {}, model: MODELS[modelIx] });
         result = r.result || r.error || 'Javob yöq';
         if (fc.name === 'verify_code' && r.unlocked) { unlockedNow = true; resumeHandle = null; sessTag = r.resumeTag || null; }
         // Moliya / Mac amali: ekranda tasdiq kartasi «Bekor qiliş» tugmasi bilan
@@ -502,6 +575,7 @@
       } catch (e) {
         result = 'XATO: ' + e.message;
       }
+      if (DO_TOOLS.indexOf(fc.name) !== -1 && !/^XATO|topilmadi|Saqlanmadi|Yozilmadi|Bajarilmadi|Nomalum/.test(String(result))) doneAt = Date.now();
       if (WRITE_TOOLS.indexOf(fc.name) !== -1) {
         const okRes = !/^XATO|topilmadi|Saqlanmadi/.test(result);
         if (okRes) { changed = true; haptic('success'); }
@@ -540,6 +614,7 @@
     if (!t) return;
     if (!live() && connecting && !resumeNext) { toast('⚠️ Solih hali ulanmagan'); return; } // birinçi ulaniş
     lastUserAt = Date.now();
+    keepAwake();
     stopPlayback();
     meUi = null; botUi = null;
     bubble('me', t);
@@ -555,6 +630,7 @@
   /** Yozma gapni Gemini'ga beradi. Kamera yoqiq bölsa — avval kadr (tartib uçun biroz oldinroq) */
   function sendTyped(t) {
     commitTurn();
+    actTools = 0; nudged = false;
     turnMe = t; askText = t;
     const sock = ws;
     const go = () => { if (ws === sock) send({ clientContent: { turns: [{ role: 'user', parts: [{ text: t }] }], turnComplete: true } }); };
@@ -569,6 +645,7 @@
     haptic('light');
     if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
     lastUserAt = Date.now();
+    keepAwake();
     // Aloqa yöq (uzoq jimlik yoki uzilgan): ulanişni boşlaymiz, gapni esa hoziroq yozib boramiz — ulangaç özi ketadi
     if (!ws && !connecting) {
       const wasAsleep = asleep;
@@ -599,6 +676,8 @@
 
   /** Gap boşlandi: Gemini'ga belgi va (kamera yoqiq bölsa) birinçi kadr */
   function beginTurn() {
+    actTools = 0; nudged = false; // yangi gap: «aytdi-yu, qilmadi» tekşiruvi qaytadan
+    uttAt = Date.now(); clearTimeout(stallTimer);
     send({ realtimeInput: { activityStart: {} } });
     sendFrame(); startCamLoop();
   }
@@ -632,7 +711,7 @@
     stopCamLoop();
     if (utt) utt.ended = true;
     lastUserAt = Date.now();
-    if (live()) { sendFrame(); awaiting = true; send({ realtimeInput: { activityEnd: {} } }); }
+    if (live()) { sendFrame(); awaiting = true; send({ realtimeInput: { activityEnd: {} } }); armStall(); }
     startWait();
   }
 
@@ -640,6 +719,33 @@
     clearTimeout(armTimer); clearTimeout(tailTimer); clearWait();
     holding = false; capturing = false; started = false; pending = [];
     stopCamLoop();
+  }
+
+  /**
+   * Gap ketdi, Gemini aloqada (xabar keldi), lekin na gap matni, na javob, na qurol — 3.8 ning «tiqilib qoliş» holati.
+   * Öşa ovozni bir marta matnli navbat (clientContent, inlineData) bilan qayta beramiz: forumda bu yöl doim javob olgan.
+   * Gemini umuman jim bölsa (aloqa ölik) — bu emas, startWait'dagi qayta ulaniş işlaydi.
+   */
+  function armStall() {
+    clearTimeout(stallTimer);
+    const sock = ws, u = utt;
+    stallTimer = setTimeout(() => {
+      if (ws !== sock || !live() || !u || utt !== u || !u.ended || u.viaText || holding || capturing) return;
+      if (gotAt >= uttAt || msgAt < uttAt) return;
+      audioAsTurn(u);
+    }, STALL_MS);
+  }
+
+  function audioAsTurn(u) {
+    const parts = u.chunks.slice(-STALL_MAX);
+    if (!parts.length) return;
+    u.viaText = true;
+    let bin = '';
+    for (let i = 0; i < parts.length; i++) bin += atob(parts[i]);
+    report('stall', { model: MODELS[modelIx], note: Math.round(bin.length / 32000) + ' s ovoz matnli navbat bilan qayta berildi' });
+    if (!turnMeUis.length) bubble('me', '🎙 …');
+    awaiting = true; heardAt = Date.now();
+    send({ clientContent: { turns: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/pcm;rate=' + IN_RATE, data: btoa(bin) } }] }], turnComplete: true } });
   }
 
   /** Javob uzoq kelmasa — Abdullohga aytamiz */
