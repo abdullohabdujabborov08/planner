@@ -1,6 +1,6 @@
 // Service worker: ilova qobiğini (HTML, CSS, JS, ikonkalar) saqlaydi, internet yöq bölsa ham oçiladi.
 // Ma'lumot (reja) bu yerda saqlanmaydi — u app.js'dagi localStorage keşida.
-const CACHE = 'solih-shell-v92';
+const CACHE = 'solih-shell-v93';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'suhbat.js', 'suhbat.css', 'face.js', 'ilova.js', 'ilova.css', 'bolim.js', 'bolim.css', 'ios.css', 'goya.js', 'goya.css', 'fin.js', 'fin.css', 'fin3.js', 'fin3.css', 'goya4.js', 'goya4.css', 'shell.js', 'shell.css', 'sport.js', 'sport.css', 'study.js', 'study.css', 'health.js', 'health.css', 'goals.js', 'goals.css', 'sales.js', 'sales.css', 'news.js', 'news.css', 'daftar.css', 'macv2.css', 'macv2.js', 'holo.js', 'holo/base.jpg', 'holo/head.jpg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/logo.svg'];
 // Yuz taniş kutubxonasi (face/, ~8 MB) — alohida keşda: ilova yangilanganda qayta yuklanmaydi. face/ özgarsa, raqamni oşiring.
 const FACE_CACHE = 'solih-face-1';

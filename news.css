@@ -33,3 +33,21 @@
 .nw-rb.up.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .nw-rb.down.on { background: rgba(180, 35, 24, .08); border-color: var(--bad, #B42318); color: var(--bad, #B42318); }
 .nw-rb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* «Tingla»: bugungi eng foydali 3 ta yangilik ovozda */
+.nw-listen { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.nw-play { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; overflow: visible; -webkit-tap-highlight-color: transparent; }
+.nw-play .i { width: 22px; height: 22px; }
+.nw-play:disabled { background: var(--surface-2, #EAF1F6); color: var(--muted); cursor: default; }
+.nw-listen.loading .nw-play { background: var(--accent); color: var(--accent-ink); opacity: .85; }
+.nw-listen.loading .nw-play::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid transparent; border-top-color: var(--accent); animation: nw-spin 1s linear infinite; }
+@keyframes nw-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .nw-listen.loading .nw-play::after { animation: none; border-color: var(--line-2, rgba(10,65,116,.35)); } }
+.nw-pl-info { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.nw-pl-info b { color: var(--text); font-size: 15px; line-height: 1.3; }
+.nw-pl-info small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.nw-prog { height: 4px; margin-top: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.nw-prog i { display: block; width: 0; height: 100%; background: var(--accent); transition: width .25s linear; }
+.nw-stop { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nw-stop .i { width: 18px; height: 18px; }
+.nw-listen:not(.on) .nw-prog, .nw-listen:not(.on) .nw-stop { display: none; }
+.nw-play:focus-visible, .nw-stop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
