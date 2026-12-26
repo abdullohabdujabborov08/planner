@@ -28,3 +28,35 @@
 .bolim-stop { flex: none; min-width: 44px; height: 44px; margin-right: -6px; border: 0; border-radius: 12px; background: none; color: var(--c5); display: grid; place-items: center; padding: 0 8px; font-size: 13px; font-weight: 600; }
 .bolim-stop.ask { background: var(--surface-2); color: var(--c7); }
 .bolim-stop:active:not(:disabled) { transform: scale(.9); }
+/* Seriya: olov belgisi va 30 kunlik kalendar */
+.fire { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 13px; font-weight: 700; color: #A9680B; vertical-align: middle; }
+.fire-i { width: 15px; height: 15px; fill: #D69A2D; }
+.fire-btn { margin-left: auto; min-height: 44px; min-width: 44px; padding: 0 8px; border: 0; background: none; }
+.bolim-h { display: flex; align-items: center; }
+#skBody { display: grid; gap: 12px; padding-bottom: 8px; }
+.st-top { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #001D39; }
+.st-top .fire-i.big { width: 24px; height: 24px; fill: #D69A2D; } .st-top b { font-weight: 700; color: #A9680B; }
+.st-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.st-wd { text-align: center; font-size: 13px; color: #526578; font-weight: 600; }
+.st-c { aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.st-c.on { background: #0A4174; color: #fff; font-weight: 600; }
+.st-c.miss { background: #fff; color: #526578; border: 1px solid rgba(0,29,57,.12); }
+.st-c.none { background: #EAF1F6; color: #7F97AB; }
+.st-c.today { outline: 2px solid #49769F; outline-offset: 1px; }
+.st-sum { margin: 0; font-size: 14px; color: #001D39; font-weight: 600; }
+.st-leg { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: #526578; }
+.st-leg i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 4px; vertical-align: -2px; }
+.st-leg i.on { background: #0A4174; } .st-leg i.miss { background: #fff; border: 1px solid rgba(0,29,57,.2); } .st-leg i.none { background: #EAF1F6; }
+/* «Hozir nima qilay?» */
+.now-btn { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 10px 0 0; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(10,65,116,.18); background: #fff; color: #0A4174; font: 600 16px/1.2 inherit; text-align: left; box-shadow: 0 1px 2px rgba(0,29,57,.05); }
+.now-btn span { flex: 1; } .now-btn .chev { color: #8AA3B8; }
+.now-card { margin-top: 8px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid rgba(0,29,57,.06); box-shadow: 0 1px 2px rgba(0,29,57,.05), 0 8px 24px -14px rgba(0,29,57,.18); display: grid; gap: 8px; }
+.now-head { display: flex; align-items: center; justify-content: space-between; }
+.now-head small { font-size: 13px; color: #526578; font-weight: 500; }
+.now-x { width: 36px; height: 36px; min-height: 36px; }
+.now-title { font-size: 18px; font-weight: 650; color: #001D39; line-height: 1.25; }
+.now-card .chip { justify-self: start; display: inline-flex; padding: 5px 10px; border-radius: 999px; background: rgba(10,65,116,.08); color: #0A4174; font-size: 13px; font-weight: 600; }
+.now-reason, .now-wait { margin: 0; font-size: 14.5px; line-height: 1.4; color: #526578; }
+.now-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.now-acts button { min-height: 46px; justify-content: center; }
+.now-acts:has(> :only-child) { grid-template-columns: 1fr; }

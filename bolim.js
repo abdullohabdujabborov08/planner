@@ -57,6 +57,8 @@
 
   function close() { el('bolimSheet').classList.add('hidden'); }
 
+  let recData = null;
+
   async function load() {
     const my = kind;
     if (my === 'rec') {
@@ -64,7 +66,7 @@
       try {
         const r = await api('recurring');
         if (r && r.ok && Array.isArray(r.items)) {
-          if (my === kind) { el('bolimBody').innerHTML = renderRecApi(r); bindStop(); }
+          if (my === kind) { recData = r; el('bolimBody').innerHTML = renderRecApi(r); bindStop(); bindStreak(); }
           return;
         }
       } catch (e) { /* eski server — pastdagi yöl */ }
@@ -115,7 +117,7 @@
   function renderRecApi(r) {
     const now = nowHM();
     const pr = r.prayer || {};
-    let html = '<h3 class="bolim-h"><svg class="i"><use href="#i-moon"/></svg>Bugungi namoz vaqtlari</h3>';
+    let html = '<h3 class="bolim-h"><svg class="i"><use href="#i-moon"/></svg>Bugungi namoz vaqtlari' + (pr.streak && pr.streak.count ? '<button type="button" class="fire-btn" data-sid="prayer">' + fire(pr.streak.count) + '</button>' : '') + '</h3>';
     if (pr.enabled === false) html += '<p class="bolim-empty">Namoz vaqtlari öçirilgan. Sozlamalardan yoqişingiz mumkin.</p>';
     else if (pr.today && pr.today.length) {
       html += '<div class="namoz">' + pr.today.map((p) => '<div class="namoz-i' + (p.time < now ? ' past' : '') + '"><b>' + esc(p.name) + '</b><span>' + esc(p.time) + '</span></div>').join('') + '</div>';
@@ -124,17 +126,65 @@
     html += '<h3 class="bolim-h"><svg class="i"><use href="#i-repeat"/></svg>Har kungi va haftalik işlar</h3>';
     html += items.length
       ? items.map((x) => '<div class="bolim-row" data-id="' + esc(x.id) + '"><span class="time">' + esc(x.time || '—') + '</span>' +
-        '<span class="bolim-t"><b>' + esc(x.title) + '</b><em>' + esc(x.ruleText || '') + (x.duration ? ' · ' + dur(x.duration) : '') + '</em>' + streak(x.streak) + '</span>' +
+        '<span class="bolim-t" data-sid="' + esc(x.id) + '"><b>' + esc(x.title) + (x.streak && x.streak.count ? fire(x.streak.count) : '') + '</b><em>' + esc(x.ruleText || '') + (x.duration ? ' · ' + dur(x.duration) : '') + '</em>' + streak(x.streak) + '</span>' +
         '<button class="bolim-stop" type="button" aria-label="Töxtatiş" title="Töxtatiş"><svg class="i"><use href="#i-ban"/></svg></button></div>').join('')
       : '<p class="bolim-empty">Takroriy vazifa hali yöq. Masalan: «har kuni 20:00 da kreativ iş».</p>';
     return html;
   }
 
-  // Odat seriyasi: ketma-ket kunlar soni va oxirgi 7 kun nuqtalari
+  // Olov belgisi + ketma-ket kunlar soni
+  const FIRE = '<svg class="fire-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 7.5 0 1.4 1 2.5 2.3 2.5 1.6 0 2.4-1.3 2.2-3 2.2 1.6 3.5 4 3.5 6.5A6.5 6.5 0 0 1 12 22a6.5 6.5 0 0 1-6.5-6.5C5.5 10 12 7.5 12 2z"/></svg>';
+  function fire(n) { return '<span class="fire" title="' + n + ' kun ketma-ket">' + FIRE + n + '</span>'; }
+
+  // Odat seriyasi: oxirgi 7 kun nuqtalari (bugungi katak chegarali)
   function streak(st) {
     if (!st || !Array.isArray(st.last7)) return '';
     return '<span class="streak">' + st.last7.map((ok, i) => '<i class="' + (ok ? 'on' : '') + (i === st.last7.length - 1 ? ' today' : '') + '"></i>').join('') +
       (st.count > 1 ? '<small>' + st.count + ' kun ketma-ket</small>' : '') + '</span>';
+  }
+
+  // Iş bosilganda: 30 kunlik kiçik kalendar
+  function bindStreak() {
+    el('bolimBody').querySelectorAll('[data-sid]').forEach((n) => {
+      n.style.cursor = 'pointer';
+      n.onclick = () => {
+        const id = n.dataset.sid, r = recData || {};
+        const x = id === 'prayer' ? { title: 'Namozlar', streak: (r.prayer || {}).streak } : (r.items || []).find((i) => String(i.id) === id);
+        if (x && x.streak && Array.isArray(x.streak.last30)) openCal(x);
+      };
+    });
+  }
+
+  function openCal(x) {
+    let sh = el('streakSheet');
+    if (!sh) {
+      document.body.insertAdjacentHTML('beforeend', '<div id="streakSheet" class="sheet hidden"><div class="sheet-card"><i class="grab"></i>' +
+        '<div class="sheet-head"><b id="skTitle"></b><button id="skClose" class="icon-btn" aria-label="Yopiş"><svg class="i"><use href="#i-x"/></svg></button></div>' +
+        '<div id="skBody"></div></div></div>');
+      sh = el('streakSheet');
+      el('skClose').onclick = () => sh.classList.add('hidden');
+      sh.onclick = (e) => { if (e.target === sh) sh.classList.add('hidden'); };
+    }
+    const st = x.streak, a = st.last30, n = a.length;
+    // Bugun hali tugamagan bölsa (today: 'open') hisobga kirmaydi
+    const cnt = st.today === 'open' ? a.slice(0, -1) : a;
+    const done = cnt.filter((v) => v === 1).length, total = cnt.filter((v) => v === 1 || v === 0).length;
+    const WD = ['Ya', 'Du', 'Se', 'Ço', 'Pa', 'Ju', 'Şa'];
+    const t = new Date(); t.setHours(12, 0, 0, 0);
+    const first = new Date(t); first.setDate(t.getDate() - (n - 1));
+    const pad = (first.getDay() + 6) % 7; // duşanbadan boşlanadi
+    let cells = WD.slice(1).concat(WD[0]).map((w) => '<span class="st-wd">' + w + '</span>').join('');
+    for (let i = 0; i < pad; i++) cells += '<span></span>';
+    a.forEach((v, i) => {
+      const d = new Date(first); d.setDate(first.getDate() + i);
+      cells += '<span class="st-c' + (v === 1 ? ' on' : v === 0 ? ' miss' : ' none') + (i === n - 1 ? ' today' : '') + '" title="' + d.getDate() + '.' + (d.getMonth() + 1) + '">' + d.getDate() + '</span>';
+    });
+    el('skTitle').textContent = x.title;
+    el('skBody').innerHTML = '<div class="st-top">' + FIRE.replace('fire-i', 'fire-i big') + '<span><b>' + (st.count || 0) + ' kun</b> ketma-ket' + (st.today === 'open' ? ' · bugun hali qilinmadi' : st.today === 'done' ? ' · bugun bajarildi' : '') + '</span></div>' +
+      '<div class="st-grid">' + cells + '</div>' +
+      '<p class="st-sum">30 kunda ' + done + ' / ' + total + ' marta bajarildi</p>' +
+      '<p class="st-leg"><i class="on"></i>Bajarildi <i class="miss"></i>Bajarilmadi <i class="none"></i>Vazifa yöq edi</p>';
+    sh.classList.remove('hidden');
   }
 
   // Davomiylik: 90 → «1 soat 30 daq»
