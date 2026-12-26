@@ -118,7 +118,7 @@
   let turnAsk = '';               // joriy gapingiz matni: unda amal söralganmi
   let claimLater = '';            // qurol işlayotganda kelgan «qöşdim» — natijasidan keyin tekşiriladi
   let endAt = 0;                  // joriy gap yopilgan (activityEnd ketgan) vaqt
-  let goodIx = 0;                 // oxirgi ulangan model: yangi suhbat va qayta bosiş şundan boşlanadi
+  let goodIx = 0;                 // şu oynada oxirgi ulangan model: qayta bosiş şundan boşlanadi
   let wantAwake = false;          // ekran yoqiq turişi kerakmi (so'rov javobi kelgunça yopilsa ham qöyib yuborilsin)
   let reports = 0;                // şu oynada serverga yozilgan aloqa xatolari (/xatolar)
   let wake = null;                // ekranni yoqiq tutiş (Screen Wake Lock)
@@ -214,7 +214,8 @@
     guest = false;
     dropLink();
     retries = 0; resumeHandle = null; handleAt = answerAt = 0; lastUserAt = Date.now();
-    actTools = 0; doneAt = 0; nudged = false; reports = 0; modelIx = goodIx; setupFails = 0; greeted = false;
+    // Yangi oyna doim asosiy modeldan boşlanadi (3.1 öçirilyapti); şu oyna içida qayta bosiş — oxirgi ulangan modeldan
+    actTools = 0; doneAt = 0; nudged = false; reports = 0; modelIx = goodIx = 0; setupFails = 0; greeted = false;
     fromUser = false; turnAsk = ''; claimLater = ''; endAt = 0;
     keepAwake();
     startMic();
