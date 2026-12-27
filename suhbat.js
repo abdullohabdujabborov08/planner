@@ -615,8 +615,8 @@
         // Kartasiz yozuv amali (köçiriş, holat, blok) — xulosada «bekor»siz qator
         if (okRes && !acts.some((x) => x.call === fc.id) && !(r0 && r0.card)) { const ac = actionCard(fc.name, fc.args || {}, true); acts.push({ call: fc.id, title: ac.text || ac.title, sub: ac.title }); }
         if (holo() && okRes && fc.name === 'set_week_goals') holo().weekGoals((fc.args && fc.args.goals) || []);
-        // Bajarilgan amal xotiraga: Solih uni qayta bajarmaydi
-        logQueue.push({ who: 'tool', text: fc.name + ' ' + JSON.stringify(fc.args || {}) + ' → ' + String(result).slice(0, 200) });
+        // Bajarilgan amal xotiraga: Solih uni qayta bajarmaydi (card bilan kelgan bölsa yuqorida yozilgan — ikki marta emas)
+        if (!(r0 && r0.card)) logQueue.push({ who: 'tool', text: fc.name + ' ' + JSON.stringify(fc.args || {}) + ' → ' + String(result).slice(0, 200) });
       }
       return { id: fc.id, name: fc.name, response: { result: result } };
     }));
@@ -958,6 +958,7 @@
           sp.textContent = yes ? 'Tasdiqlandi — bajarilmoqda' : 'Bekor qilindi';
           box.classList.remove('confirm');
           if (!yes) box.classList.add('undone');
+          c.status = yes ? 'queued' : 'cancel'; if (!yes) c._undone = true; // xulosa kartasi ham bilsin
           row.remove(); haptic(yes ? 'success' : 'light');
           logQueue.push({ who: 'tool', text: 'macConfirm ' + c.id + ' → ' + (yes ? 'Abdulloh HA dedi' : 'Abdulloh YÖQ dedi') });
           flushLog();
@@ -998,7 +999,7 @@
   // ---------- Suhbatdan keyin: bajarilgan amallar xulosasi (Ğoya 3) ----------
   // Suhbat yopilganda bitta karta: har amal + «Bekor» (undoCard). Amal bölmasa — karta yöq.
 
-  function hideActSum() { const x = document.getElementById('actSum'); if (x) x.remove(); }
+  function hideActSum() { const x = document.getElementById('actSum'); if (x) { if (x._mo) x._mo.disconnect(); x.remove(); } }
 
   function sumCss() {
     if (document.getElementById('actSumCss')) return;
@@ -1053,7 +1054,17 @@
       ul.appendChild(li);
     });
     box.appendChild(ul);
+    // Pastki menyu (tabbar) körinsa — karta uning ustida turadi, menyu yopilmaydi
+    const tb = document.querySelector('.tabbar');
+    if (tb && !tb.classList.contains('hidden') && tb.offsetHeight) box.style.bottom = (tb.offsetHeight + 10) + 'px';
     document.body.appendChild(box);
+    // Ilovadan çiqilsa (kiriş ekrani) — karta va röyxat yöqolsin
+    const lg = document.getElementById('screen-login');
+    if (lg && window.MutationObserver) {
+      const mo = new MutationObserver(() => { if (!lg.classList.contains('hidden')) { hideActSum(); acts = []; mo.disconnect(); } });
+      mo.observe(lg, { attributes: true, attributeFilter: ['class'] });
+      box._mo = mo;
+    }
   }
 
   /** Gologramma amal kartoçkasi matni: Solih nima qilganini qisqa körsatadi */
