@@ -99,3 +99,4 @@
 .fc-over p { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #A9680B; font-variant-numeric: tabular-nums; }
 .fc-over i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #D69A2D; }
 .fc-early { margin: 2px 0 0; font-size: 13px; color: #526578; }
+.fc-late { margin: 0; font-size: 14px; font-weight: 600; color: #B42318; }

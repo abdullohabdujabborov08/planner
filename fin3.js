@@ -199,6 +199,7 @@
       '<div class="fc-big"><b>' + money(f.projected || 0) + '</b><small>jami çiqim</small></div>' +
       '<p class="fc-line">Hozir ' + money(f.spent || 0) + ' · kuniga ≈ ' + money(f.daily || 0) + '</p>' +
       (f.billsLeftSum > 0 ? '<p class="fc-line">Yana oylik tölovlar: ' + money(f.billsLeftSum) + '</p>' : '') +
+      ((f.billsLeft || []).some((b) => b.overdue) ? '<p class="fc-late">Muddati ötgan: ' + (f.billsLeft || []).filter((b) => b.overdue).map((b) => esc(b.title) + ' (' + money(b.amount) + ')').join(', ') + '</p>' : '') +
       (left != null ? '<p class="fc-left ' + (left < 0 ? 'neg' : 'pos') + '">' + (left < 0 ? 'Yetmaydi: ' + money(-left) : 'Qoladi ≈ ' + money(left)) +
         (f.incomeBasis === 'prev_salary' ? '<small>ötgan oy maoşi böyiça</small>' : '') + '</p>' : '') +
       (over.length ? '<div class="fc-over">' + over.map((b) => '<p><i></i>' + esc(b.category) + ': ≈ ' + money(b.projected) + ' / ' + money(b.limit) + '</p>').join('') + '</div>' : '') +
