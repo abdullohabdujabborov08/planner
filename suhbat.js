@@ -112,6 +112,8 @@
   let lastUserAt = 0;             // Abdulloh oxirgi marta qaçon gapirdi yoki yozdi
   let guest = false;              // mehmon rejimi: Face ID tasdiqlanmadi
   let analyser = null;            // Solih ovozi balandligi (gologramma oğzi uçun)
+  let outGain = null;             // umumiy ovoz: tunda (22–06, Toşkent) biroz pastroq; analyser'dan keyin — oğiz harakati özgarmaydi
+  let acts = [];                  // şu suhbatda bajarilgan amallar — yopilganda xulosa kartasi
   let actTools = 0, doneAt = 0;   // oxirgi gapingizdan keyin çaqirilgan amal qurollari; oxirgi muvaffaqiyatli amal vaqti
   let nudged = false;             // şu gapga «[TEKŞIRUV]» yuborildimi (bir gapga bir marta)
   let fromUser = false;           // joriy navbat gapingizga javobmi (salom yoki tekşiruvga emas)
@@ -203,7 +205,12 @@
     if (!ctx) ctx = new AC();
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0);
-    if (!analyser) { analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.connect(ctx.destination); }
+    if (!analyser) {
+      analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+      outGain = ctx.createGain(); analyser.connect(outGain); outGain.connect(ctx.destination);
+    }
+    { const h = new Date(Date.now() + 5 * 3600000).getUTCHours(); outGain.gain.value = (h >= 22 || h < 6) ? 0.7 : 1; }
+    acts = []; hideActSum();
     // Gologramma: Solih ekranda, oğzi uning haqiqiy ovoziga qarab oçiladi
     if (holo()) {
       holo().mount(el('talk'), el('talk').querySelector('.talk-orb-wrap'));
@@ -246,6 +253,7 @@
     el('talk').classList.add('hidden');
     document.body.classList.remove('talk-open');
     if (holo()) { holo().table(null); holo().unmount(); }
+    showActSum();
     if (changed) {
       // Kalendar özgargan bölsa, ekrandagi rejani yangilaymiz
       try {
@@ -584,14 +592,16 @@
       chip(lb[0], lb[1]);
       if (holo()) holo().gesture(fc.name === 'get_day_plan' || fc.name === 'check_time' ? 'point' : 'think');
       if (fc.name === 'get_day_plan' && fc.args && fc.args.date) holoTable('day', String(fc.args.date));
-      let result;
+      let result, r0 = null;
       try {
         const r = await api('liveTool', { name: fc.name, args: fc.args || {}, model: MODELS[modelIx] });
+        r0 = r;
         result = r.result || r.error || 'Javob yöq';
         if (fc.name === 'verify_code' && r.unlocked) { unlockedNow = true; resumeHandle = null; sessTag = r.resumeTag || null; }
         // Moliya / Mac amali: ekranda tasdiq kartasi «Bekor qiliş» tugmasi bilan
         if (r.card) {
           confirmCard(r.card);
+          acts.push({ card: r.card });
           logQueue.push({ who: 'tool', text: fc.name + ' ' + JSON.stringify(fc.args || {}) + ' → ' + String(result).slice(0, 200) });
         }
       } catch (e) {
@@ -602,6 +612,8 @@
         const okRes = !/^XATO|topilmadi|Saqlanmadi/.test(result);
         if (okRes) { changed = true; haptic('success'); }
         if (holo()) holo().action(actionCard(fc.name, fc.args || {}, okRes));
+        // Kartasiz yozuv amali (köçiriş, holat, blok) — xulosada «bekor»siz qator
+        if (okRes && !acts.some((x) => x.call === fc.id) && !(r0 && r0.card)) { const ac = actionCard(fc.name, fc.args || {}, true); acts.push({ call: fc.id, title: ac.text || ac.title, sub: ac.title }); }
         if (holo() && okRes && fc.name === 'set_week_goals') holo().weekGoals((fc.args && fc.args.goals) || []);
         // Bajarilgan amal xotiraga: Solih uni qayta bajarmaydi
         logQueue.push({ who: 'tool', text: fc.name + ' ' + JSON.stringify(fc.args || {}) + ' → ' + String(result).slice(0, 200) });
@@ -902,6 +914,7 @@
     if (c.type === 'finance') {
       return { title: (c.kind === 'in' ? '+' : '') + sum(c.amount) + ' söm — ' + (c.category || 'Boşqa'), sub: [c.kind === 'in' ? 'Kirim' : 'Xarajat', c.note, c.card].filter(Boolean).join(' · ') };
     }
+    if (c.type === 'task') { const dd = /^\d{4}-\d{2}-\d{2}$/.test(String(c.date || '')) ? String(c.date).slice(5).split('-').reverse().join('.') : ''; return { title: c.title || 'Vazifa', sub: ['Vazifa', [dd, c.start].filter(Boolean).join(' ')].filter(Boolean).join(' · ') }; }
     if (c.type === 'mac') return { title: [MAC_ACT[c.action] || c.action, c.action === 'tg_send' ? (c.to || c.target) : c.target].filter(Boolean).join(' — '), sub: (c.action === 'tg_send' && c.text ? '«' + String(c.text) + '»\n' : 'Kompyuter · ') + (MAC_ST[c.status] || c.status || '') };
     return { title: 'Bajarildi', sub: '' };
   }
@@ -964,7 +977,7 @@
         try {
           const r = await api('undoCard', { type: c.type, id: c.id });
           if (!r || !r.ok) throw new Error((r && r.error) || 'Bekor qilinmadi');
-          box.classList.add('undone'); sp.textContent = 'Bekor qilindi'; btn.remove();
+          box.classList.add('undone'); sp.textContent = 'Bekor qilindi'; btn.remove(); c._undone = true;
           haptic('light');
           if (holo()) { holo().action({ title: 'Bekor qilindi', text: t.title, ok: false }); }
           // Solih ham bilsin (qayta yozmasin)
@@ -979,7 +992,68 @@
     el('talkLog').scrollTop = el('talkLog').scrollHeight;
     haptic('success');
     const waitOk = c.type === 'mac' && c.status === 'confirm';
-    if (holo()) holo().action({ title: c.type === 'finance' ? (c.kind === 'in' ? 'Kirim yozildi' : 'Xarajat yozildi') : waitOk ? 'Tasdiq kutilmoqda' : 'Kompyuter', text: t.title, ok: waitOk ? false : undefined });
+    if (holo() && c.type !== 'task') holo().action({ title: c.type === 'finance' ? (c.kind === 'in' ? 'Kirim yozildi' : 'Xarajat yozildi') : waitOk ? 'Tasdiq kutilmoqda' : 'Kompyuter', text: t.title, ok: waitOk ? false : undefined });
+  }
+
+  // ---------- Suhbatdan keyin: bajarilgan amallar xulosasi (Ğoya 3) ----------
+  // Suhbat yopilganda bitta karta: har amal + «Bekor» (undoCard). Amal bölmasa — karta yöq.
+
+  function hideActSum() { const x = document.getElementById('actSum'); if (x) x.remove(); }
+
+  function sumCss() {
+    if (document.getElementById('actSumCss')) return;
+    const st = document.createElement('style'); st.id = 'actSumCss';
+    st.textContent = '.actsum{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;max-width:520px;margin:0 auto;background:var(--surface,#fff);color:var(--text,#001D39);border:1px solid var(--line,rgba(0,29,57,.09));border-radius:16px;box-shadow:0 12px 32px -12px rgba(0,29,57,.35);padding:12px 12px 6px;animation:actsumIn .3s cubic-bezier(.2,.9,.3,1)}' +
+      '@keyframes actsumIn{from{transform:translateY(24px);opacity:0}}' +
+      '.actsum header{display:flex;align-items:center;gap:8px;padding:0 2px 6px}.actsum h3{flex:1;margin:0;font-size:15px;font-weight:650}' +
+      '.actsum header button{width:44px;height:44px;margin:-8px -6px -8px 0;border:0;background:none;color:var(--muted,#526578);font-size:20px;line-height:1}' +
+      '.actsum ul{list-style:none;margin:0;padding:0;max-height:46vh;overflow-y:auto}' +
+      '.actsum li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--sep,rgba(0,29,57,.07))}' +
+      '.actsum li i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok,#1F7A52)}' +
+      '.actsum li div{flex:1;min-width:0}.actsum li b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.actsum li span{display:block;font-size:12.5px;color:var(--muted,#526578)}' +
+      '.actsum li button{flex:none;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line-2,rgba(10,65,116,.35));background:none;color:var(--accent,#0A4174);font:600 13.5px/1 inherit}' +
+      '.actsum li.undone b{text-decoration:line-through;color:var(--muted,#526578)}.actsum li.undone i{background:var(--muted,#526578)}';
+    document.head.appendChild(st);
+  }
+
+  function showActSum() {
+    const list = acts.slice(); acts = [];
+    if (!list.length) return;
+    sumCss(); hideActSum();
+    const box = document.createElement('section'); box.id = 'actSum'; box.className = 'actsum'; box.setAttribute('role', 'status');
+    const hd = document.createElement('header');
+    const h = document.createElement('h3'); h.textContent = 'Suhbatda bajarilganlar · ' + list.length;
+    const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Yopiş'); x.textContent = '×'; x.onclick = hideActSum;
+    hd.appendChild(h); hd.appendChild(x); box.appendChild(hd);
+    const ul = document.createElement('ul');
+    list.forEach((it) => {
+      const c = it.card, t = c ? cardText(c) : { title: it.title, sub: it.sub };
+      const li = document.createElement('li'); li.appendChild(document.createElement('i'));
+      const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = t.title;
+      const sp = document.createElement('span'); sp.textContent = String(t.sub || '').split('\n')[0];
+      d.appendChild(b); d.appendChild(sp); li.appendChild(d);
+      if (c && c._undone) { li.classList.add('undone'); sp.textContent = 'Bekor qilindi'; }
+      else if (c && c.undo && c.id && !(c.type === 'mac' && c.status === 'confirm')) {
+        const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = 'Bekor';
+        bt.onclick = async () => {
+          bt.disabled = true; bt.textContent = '…';
+          try {
+            const r = await api('undoCard', { type: c.type, id: c.id });
+            if (!r || !r.ok) throw new Error((r && r.error) || 'Bekor qilinmadi');
+            c._undone = true; li.classList.add('undone'); sp.textContent = 'Bekor qilindi'; bt.remove();
+            haptic('light');
+            logQueue.push({ who: 'tool', text: 'undoCard ' + c.type + ' ' + c.id + ' → ' + t.title + ' bekor qilindi (suhbatdan keyin)' });
+            flushLog();
+            if (c.type === 'task') { try { const rt = currentRoute(); if (rt === 'home') loadHome(); if (rt === 'planner') loadPlanner(); } catch (e) { /* */ } }
+          } catch (e) { bt.disabled = false; bt.textContent = 'Bekor'; toast('⚠️ ' + e.message); }
+        };
+        li.appendChild(bt);
+      }
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    document.body.appendChild(box);
   }
 
   /** Gologramma amal kartoçkasi matni: Solih nima qilganini qisqa körsatadi */

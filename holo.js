@@ -88,6 +88,7 @@
     '.holo-stage .hact div{min-width:0}',
     '.holo-stage .hact b{display:block;font-weight:700;color:#BDD8E9}',
     '.holo-stage .hact span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.holo-stage.night .hcards,.holo-stage.night .hact.on,.holo-stage.night .hclock,.holo-stage.night .hwx:not(.off),.holo-stage.night .htable{opacity:.78}',
     '.talk.has-holo{background:' + BG + '}',
     '.talk.has-holo .talk-orb-wrap{padding:4px 0 6px;gap:8px}',
     '.talk.has-holo .talk-orb{width:84px;height:84px}',
@@ -172,6 +173,8 @@
   const INTRO_SEC = 3.2;
   let intro = -1;
   let wx = null, wxDrops = null;
+  // Kun vaqti (Toşkent): morning 06–12 — yorqinroq va iliqroq kök; day — odatdagidek; night 22–06 — xira, köz qamaşmasin
+  let tod = 'day', todForce = null, todK = 1, todAt = 0;
   let dayMood = 'neutral'; // kun holati: tense — limit oşgan yoki vazifa qolib ketgan, proud — hammasi bajarilgan
   let look = 0, lookV = 0, fadeG = null, fadeH = 0;
   let userLvl = 0, think = 0, scanY = 0, idleLook = 0, idleUntil = 0, nextIdle = 6, actEl = null, actTimer = 0;
@@ -187,6 +190,17 @@
     Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
     if (parent) parent.appendChild(e);
     return e;
+  }
+
+  /** Toşkent soati böyiça kun qismi (har daqiqada qayta hisoblanadi) */
+  function todNow() {
+    if (todForce) return todForce;
+    const h = new Date(Date.now() + 5 * 3600000).getUTCHours();
+    return h >= 6 && h < 12 ? 'morning' : (h >= 22 || h < 6) ? 'night' : 'day';
+  }
+  function todUpdate() {
+    tod = todNow(); todK = tod === 'night' ? 0.6 : 1; todAt = T;
+    if (root) { root.classList.toggle('night', tod === 'night'); root.classList.toggle('morning', tod === 'morning'); }
   }
 
   /** Böş turgandagi yuz: kun holatiga qarab */
@@ -353,22 +367,25 @@
       c.setTransform(ks, 0, 0, ks, px - PAD.cx * ks - shift * W * 0.22, py - ANCHOR_Y * ks - shift * H * 0.1); // Solih çap yarimda to'liq qoladi (x ≥ 0)
     } else c.setTransform(v.k, 0, 0, v.k, v.tx, v.ty);
     if (sx !== 1) { c.translate(PAD.cx, ANCHOR_Y); c.scale(sx, 0.9 + 0.1 * sx); c.translate(-PAD.cx, -ANCHOR_Y); }
-    const bright = Math.min(1, fp.glow) * (Math.random() < 0.012 ? 0.8 : 1);
+    if (T - todAt > 60 || todAt === 0) todUpdate();
+    const bright = Math.min(1, fp.glow) * (Math.random() < 0.012 ? 0.8 : 1) * todK;
     // Rasmlar qora fonli nur qatlamlari — «lighter» (qöşiş) bilan çiziladi, qora joylar körinmaydi
     c.globalCompositeOperation = 'lighter';
     c.globalAlpha = bright;
     c.drawImage(img.base, 0, by);
+    // Ertalab: tana yana bir marta yengil ustma-ust çiziladi — yorqinroq
+    if (tod === 'morning' && !lite) { c.globalAlpha = 0.22; c.drawImage(img.base, 0, by); c.globalAlpha = bright; }
     // Nur oqimi
     c.lineCap = 'round';
     for (let i = 0; i < P.length; i++) {
       const q = P[i];
       q.y += q.v * dt * (1 + amp * 0.8); if (q.y > 1345) q.y = 830 + Math.random() * 40;
       const f = Math.min(1, (q.y - 830) / 80) * Math.min(1, (1350 - q.y) / 70);
-      c.strokeStyle = 'rgba(150,215,255,' + (q.a * f * 0.7).toFixed(3) + ')'; c.lineWidth = q.w;
+      c.strokeStyle = (tod === 'morning' ? 'rgba(175,228,255,' : 'rgba(150,215,255,') + (q.a * f * 0.7 * todK).toFixed(3) + ')'; c.lineWidth = q.w;
       c.beginPath(); c.moveTo(q.x, q.y + by - q.l); c.lineTo(q.x, q.y + by); c.stroke();
     }
     // Disk halqasi
-    c.strokeStyle = 'rgba(200,240,255,' + (0.25 + 0.2 * Math.sin(T * 2.2) + amp * 0.25).toFixed(2) + ')';
+    c.strokeStyle = 'rgba(200,240,255,' + ((0.25 + 0.2 * Math.sin(T * 2.2) + amp * 0.25) * todK).toFixed(2) + ')';
     c.lineWidth = 5; c.beginPath(); c.ellipse(PAD.cx, PAD.cy, 205, 34, 0, 0, Math.PI * 2); c.stroke();
     // Bosh + yuz
     c.save();
@@ -377,10 +394,11 @@
     c.scale((hm.sx || 1) * (1 - 0.06 * Math.abs(look)), hm.sy || 1);
     c.translate(-HEAD.ox, -HEAD.oy);
     c.drawImage(img.head, 0, 0);
-    c.globalAlpha = intro >= 0 ? late : 1;
+    if (tod === 'morning' && !lite) { c.globalAlpha = 0.22; c.drawImage(img.head, 0, 0); }
+    c.globalAlpha = (intro >= 0 ? late : 1) * (tod === 'night' ? 0.8 : 1);
     c.globalCompositeOperation = 'source-over';
     c.fillStyle = '#F2FAFF';
-    if (!lite) { c.shadowColor = '#7BBDE8'; c.shadowBlur = 12 * v.dpr; }
+    if (!lite) { c.shadowColor = tod === 'morning' ? '#A8DBF5' : '#7BBDE8'; c.shadowBlur = (tod === 'night' ? 6 : 12) * v.dpr; }
     const a = fp.ang * Math.PI / 180;
     c.beginPath();
     // Bosh yonga burilsa: közlar va oğiz şu tomonga siljiydi, uzoqdagi köz torayadi; yuqori/pastga qaraş — vertikal siljiş
@@ -413,6 +431,12 @@
     }
     c.globalAlpha = 1;
     if (intro >= 0) drawIntro(c, edge, sx, late);
+    if (tod === 'morning' && !lite) {
+      // Iliqroq kök: yorqin joylar biroz oçroq/iliqroq, qora fon deyarli özgarmaydi
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,238,205,.22)'; c.fillRect(0, 0, W, H);
+      c.globalCompositeOperation = 'source-over';
+    }
     // Fon — hammasining orqasida
     c.setTransform(1, 0, 0, 1, 0, 0);
     // Portret: tananing pastki qismi silliq xiralaşib yöqoladi (keskin kesilmaydi)
@@ -471,6 +495,7 @@
   const api = {
     mount: function (parent, before) {
       if (!root) { build(); if (window.ResizeObserver) new ResizeObserver(fit).observe(root); window.addEventListener('resize', fit); }
+      todUpdate();
       if (root.parentNode !== parent) parent.insertBefore(root, before || parent.firstChild);
       const fresh = !mounted;
       mounted = true; fit();
@@ -606,6 +631,8 @@
       clearTimeout(hiTimer); hiTimer = setTimeout(function () { row.classList.remove('hi'); }, 3000);
       api.gesture('point');
     },
+    /** Kun qismi: 'morning' | 'day' | 'night' — sinov uçun majburlaş; null — Toşkent soati böyiça */
+    timeOfDay: function (p) { if (p !== undefined) { todForce = p || null; todUpdate(); } return tod; },
     cards: function (list) {
       if (!root) build();
       cards.forEach(function (c, i) {
