@@ -86,3 +86,17 @@
 /* Tegiş maydoni kamida 44px */
 .fin .seg button { min-height: 44px; }
 .fin .btn-ghost.sm, .fin-goal-act input { min-height: 44px; }
+/* Oy oxirigaça taxmin */
+.f3-fc { display: grid; gap: 6px; }
+.fc-big { display: flex; align-items: baseline; gap: 8px; }
+.fc-big b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; color: #001D39; font-variant-numeric: tabular-nums; }
+.fc-big small { font-size: 13px; color: #526578; }
+.fc-line { margin: 0; font-size: 14px; color: #526578; font-variant-numeric: tabular-nums; }
+.fc-left { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.fc-left.pos { color: #1F7A52; } .fc-left.neg { color: #B42318; }
+.fc-left small { font-size: 13px; font-weight: 500; color: #526578; }
+.fc-over { display: grid; gap: 4px; margin-top: 4px; }
+.fc-over p { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #A9680B; font-variant-numeric: tabular-nums; }
+.fc-over i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #D69A2D; }
+.fc-early { margin: 2px 0 0; font-size: 13px; color: #526578; }
+.fc-late { margin: 0; font-size: 14px; font-weight: 600; color: #B42318; }

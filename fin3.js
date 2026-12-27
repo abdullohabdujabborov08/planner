@@ -45,6 +45,8 @@
     el('finCats').classList.add('hidden');
 
     el('finCats').insertAdjacentHTML('afterend',
+      // Oy oxirigaça taxmin (faqat joriy oy)
+      '<section id="f3Fc" class="f3-card f3-fc hidden"></section>' +
       // Oylik xulosa
       '<section id="f3Month" class="f3-card">' +
       '<div class="f3-head"><b><svg class="i"><use href="#i-chart"/></svg><span id="f3MonthT">Oylik xulosa</span></b>' +
@@ -145,6 +147,7 @@
       const r = await api('finance', month ? { op: 'monthly', month } : { op: 'monthly' });
       if (!r || !r.ok) { el('f3Sum').innerHTML = '<p class="muted">' + esc((r && r.error) || 'Yuklab bölmadi') + '</p>'; return; }
       renderMonth(r);
+      renderForecast(month ? null : r.forecast);
       // Byudjet, tölov va qarz — doim şu oy böyiça (ötgan oyni körayotganda ham)
       if (!month) { renderBudgets(listOf(r.budgets)); renderBills(listOf(r.bills)); renderDebts(r.debts || {}); }
       else if (!el('f3Bills').dataset.done) {
@@ -183,6 +186,25 @@
         '<div class="f3-track"><i class="now" style="width:' + Math.round(((c.amount || 0) / max) * 100) + '%"></i>' +
         '<i class="prev" style="width:' + Math.round(((c.prev || 0) / max) * 100) + '%"></i></div></div>';
     }).join('') : '<p class="muted">Bu oyda çiqim yöq.</p>';
+  }
+
+  // ---------- Oy oxirigaça taxmin ----------
+  function renderForecast(f) {
+    const box = el('f3Fc');
+    if (!f) { box.classList.add('hidden'); return; }
+    const over = (f.budgets || []).filter((b) => b.over > 0).sort((a, b) => b.over - a.over);
+    const left = f.left;
+    box.innerHTML =
+      '<div class="f3-head"><b><svg class="i"><use href="#i-target"/></svg><span>Oy oxirigaça taxmin</span></b></div>' +
+      '<div class="fc-big"><b>' + money(f.projected || 0) + '</b><small>jami çiqim</small></div>' +
+      '<p class="fc-line">Hozir ' + money(f.spent || 0) + ' · kuniga ≈ ' + money(f.daily || 0) + '</p>' +
+      (f.billsLeftSum > 0 ? '<p class="fc-line">Yana oylik tölovlar: ' + money(f.billsLeftSum) + '</p>' : '') +
+      ((f.billsLeft || []).some((b) => b.overdue) ? '<p class="fc-late">Muddati ötgan: ' + (f.billsLeft || []).filter((b) => b.overdue).map((b) => esc(b.title) + ' (' + money(b.amount) + ')').join(', ') + '</p>' : '') +
+      (left != null ? '<p class="fc-left ' + (left < 0 ? 'neg' : 'pos') + '">' + (left < 0 ? 'Yetmaydi: ' + money(-left) : 'Qoladi ≈ ' + money(left)) +
+        (f.incomeBasis === 'prev_salary' ? '<small>ötgan oy maoşi böyiça</small>' : '') + '</p>' : '') +
+      (over.length ? '<div class="fc-over">' + over.map((b) => '<p><i></i>' + esc(b.category) + ': ≈ ' + money(b.projected) + ' / ' + money(b.limit) + '</p>').join('') + '</div>' : '') +
+      (f.early ? '<p class="fc-early">Oy endi boşlandi — taxmin hali aniq emas</p>' : '');
+    box.classList.remove('hidden');
   }
 
   // ---------- Byudjet ----------
