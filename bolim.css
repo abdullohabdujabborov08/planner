@@ -60,3 +60,13 @@
 .now-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .now-acts button { min-height: 46px; justify-content: center; }
 .now-acts:has(> :only-child) { grid-template-columns: 1fr; }
+/* Dam kuni */
+.rest-row { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 12px 12px 12px 14px; border-radius: 14px; background: #fff; border: 1px solid rgba(0,29,57,.08); }
+.rest-row span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.rest-row b { font-size: 15px; font-weight: 600; color: #001D39; }
+.rest-row small { font-size: 13px; color: #526578; }
+.rest-btn { flex: none; width: auto; min-height: 44px; padding: 0 14px; margin: 0; }
+.rest-btn:disabled { opacity: .5; }
+.st-c.rest { background: #BDD8E9; color: #0A4174; }
+.st-leg i.rest { background: #BDD8E9; }
+.st-leg span { white-space: nowrap; }

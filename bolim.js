@@ -66,7 +66,7 @@
       try {
         const r = await api('recurring');
         if (r && r.ok && Array.isArray(r.items)) {
-          if (my === kind) { recData = r; el('bolimBody').innerHTML = renderRecApi(r); bindStop(); bindStreak(); }
+          if (my === kind) { recData = r; el('bolimBody').innerHTML = renderRecApi(r); bindStop(); bindStreak(); bindRest(); }
           return;
         }
       } catch (e) { /* eski server — pastdagi yöl */ }
@@ -123,6 +123,12 @@
       html += '<div class="namoz">' + pr.today.map((p) => '<div class="namoz-i' + (p.time < now ? ' past' : '') + '"><b>' + esc(p.name) + '</b><span>' + esc(p.time) + '</span></div>').join('') + '</div>';
     } else html += '<p class="bolim-empty">Namoz vaqtlari yuklanmadi.</p>';
     const items = r.items.slice().sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+    if (r.rest) {
+      // Dam kuni: seriya uzilmaydi, oyiga 3 ta
+      const rs = r.rest, on = !!rs.today;
+      html += '<div class="rest-row"><span><b>' + (on ? 'Bugun dam kuni' : 'Bugun dam olasizmi?') + '</b><small>' + (on ? 'Seriyalar uzilmaydi' : 'Seriya uzilmaydi') + ' · bu oy qoldi: ' + (rs.left != null ? rs.left : '—') + ' / ' + (rs.limit || 3) + '</small></span>' +
+        '<button type="button" class="' + (on ? 'btn-ghost' : 'btn-accent') + ' rest-btn"' + (!on && rs.left === 0 ? ' disabled' : '') + '>' + (on ? 'Bekor qiliş' : 'Bugun dam') + '</button></div>';
+    }
     html += '<h3 class="bolim-h"><svg class="i"><use href="#i-repeat"/></svg>Har kungi va haftalik işlar</h3>';
     html += items.length
       ? items.map((x) => '<div class="bolim-row" data-id="' + esc(x.id) + '"><span class="time">' + esc(x.time || '—') + '</span>' +
@@ -167,7 +173,7 @@
     }
     const st = x.streak, a = st.last30, n = a.length;
     // Bugun hali tugamagan bölsa (today: 'open') hisobga kirmaydi
-    const cnt = st.today === 'open' ? a.slice(0, -1) : a;
+    const cnt = st.today === 'open' ? a.slice(0, -1) : a; // dam kunlari ('rest') hisobga kirmaydi
     const done = cnt.filter((v) => v === 1).length, total = cnt.filter((v) => v === 1 || v === 0).length;
     const WD = ['Ya', 'Du', 'Se', 'Ço', 'Pa', 'Ju', 'Şa'];
     const t = new Date(); t.setHours(12, 0, 0, 0);
@@ -177,13 +183,13 @@
     for (let i = 0; i < pad; i++) cells += '<span></span>';
     a.forEach((v, i) => {
       const d = new Date(first); d.setDate(first.getDate() + i);
-      cells += '<span class="st-c' + (v === 1 ? ' on' : v === 0 ? ' miss' : ' none') + (i === n - 1 ? ' today' : '') + '" title="' + d.getDate() + '.' + (d.getMonth() + 1) + '">' + d.getDate() + '</span>';
+      cells += '<span class="st-c' + (v === 1 ? ' on' : v === 0 ? ' miss' : v === 'rest' ? ' rest' : ' none') + (i === n - 1 ? ' today' : '') + '" title="' + d.getDate() + '.' + (d.getMonth() + 1) + '">' + d.getDate() + '</span>';
     });
     el('skTitle').textContent = x.title;
-    el('skBody').innerHTML = '<div class="st-top">' + FIRE.replace('fire-i', 'fire-i big') + '<span><b>' + (st.count || 0) + ' kun</b> ketma-ket' + (st.today === 'open' ? ' · bugun hali qilinmadi' : st.today === 'done' ? ' · bugun bajarildi' : '') + '</span></div>' +
+    el('skBody').innerHTML = '<div class="st-top">' + FIRE.replace('fire-i', 'fire-i big') + '<span><b>' + (st.count || 0) + ' kun</b> ketma-ket' + (st.today === 'open' ? ' · bugun hali qilinmadi' : st.today === 'done' ? ' · bugun bajarildi' : st.today === 'rest' ? ' · bugun dam kuni' : '') + '</span></div>' +
       '<div class="st-grid">' + cells + '</div>' +
       '<p class="st-sum">30 kunda ' + done + ' / ' + total + ' marta bajarildi</p>' +
-      '<p class="st-leg"><i class="on"></i>Bajarildi <i class="miss"></i>Bajarilmadi <i class="none"></i>Vazifa yöq edi</p>';
+      '<p class="st-leg"><span><i class="on"></i>Bajarildi</span><span><i class="miss"></i>Bajarilmadi</span><span><i class="rest"></i>Dam kuni</span><span><i class="none"></i>Vazifa yöq edi</span></p>';
     sh.classList.remove('hidden');
   }
 
@@ -195,6 +201,22 @@
   }
 
   // Töxtatiş: birinçi bosişda söraydi, ikkinçisida töxtatadi (tasodifiy bosişdan himoya)
+  // «Bugun dam» tugmasi
+  function bindRest() {
+    const b = el('bolimBody').querySelector('.rest-btn');
+    if (!b) return;
+    b.onclick = async () => {
+      const off = !!(recData && recData.rest && recData.rest.today);
+      b.disabled = true;
+      try {
+        const r = await api('streakRest', off ? { off: true } : {});
+        if (!r || !r.ok) throw new Error((r && r.error) || 'Saqlanmadi');
+        haptic('success'); toast(off ? 'Dam kuni olib taşlandi' : '🌙 Bugun dam — seriyalar uzilmaydi');
+        load();
+      } catch (e) { b.disabled = false; toast('⚠️ ' + e.message); }
+    };
+  }
+
   function bindStop() {
     el('bolimBody').querySelectorAll('.bolim-stop').forEach((b) => {
       b.onclick = async () => {
