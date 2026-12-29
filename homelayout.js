@@ -23,7 +23,7 @@
     const ok = (a) => Array.isArray(a) ? a.filter((k, i) => KEYS.includes(k) && a.indexOf(k) === i) : [];
     const order = ok(l && l.order);
     KEYS.forEach((k) => { if (!order.includes(k)) order.splice(KEYS.indexOf(k), 0, k); });
-    return { order, hidden: ok(l && l.hidden), ts: (l && +l.ts) || 0 };
+    return { order, hidden: ok(l && l.hidden), ts: (l && +l.ts) || 0, dirty: !!(l && l.dirty) };
   }
   let lay = clean((() => { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { return null; } })());
 
@@ -44,25 +44,34 @@
   }
 
   let saveT = 0;
+  const store = () => localStorage.setItem(LS, JSON.stringify(lay));
   function save() {
-    lay.ts = Date.now();
-    localStorage.setItem(LS, JSON.stringify(lay));
+    lay.ts = Date.now(); lay.dirty = true; // serverga yetguncha «dirty»
+    store();
     clearTimeout(saveT);
-    saveT = setTimeout(() => {
-      if (typeof api !== 'function') return;
-      api('settings', { set: { homeLayout: { order: lay.order, hidden: lay.hidden } } }).catch(() => {});
-    }, 800);
+    saveT = setTimeout(push, 800);
     renderSettings();
   }
+  // Serverga yuboriş; internet yöq bölsa dirty qoladi va keyin qayta yuboriladi
+  async function push() {
+    if (typeof api !== 'function' || !lay.dirty) return;
+    const sent = lay.ts;
+    try {
+      const r = await api('settings', { set: { homeLayout: { order: lay.order, hidden: lay.hidden } } });
+      if (r && r.ok && lay.ts === sent) { lay.dirty = false; store(); }
+    } catch (e) { /* oflayn — keyinroq */ }
+  }
+  window.addEventListener('online', () => setTimeout(push, 1000));
 
   // Serverdan kelgan tartib (telefon va Mac bir xil bölsin)
   function fromServer(hl) {
     if (!hl || typeof hl !== 'object') return;
     const n = clean(hl);
     if (JSON.stringify([n.order, n.hidden]) === JSON.stringify([lay.order, lay.hidden])) return;
+    if (lay.dirty) { push(); return; } // mahalliy özgariş hali serverga yetmagan — u ustun
     if (dragging || editing || Date.now() - lay.ts < 15000) return;
-    lay = { order: n.order, hidden: n.hidden, ts: Date.now() };
-    localStorage.setItem(LS, JSON.stringify(lay));
+    lay = { order: n.order, hidden: n.hidden, ts: Date.now(), dirty: false };
+    store();
     apply(); renderSettings();
   }
   document.addEventListener('settings-data', (e) => fromServer(e.detail && e.detail.homeLayout));
@@ -89,7 +98,7 @@
     KEYS.forEach((k) => {
       const n = node(k); if (!n) return;
       let b = n.querySelector(':scope > .hl-hide');
-      if (on && !b) {
+      if (on && !b && n.offsetHeight > 0) {
         n.insertAdjacentHTML('beforeend', '<span class="hl-hide" role="button" tabindex="0" aria-label="' + label(k) + ' — yaşiriş"><svg class="i"><use href="#i-x"/></svg>Yaşiriş</span>');
       } else if (!on && b) b.remove();
     });
@@ -247,7 +256,7 @@
   }
   document.addEventListener('settings-data', () => setTimeout(renderSettings, 0));
 
-  function init() { apply(); bind(); renderSettings(); }
+  function init() { apply(); bind(); renderSettings(); if (lay.dirty) setTimeout(push, 2500); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 0));
   else setTimeout(init, 0);
   // Keyin qöşiladigan kartalar (energiya, navbat, hozir) uçun yana bir marta

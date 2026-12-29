@@ -30,3 +30,6 @@
 .hl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 6px 4px 14px; border-radius: 12px; background: #F3F7FA; color: #001D39; font-size: 15px; }
 .hl-row > span { flex: 1; min-width: 0; } #hlSet .hl-row .btn-ghost { flex: none; width: auto; margin: 0; padding: 0 14px; min-height: 44px; }
 .hl-acts { display: flex; gap: 8px; } .hl-acts .btn-ghost { flex: 1; }
+/* Bir xil oraliq: tartib özgarsa ham kartalar yopişib qolmasin */
+#screen-home.hl-flex > [data-hl], #screen-home.hl-flex > #nowCard, #screen-home.hl-flex > #letterCard, #screen-home.hl-flex > #ramCard { margin-top: 0 !important; margin-bottom: 14px !important; }
+#screen-home.hl-flex > #dayCards:empty { margin: 0 !important; }
