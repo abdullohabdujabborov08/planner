@@ -62,6 +62,7 @@
     try {
       const r = await api('ramadan', { op: 'get' });
       if (!r || !r.ok || !r.ramadan) return toast('⚠️ ' + ((r && r.error) || 'Ramazon ma\'lumoti olinmadi'));
+      if (!r.ramadan.status || r.ramadan.status === 'none') { const c = el('ramCard'); if (c) c.remove(); return toast('Ramazon uçun moslanadigan narsa yöq'); }
       ram = r.ramadan; renderRamadan();
     } catch (e) { toast('Internet yöq'); }
   }
@@ -127,7 +128,7 @@
       const html = '<div id="rjSet" class="rj-set"><div id="rjRam"></div>' +
         (IN_TELEGRAM ? '' :
           '<h3 class="set-h"><svg class="i"><use href="#i-download"/></svg>Ma\'lumotlarim</h3>' +
-          '<p class="hint">Vazifalaringiz va kirim-çiqimlaringiz bitta ZIP faylda (jadval körinişida) — zaxira uçun.</p>' +
+          '<p class="hint">Hamma vazifa, xarajat va sozlamalar bitta ZIP faylda (jadval körinişida) — zaxira uçun.</p>' +
           '<form id="rjExpForm" class="rj-exp hidden" autocomplete="off"><label><span class="lb">Ilova paroli</span>' +
           '<input id="rjExpPass" type="password" autocomplete="current-password" placeholder="Xavfsizlik uçun parolni kiriting"></label></form>' +
           '<button id="rjExport" class="btn-ghost" type="button"><svg class="i"><use href="#i-download"/></svg><span>Ma\'lumotlarimni yuklab oliş</span></button>') +
@@ -160,6 +161,56 @@
   }
   document.addEventListener('settings-data', () => setTimeout(onSettings, 0));
 
+  // ---------- ZIP yiğiş (Rejalaştiruvçining zip-client.js, kutubxonasiz, STORE) ----------
+  let crcTable = null;
+  function crc32(buf) {
+    if (!crcTable) {
+      crcTable = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcTable[n] = c >>> 0; }
+    }
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function makeZip(files, when) {
+    const enc = new TextEncoder();
+    const d = new Date((when || Date.now()) + 5 * 3600000);
+    const dosTime = (d.getUTCHours() << 11) | (d.getUTCMinutes() << 5) | (d.getUTCSeconds() >> 1);
+    const dosDate = ((d.getUTCFullYear() - 1980) << 9) | ((d.getUTCMonth() + 1) << 5) | d.getUTCDate();
+    const parts = [], central = [];
+    let offset = 0;
+    for (const f of files) {
+      const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, dosTime, true); h.setUint16(12, dosDate, true); h.setUint32(14, crc, true);
+      h.setUint32(18, size, true); h.setUint32(22, size, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), name, f.data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+      c.setUint16(12, dosTime, true); c.setUint16(14, dosDate, true); c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true);
+      c.setUint16(28, name.length, true); c.setUint32(42, offset, true);
+      central.push(new Uint8Array(c.buffer), name);
+      offset += 30 + name.length + size;
+    }
+    const cdSize = central.reduce((s, p) => s + p.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
+    const all = parts.concat(central, [new Uint8Array(e.buffer)]);
+    const out = new Uint8Array(all.reduce((s, p) => s + p.length, 0));
+    let pos = 0;
+    for (const p of all) { out.set(p, pos); pos += p.length; }
+    return out;
+  }
+
+  /** out — api export javobi. Yuklab olinadigan Blob qaytaradi */
+  function exportToZipBlob(out) {
+    const enc = new TextEncoder();
+    const zip = makeZip(out.files.map(function (f) { return { name: f.name, data: enc.encode(f.csv) }; }));
+    return new Blob([zip], { type: 'application/zip' });
+  }
+
   let expBusy = false;
   const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Mac/.test(u) ? 'Mac' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : 'Brauzer'; };
 
@@ -173,12 +224,17 @@
     const lbl = b.querySelector('span'); const old = lbl.textContent; lbl.textContent = 'Tayyorlanmoqda…';
     try {
       const r = await api('export', { password: pass.value, device: deviceName() });
-      if (!r || !r.ok || !r.b64) { if (r && !r.needPassword) pass.select(); return toast('⚠️ ' + ((r && r.error) || 'Yuklab bölmadi')); }
+      const okFiles = r && r.ok && Array.isArray(r.files) && r.files.some((f) => typeof f.csv === 'string');
+      if (!r || !r.ok || (!okFiles && !r.b64)) { if (r && !r.needPassword) pass.select(); return toast('⚠️ ' + ((r && r.error) || 'Yuklab bölmadi')); }
       pass.value = ''; form.classList.add('hidden');
-      const bin = atob(r.b64); const u8 = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      const name = r.filename || 'solih.zip', mime = r.mime || 'application/zip';
-      const blob = new Blob([u8], { type: mime });
+      const name = r.filename || 'solih.zip', mime = 'application/zip';
+      let blob;
+      if (okFiles) blob = exportToZipBlob({ files: r.files.filter((f) => typeof f.csv === 'string') });
+      else { // eski format: tayyor ZIP base64'da
+        const bin = atob(r.b64); const u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        blob = new Blob([u8], { type: mime });
+      }
       let shared = false;
       try {
         const f = new File([blob], name, { type: mime });
