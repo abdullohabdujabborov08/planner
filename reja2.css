@@ -1,0 +1,25 @@
+/* Yotiş vaqti */
+.bed-big { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0 12px; padding: 18px 12px; border-radius: 16px; background: #001D39; color: #fff; }
+.bed-big b { font-size: 44px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.bed-big small { font-size: 14px; color: #BDD8E9; }
+.bed-first { margin: 0 0 10px; font-size: 15px; color: #526578; } .bed-first b { color: #001D39; }
+.bed-rows { display: grid; gap: 6px; margin-bottom: 10px; }
+.bed-rows div { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: #F3F7FA; font-size: 15px; color: #001D39; }
+.bed-rows .i { width: 18px; height: 18px; color: #49769F; } .bed-rows span { flex: 1; } .bed-rows b { font-variant-numeric: tabular-nums; }
+.bed-text { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: #526578; }
+
+/* Ramazon */
+.ram-card { width: 100%; display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 14px 14px; border-radius: 16px; border: 1px solid rgba(214,154,45,.35); background: #FFF8EA; color: #001D39; text-align: left; }
+.ram-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #D69A2D; color: #fff; }
+.ram-ico .i { width: 20px; height: 20px; }
+.ram-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .ram-t b { font-size: 16px; } .ram-t small { font-size: 13px; color: #526578; }
+.ram-card .chev { width: 18px; height: 18px; color: #A9680B; }
+.ram-list { display: grid; gap: 6px; margin: 8px 0 10px; }
+.ram-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: #F3F7FA; }
+.ram-time { flex: none; width: 52px; display: flex; flex-direction: column; font-weight: 700; color: #0A4174; font-size: 15px; font-variant-numeric: tabular-nums; }
+.ram-time small { font-weight: 500; font-size: 13px; color: #526578; }
+.ram-tt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: #001D39; } .ram-tt small { font-size: 13px; color: #526578; }
+.ram-notes p { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; color: #526578; } .ram-notes .i { width: 16px; height: 16px; color: #49769F; }
+.ram-acts { display: flex; gap: 8px; } .ram-acts button { flex: 1; width: auto; margin: 0; min-height: 48px; }
+.rj-set { margin-top: 8px; }
+.rj-exp { margin-bottom: 8px; }
