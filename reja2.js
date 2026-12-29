@@ -170,7 +170,7 @@
     const max = Number(r.max) || 4000;
     b.innerHTML = head +
       '<p class="hint">Solih javoblarini şunga moslaydi: kimsiz, nimani yoqtirasiz, qanday gapirişini xohlaysiz. Faqat kod bilan körinadi.</p>' +
-      '<textarea id="ptText" class="pt-text" rows="7" maxlength="' + max + '" placeholder="Masalan: TDTU talabasiman, öquv markazida işlayman. Qisqa va aniq javob yoqadi."></textarea>' +
+      '<textarea id="ptText" class="pt-text" rows="7" maxlength="' + max + '" placeholder="Masalan: kasbim, kun tartibim, qiziqişlarim. Qisqa va aniq javob yoqadi."></textarea>' +
       '<p class="pt-count"><span id="ptCount">0</span> / ' + max + '</p>' +
       '<div class="pt-acts"><button id="ptSave" class="btn-accent" type="button"><svg class="i"><use href="#i-check"/></svg><span>Saqlaş</span></button>' +
       '<button id="ptClear" class="btn-ghost del" type="button"><svg class="i"><use href="#i-x"/></svg><span>Öçiriş</span></button></div>';
