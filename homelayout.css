@@ -1,6 +1,6 @@
 /* Bosh ekranni tartiblaş */
 #screen-home.hl-flex:not(.hidden) { display: flex; flex-direction: column; }
-#screen-home.hl-flex > * { flex: none; }
+#screen-home.hl-flex > * { flex: none; order: 5; }
 #screen-home.hl-flex > header.bar { order: 0; }
 #screen-home.hl-flex > .hello { order: 2; }
 #screen-home.hl-flex > #hlBar { order: 1; }
