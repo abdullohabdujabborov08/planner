@@ -161,7 +161,8 @@
   }
   function renderPortrait(r) {
     const b = ptBox(); if (!b) return;
-    if (!r || (!r.ok && !r.locked)) { b.classList.add('hidden'); return; } // eski server — bölim yöq
+    // eski server (portretni bilmaydi: ok:false yoki text yöq) — bölim yöq
+    if (!r || (!r.locked && (!r.ok || typeof r.text !== 'string'))) { b.classList.add('hidden'); return; }
     const head = '<h3 class="set-h"><svg class="i"><use href="#i-user"/></svg>Men haqimda</h3>';
     if (r.locked) {
       b.innerHTML = head + '<p class="hint pt-lock"><svg class="i"><use href="#i-lock"/></svg>Bu bölim maxfiy kod bilan oçiladi.</p>' +
@@ -172,7 +173,7 @@
     }
     const max = Number(r.max) || 4000;
     b.innerHTML = head +
-      '<p class="hint">Solih javoblarini şunga moslaydi: kimsiz, nimani yoqtirasiz, qanday gapirişini xohlaysiz. Faqat kod bilan körinadi.</p>' +
+      '<p class="hint">Solih javoblarini şunga moslaydi: kimsiz, nimani yoqtirasiz, qanday gapirişini xohlaysiz. Maxfiy kod qöyilgan bölsa, faqat u bilan oçiladi.</p>' +
       '<textarea id="ptText" class="pt-text" rows="7" maxlength="' + max + '" placeholder="Masalan: kasbim, kun tartibim, qiziqişlarim. Qisqa va aniq javob yoqadi."></textarea>' +
       '<p class="pt-count"><span id="ptCount">0</span> / ' + max + '</p>' +
       '<div class="pt-acts"><button id="ptSave" class="btn-accent" type="button"><svg class="i"><use href="#i-check"/></svg><span>Saqlaş</span></button>' +
@@ -208,7 +209,7 @@
     if (ptBusy) return; ptBusy = true;
     try {
       const r = await api('memory', Object.assign({ op: 'portrait' }, p));
-      if (!r || !r.ok) { if (r && r.locked) renderPortrait(r); return toast('⚠️ ' + ((r && r.error) || 'Saqlanmadi')); }
+      if (!r || !r.ok || typeof r.text !== 'string') { if (r && r.locked) renderPortrait(r); return toast('⚠️ ' + ((r && r.error) || 'Saqlanmadi')); }
       toast(okText); haptic('success'); renderPortrait(r);
     } catch (e) { toast('⚠️ ' + ((e && e.message) || 'Internet yöq')); } finally { ptBusy = false; }
   }
