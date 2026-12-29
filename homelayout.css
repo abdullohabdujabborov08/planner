@@ -33,3 +33,4 @@
 /* Bir xil oraliq: tartib özgarsa ham kartalar yopişib qolmasin */
 #screen-home.hl-flex > [data-hl], #screen-home.hl-flex > #nowCard, #screen-home.hl-flex > #letterCard, #screen-home.hl-flex > #ramCard { margin-top: 0 !important; margin-bottom: 14px !important; }
 #screen-home.hl-flex > #dayCards:empty { margin: 0 !important; }
+#screen-home.hl-edit .ripple { display: none; } /* bosiş töliqini karta taşqarisiga çiqarmasin */
