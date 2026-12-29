@@ -300,6 +300,14 @@
   const hkJoin = (h) => h.mods.concat([h.key]).join('+');
   const hkCaps = (h) => h.mods.map((m) => { const d = HK_MODS.find((x) => x[0] === m); return '<kbd title="' + d[2] + '">' + d[1] + ' ' + d[2] + '</kbd>'; }).join('<i>+</i>') + (h.mods.length ? '<i>+</i>' : '') + '<kbd>' + hkKeyName(h.key) + '</kbd>';
 
+  // ⇧ yolğiz yetmaydi (katta harf yozilganda oçilib ketadi); tizim tugmalari band
+  const HK_SYS = ['cmd+c', 'cmd+v', 'cmd+x', 'cmd+z', 'cmd+a', 'cmd+s', 'cmd+q', 'cmd+w', 'cmd+t', 'cmd+n', 'cmd+o', 'cmd+p', 'cmd+f', 'cmd+h', 'cmd+m', 'cmd+space', 'cmd+shift+z', 'cmd+alt+space', 'ctrl+space', 'cmd+shift+3', 'cmd+shift+4', 'cmd+shift+5'];
+  function hkCheck(h) {
+    if (!h.mods.some((m) => m !== 'shift')) return 'Kamida bitta: ⌘, ⌃ yoki ⌥ ni tanlang (⇧ yolğiz yetmaydi)';
+    if (HK_SYS.includes(hkJoin(h))) return 'Bu tugmalar Mac\'da band (masalan nusxalaş) — boşqasini tanlang';
+    return '';
+  }
+
   async function loadHotkey() {
     try {
       const r = await api('mac', { op: 'hotkey' });
@@ -319,9 +327,10 @@
       return;
     }
     box.innerHTML = '<div class="hk-now prev">' + hkCaps(hkEdit) + '</div>' +
-      '<p class="lb">Birga bosiladigan tugmalar</p><div class="hk-mods">' +
+      '<p class="lb">Birga bosiladigan tugmalar — kamida bittasi ⌘, ⌃ yoki ⌥</p><div class="hk-mods">' +
       HK_MODS.map((m) => '<button type="button" class="hk-mod' + (hkEdit.mods.includes(m[0]) ? ' on' : '') + '" data-m="' + m[0] + '" aria-pressed="' + hkEdit.mods.includes(m[0]) + '"><b>' + m[1] + '</b><span>' + m[2] + '</span></button>').join('') + '</div>' +
       '<label><span class="lb">Asosiy tugma</span><select id="mpHkKey">' + HK_KEYS.map((k) => '<option value="' + k + '"' + (k === hkEdit.key ? ' selected' : '') + '>' + hkKeyName(k) + '</option>').join('') + '</select></label>' +
+      (hkCheck(hkEdit) ? '<p class="hk-warn">' + hkCheck(hkEdit) + '</p>' : '') +
       '<div class="fx-acts"><button id="mpHkSave" class="btn-accent" type="button"><svg class="i"><use href="#i-check"/></svg><span>Saqlaş</span></button>' +
       '<button id="mpHkCancel" class="btn-ghost" type="button"><span>Bekor</span></button></div>';
     box.querySelectorAll('.hk-mod').forEach((b) => { b.onclick = () => {
@@ -334,7 +343,8 @@
   }
 
   async function saveHotkey() {
-    if (!hkEdit.mods.length) return toast('Kamida bitta: ⌘, ⌃, ⌥ yoki ⇧ ni tanlang');
+    const err = hkCheck(hkEdit);
+    if (err) return toast(err);
     const b = el('mpHkSave'); b.disabled = true;
     try {
       const r = await api('mac', { op: 'hotkey', hotkey: hkJoin(hkEdit) });

@@ -229,6 +229,13 @@
 
   // ---------- Dollar kursi ogohlantirişi ----------
   let fx = null, fxEdit = false;
+  // MB sanasi «29.12.2026» yoki «2026-12-29» bölişi mumkin → «29.12»
+  function fxDate(d) {
+    const s = String(d || '');
+    let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[3] + '.' + m[2];
+    m = /^(\d{1,2})\.(\d{1,2})\.\d{2,4}/.exec(s); if (m) return m[1].padStart(2, '0') + '.' + m[2].padStart(2, '0');
+    return '';
+  }
   async function loadFx() {
     try {
       const r = await api('finance', { op: 'fxAlert' });
@@ -249,7 +256,7 @@
       (a.above ? '<div><small>Oşsa</small><b>' + num(a.above) + '</b></div>' : '') + '</div>' : '';
     box.innerHTML =
       '<div class="f3-head"><b><svg class="i"><use href="#i-bell"/></svg><span>Dollar kursi</span></b></div>' +
-      '<div class="fx-rate"><b>' + rate + '</b><small>1 $ · Markaziy bank' + (fx.rateDate ? ', ' + esc(dm(fx.rateDate)) : '') + '</small></div>' +
+      '<div class="fx-rate"><b>' + rate + '</b><small>1 $ · Markaziy bank' + (fx.rateDate ? ', ' + esc(fxDate(fx.rateDate)) : '') + '</small></div>' +
       lims + state +
       (fxEdit
         ? '<form id="fxForm" class="fx-form" autocomplete="off"><div class="row">' +

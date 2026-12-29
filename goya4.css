@@ -124,3 +124,4 @@ body.search-open { overflow: hidden; }
 .hk-mod b { font-size: 18px; } .hk-mod span { font-size: 13px; }
 .hk-mod.on { background: #0A4174; border-color: #0A4174; color: #fff; }
 .mp-hk .fx-acts { display: flex; gap: 8px; } .mp-hk .fx-acts button { flex: 1; width: auto; margin: 0; min-height: 44px; }
+.hk-warn { margin: 0; font-size: 13px; color: #A9680B; }
