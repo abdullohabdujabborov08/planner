@@ -164,7 +164,10 @@
     if (!r || (!r.ok && !r.locked)) { b.classList.add('hidden'); return; } // eski server — bölim yöq
     const head = '<h3 class="set-h"><svg class="i"><use href="#i-user"/></svg>Men haqimda</h3>';
     if (r.locked) {
-      b.innerHTML = head + '<p class="hint pt-lock"><svg class="i"><use href="#i-lock"/></svg>Bu bölim maxfiy kod bilan oçiladi. Solihga kodni aytib, keyin Sozlamalarni qayta oçing.</p>';
+      b.innerHTML = head + '<p class="hint pt-lock"><svg class="i"><use href="#i-lock"/></svg>Bu bölim maxfiy kod bilan oçiladi.</p>' +
+        '<form id="ptCodeForm" class="pt-code" autocomplete="off"><input id="ptCode" type="password" autocomplete="off" placeholder="Maxfiy kod" aria-label="Maxfiy kod">' +
+        '<button class="btn-accent" type="submit"><svg class="i"><use href="#i-lock"/></svg><span>Oçiş</span></button></form>';
+      el('ptCodeForm').onsubmit = (e) => { e.preventDefault(); unlockPortrait(); };
       b.classList.remove('hidden'); return;
     }
     const max = Number(r.max) || 4000;
@@ -185,6 +188,22 @@
     };
     b.classList.remove('hidden');
   }
+  // Kod serverga suhbat orqali yuboriladi: «kod: …» → javob 🔓 bilan boşlansa oçildi
+  async function unlockPortrait() {
+    const inp = el('ptCode'); const code = inp.value.trim();
+    if (!code) { inp.focus(); return toast('Kodni kiriting'); }
+    if (ptBusy) return; ptBusy = true;
+    try {
+      const r = await api('chat', { text: 'kod: ' + code });
+      const txt = String((r && Array.isArray(r.messages) && r.messages[0] && r.messages[0].text) || (r && r.error) || '');
+      inp.value = '';
+      if (!txt.startsWith('🔓')) { inp.focus(); return toast(txt || '🔒 Kod notöğri'); }
+      haptic('success');
+      ptBusy = false;
+      renderPortrait(await api('memory', { op: 'portrait' }));
+    } catch (e) { toast('⚠️ ' + ((e && e.message) || 'Internet yöq')); } finally { ptBusy = false; }
+  }
+
   async function savePortrait(p, okText) {
     if (ptBusy) return; ptBusy = true;
     try {
