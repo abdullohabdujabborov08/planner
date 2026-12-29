@@ -13,7 +13,7 @@
   const MIN_FACE = 90;      // eslatişda yuz kamida şunça piksel bölsin
   const INPUT = 608;        // qidiriş aniqligi: 320 da telefonning tik kadridagi ikkinçi yuz köpinça topilmay qoldi, 608 da topildi
   const BASE = new URL('face/', (document.currentScript && document.currentScript.src) || location.href).href;
-  let script = null, nets = null;
+  let script = null, nets = null, wanted = false; // wanted: kamera yoniq, modellar kerak
 
   function read() {
     try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter((p) => p && p.name && Array.isArray(p.d)) : []; } catch (e) { return []; }
@@ -48,10 +48,19 @@
   }
 
   function load() {
+    wanted = true;
     if (!nets) {
       nets = (async () => {
         await loadScript();
+        // Kutubxona kamçiligi: içida xato bölsa, uning «then»i buni aytmaydi va await abadiy kutib qoladi. Xato ham qaytsin.
+        faceapi.ComposableTask.prototype.then = function (done, fail) { return this.run().then(done, fail); };
         const tf = faceapi.tf;
+        // Ilova fonda turganda telefon GPU xotirasini olib qöyişi mumkin: eskisi bilan hisob heç qaçon tugamaydi, yangisini oçamiz
+        if (tf.getBackend() === 'webgl' && tf.backend().gpgpu.gl.isContextLost()) {
+          const make = tf.findBackendFactory('webgl');
+          tf.removeBackend('webgl');
+          tf.registerBackend('webgl', make, 2);
+        }
         await tf.setBackend('webgl').catch(() => {});
         await tf.ready();
         try { tf.env().set('WEBGL_DELETE_TEXTURE_THRESHOLD', 0); } catch (e) { /* xotirani darhol boşatiş — şart emas */ }
@@ -63,10 +72,19 @@
     return nets;
   }
 
+  /**
+   * Kadrdagi yuzlar va ularning izi. Videoning özi emas, bitta kadr nusxasi beriladi: kutubxona yuzni topiş va izini oliş uçun
+   * videoga bir neça marta qaraydi, orada kamera öçsa — kadr kutib abadiy qotib qolardi (2026-12-29).
+   */
   async function scan(video) {
     await load();
-    if (!video.videoWidth || video.readyState < 2) throw new Error('Kamera öçdi, saqlanmadi'); // aks holda kutubxona kadr kutib qotib qoladi
-    return faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: INPUT, scoreThreshold: 0.5 })).withFaceLandmarks().withFaceDescriptors();
+    if (!video.videoWidth || video.readyState < 2) throw new Error('Kamera öçdi, saqlanmadi');
+    const c = document.createElement('canvas');
+    c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext('2d', { willReadFrequently: true }).drawImage(video, 0, 0, c.width, c.height);
+    try {
+      return await faceapi.detectAllFaces(c, new faceapi.TinyFaceDetectorOptions({ inputSize: INPUT, scoreThreshold: 0.5 })).withFaceLandmarks().withFaceDescriptors();
+    } finally { c.width = c.height = 0; } // iPhone'da canvas xotirasi darhol boşasin
   }
 
   window.Faces = {
@@ -76,10 +94,11 @@
 
     /** Kadrdagi taniş odamlar: [{ name, box: { x, y, width, height } }]. Notanişlar qaytarilmaydi. */
     async recognize(video) {
-      const people = read();
-      if (!people.length) return [];
+      if (!read().length) return [];
+      const found = await scan(video);
+      const people = read(); // qidiriş paytida öçirilgan odam tanilmasin
       const best = {};
-      (await scan(video)).forEach((f) => {
+      found.forEach((f) => {
         const m = match(Array.from(f.descriptor), people);
         if (!m || (best[m.name] && best[m.name].d <= m.d)) return;
         const b = f.detection.box;
@@ -88,22 +107,25 @@
       return Object.keys(best).map((n) => best[n]);
     },
 
-    /** Kadrda aniq bitta yuz bölsa, uni şu ism bilan eslab qoladi (3 ta iz) */
-    async enroll(video, name, onReady) {
+    /** Kadrda aniq bitta yuz bölsa, uni şu ism bilan eslab qoladi (3 ta iz). on() — şu kamera hali yoniqmi: yöq bölsa, saqlamaydi */
+    async enroll(video, name, onReady, on) {
       name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (!name) throw new Error('Ismni yozing');
+      const check = () => { if (on && !on()) throw new Error('Kamera öçdi, saqlanmadi'); }; // qayta yonganda qarşisida boşqa odam bölişi mumkin
       await load();
+      check();
       if (onReady) onReady();
       const got = [];
       let why = 'Yuz körinmadi. Yorug\'roq joyda kameraga qarang';
       for (let i = 0; i < SHOTS + 4 && got.length < SHOTS; i++) {
         const f = await scan(video);
+        check();
         if (f.length > 1) throw new Error('Kadrda faqat bitta odam tursin');
         if (f.length === 1) {
           if (f[0].detection.box.width < MIN_FACE) why = 'Kameraga yaqinroq keling';
           else got.push(Array.from(f[0].descriptor).map((x) => Math.round(x * 1e4) / 1e4));
         }
-        if (got.length < SHOTS) await new Promise((r) => setTimeout(r, 350));
+        if (got.length < SHOTS) { await new Promise((r) => setTimeout(r, 350)); check(); }
       }
       if (got.length < SHOTS) throw new Error(why);
       // Uçala iz bir odamniki bölsin (kadrda odam almaşgan bölsa — saqlamaymiz)
@@ -117,10 +139,15 @@
 
     /** Kamera öçganda modellarni xotiradan olib taşlaydi (iPhone uçun muhim); keyingi safar keşdan yuklanadi */
     free() {
-      if (!nets) return;
+      wanted = false;
       const was = nets;
-      nets = null;
-      was.then(() => { if (nets) return; const n = faceapi.nets; [n.tinyFaceDetector, n.faceLandmark68Net, n.faceRecognitionNet].forEach((x) => { try { x.dispose(); } catch (e) { /* */ } }); }).catch(() => {});
+      if (!was) return;
+      was.then(() => {
+        if (wanted || nets !== was) return; // yuklanguniça kamera yana yondi — modellar kerak
+        nets = null;
+        const n = faceapi.nets;
+        [n.tinyFaceDetector, n.faceLandmark68Net, n.faceRecognitionNet].forEach((x) => { try { x.dispose(); } catch (e) { /* */ } });
+      }).catch(() => {});
     },
     _match: match
   };

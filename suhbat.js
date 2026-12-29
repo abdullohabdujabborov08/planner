@@ -1248,7 +1248,8 @@
   function camOff(flip) {
     stopCamLoop();
     clearInterval(faceTimer); faceTimer = null;
-    faces = []; facesAt = 0;
+    faces = []; facesAt = 0; faceBusy = false; // ketayotgan taniş endi eski: kamera yonsa, yangisi boşlanadi
+    if (faceSaving) { faceSaveEnd(); toast(flip ? '⚠️ Kamera almaşdi, saqlanmadi. Qaytadan «Eslat»ni bosing' : '⚠️ Kamera öçdi, saqlanmadi'); }
     if (camStream) { const st = camStream; camStream = null; st.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* */ } }); }
     const v = el('talkCam');
     try { v.pause(); } catch (e) { /* */ }
@@ -1299,17 +1300,17 @@
   // odamning roziligi bilan qöşilganlar taniladi. Solihga ism kadr ustidagi yorliq bölib boradi — alohida xabar yuborilmaydi, gapi bölinmaydi.
   const FACE_EVERY_MS = 3000;
   const FACE_FRESH_MS = 6000;  // bundan eski natija bilan yorliq qöyilmaydi
-  let faceTimer = null, faceBusy = false, faces = [], facesAt = 0;
+  let faceTimer = null, faceBusy = false, faceSaving = false, faces = [], facesAt = 0;
 
   async function faceTick() {
     const st = camStream;
-    if (faceBusy || !st || !window.Faces || !Faces.names().length || !el('talkCam').videoWidth) return;
+    if (faceBusy || faceSaving || !st || !window.Faces || !Faces.names().length || !el('talkCam').videoWidth) return;
     faceBusy = true;
-    try {
-      const r = await Faces.recognize(el('talkCam'));
-      if (camStream === st) { faces = r; facesAt = Date.now(); showFaces(); }
-    } catch (e) { /* yuklanmadi — keyingi safar yana urinamiz */ }
+    let found = null;
+    try { found = await Faces.recognize(el('talkCam')); } catch (e) { /* yuklanmadi — keyingi safar yana urinamiz */ }
+    if (camStream !== st) return; // kamera öçgan yoki almaşgan: natija eski, faceBusy'ni camOff boşatgan
     faceBusy = false;
+    if (found) { faces = found; facesAt = Date.now(); showFaces(); }
   }
 
   /** Kamera oynasi tagidagi yozuv: kim tanilgani */
@@ -1351,21 +1352,27 @@
     if (!el('talkFaceOk').checked) { toast('⚠️ Avval şu odamdan rozilik oling va belgilang'); return; }
     if (!camStream || !window.Faces) { toast('⚠️ Avval kamerani yoqing'); return; }
     const b = el('talkFaceSave');
-    let saved = false;
-    faceBusy = true;
+    const st = camStream;
+    const on = () => camStream === st;
+    let fail = null;
+    faceSaving = true;
     b.disabled = true; b.textContent = Faces.loaded() ? 'Kameraga qarab turing…' : 'Yuklanyapti (birinçi marta ~8 MB)…';
-    try {
-      await Faces.enroll(el('talkCam'), name, () => { b.textContent = 'Kameraga qarab turing…'; });
-      haptic('success');
-      toast('✅ ' + name + ' eslab qolindi');
-      el('talkFaceName').value = ''; el('talkFaceOk').checked = false;
-      el('talk').classList.remove('face-open');
-      faceList();
-      saved = true;
-    } catch (err) { toast('⚠️ ' + (!camStream ? 'Kamera öçdi, saqlanmadi' : err.offline ? 'Yuz taniş yuklanmadi, internetni tekşiring' : err.message)); }
-    faceBusy = false;
+    try { await Faces.enroll(el('talkCam'), name, () => { b.textContent = 'Kameraga qarab turing…'; }, on); } catch (err) { fail = err; }
+    if (!on()) return; // kamera öçgan yoki almaşgan: xabar va tugma camOff'da
+    faceSaveEnd();
+    if (fail) { toast('⚠️ ' + (fail.offline ? 'Yuz taniş yuklanmadi, internetni tekşiring' : fail.message)); return; }
+    haptic('success');
+    toast('✅ ' + name + ' eslab qolindi');
+    el('talkFaceName').value = ''; el('talkFaceOk').checked = false;
+    el('talk').classList.remove('face-open');
+    faceList();
+    faceTick(); // ismi darhol körinsin
+  }
+
+  function faceSaveEnd() {
+    const b = el('talkFaceSave');
+    faceSaving = false;
     b.disabled = false; b.textContent = 'Eslat';
-    if (saved) faceTick(); // ismi darhol körinsin
   }
 
   function stopMic() {
