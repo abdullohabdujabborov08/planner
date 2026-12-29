@@ -100,3 +100,30 @@
 .fc-over i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #D69A2D; }
 .fc-early { margin: 2px 0 0; font-size: 13px; color: #526578; }
 .fc-late { margin: 0; font-size: 14px; font-weight: 600; color: #B42318; }
+
+/* Kiçik, lekin tez-tez */
+.sm-lead { margin: 0 0 4px; font-size: 13px; color: #526578; }
+.sm-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #EAF1F6; }
+.sm-row:first-of-type { border-top: 0; }
+.sm-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sm-t b { font-size: 15px; color: #001D39; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-t small, .sm-y small { font-size: 13px; color: #526578; font-variant-numeric: tabular-nums; }
+.sm-y { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.sm-y b { font-size: 16px; font-weight: 700; color: #A9680B; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Dollar kursi */
+.f3-fx { display: grid; gap: 8px; }
+.fx-rate { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.fx-rate b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; color: #001D39; font-variant-numeric: tabular-nums; }
+.fx-rate small { font-size: 13px; color: #526578; }
+.fx-lims { display: flex; gap: 8px; }
+.fx-lims div { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #F3F7FA; }
+.fx-lims small { font-size: 13px; color: #526578; } .fx-lims b { font-size: 17px; color: #0A4174; font-variant-numeric: tabular-nums; }
+.fx-state { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.fx-state.on { color: #1F7A52; } .fx-state.on i { width: 8px; height: 8px; border-radius: 50%; background: #1F7A52; flex: none; }
+.fx-state.fired { color: #A9680B; padding: 8px 10px; border-radius: 10px; background: #FFF8EA; }
+.fx-state .i { width: 16px; height: 16px; flex: none; }
+.fx-acts { display: flex; gap: 8px; }
+.fx-acts .btn-ghost, .fx-acts .btn-accent { flex: 1; width: auto; margin: 0; min-height: 44px; }
+.fx-form .row { display: flex; gap: 8px; } .fx-form .row label { flex: 1; min-width: 0; }
+.fx-form .hint { margin: 4px 0 8px; }

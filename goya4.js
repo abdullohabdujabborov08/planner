@@ -243,6 +243,10 @@
       '<p class="hint small">Solih Mac\'da işlaşi uçun kerakli ruxsatlar. ❌ bölsa «Oçiş» — Mac\'da öşa sahifa oçiladi.</p>' +
       '<div id="mpPerms" class="mp-perms"></div>' +
       '<button id="mpPermBtn" class="btn-ghost" type="button"><svg class="i"><use href="#i-refresh"/></svg><span>Ruxsatlarni tekşir</span></button>' +
+      // Tez yoziş tugmasi
+      '<div id="mpHkBox" class="hidden"><h3 class="set-h"><svg class="i"><use href="#i-keyboard"/></svg>Tez yoziş tugmasi</h3>' +
+      '<p class="hint small">Mac\'da şu tugmalarni bossangiz, Solihga yoziş oynasi darhol oçiladi.</p>' +
+      '<div id="mpHk" class="mp-hk"></div></div>' +
       // Diqqat rejimi
       '<h3 class="set-h"><svg class="i"><use href="#i-target"/></svg>Diqqat rejimi</h3>' +
       '<label class="switch-row"><span class="lb">Vazifa boşlanganda Mac\'ni tayyorlaş</span><input id="mpFocus" type="checkbox" class="switch"></label>' +
@@ -275,12 +279,70 @@
   async function loadMacPlus() {
     if (!el('macPlus')) return;
     loadPerms();
+    loadHotkey();
     try {
       const [m, f, u] = await Promise.all([api('mac', { op: 'macros' }), api('mac', { op: 'focus' }), api('mac', { op: 'usage', days: 7 })]);
       if (m && m.ok) { macros = m.macros || {}; defaults = m.defaults || []; renderMacros(); }
       if (f && f.ok) { focus = { on: !!f.on, map: f.map || {} }; renderFocus(); }
       if (u && u.ok) renderUsage(u);
     } catch (e) { el('mpList').innerHTML = '<p class="muted">Internet yöq.</p>'; }
+  }
+
+  // --- Tez yoziş tugmasi (mac op=hotkey) ---
+  const HK_MODS = [['cmd', '⌘', 'Command'], ['ctrl', '⌃', 'Control'], ['alt', '⌥', 'Option'], ['shift', '⇧', 'Shift']];
+  const HK_KEYS = ['space', 'return'].concat('abcdefghijklmnopqrstuvwxyz'.split(''));
+  let hk = null, hkEdit = null;
+  const hkKeyName = (k) => (k === 'space' ? 'Space' : k === 'return' ? 'Return' : k.toUpperCase());
+  function hkParse(s) {
+    const parts = String(s || '').toLowerCase().split('+').map((x) => x.trim()).filter(Boolean);
+    return { mods: HK_MODS.map((m) => m[0]).filter((m) => parts.includes(m)), key: parts.find((x) => HK_KEYS.includes(x)) || 'space' };
+  }
+  const hkJoin = (h) => h.mods.concat([h.key]).join('+');
+  const hkCaps = (h) => h.mods.map((m) => { const d = HK_MODS.find((x) => x[0] === m); return '<kbd title="' + d[2] + '">' + d[1] + ' ' + d[2] + '</kbd>'; }).join('<i>+</i>') + (h.mods.length ? '<i>+</i>' : '') + '<kbd>' + hkKeyName(h.key) + '</kbd>';
+
+  async function loadHotkey() {
+    try {
+      const r = await api('mac', { op: 'hotkey' });
+      if (!r || !r.ok) { el('mpHkBox').classList.add('hidden'); return; } // eski server
+      hk = hkParse(r.hotkey || 'alt+space'); hkEdit = null; renderHotkey();
+    } catch (e) { /* oflayn */ }
+  }
+
+  function renderHotkey() {
+    const box = el('mpHk'); if (!box || !hk) return;
+    el('mpHkBox').classList.remove('hidden');
+    if (!hkEdit) {
+      box.innerHTML = '<div class="hk-now">' + hkCaps(hk) + '</div>' +
+        '<button id="mpHkEdit" class="btn-ghost" type="button"><svg class="i"><use href="#i-pencil"/></svg><span>Özgartiriş</span></button>' +
+        '<p class="hint small">Özgarişni Mac taxminan 5 daqiqada oladi. Mac dasturi 2.2.0 yoki yangisi kerak — eski bölsa Telegram\'da /mac bilan qayta örnating.</p>';
+      el('mpHkEdit').onclick = () => { hkEdit = { mods: hk.mods.slice(), key: hk.key }; renderHotkey(); };
+      return;
+    }
+    box.innerHTML = '<div class="hk-now prev">' + hkCaps(hkEdit) + '</div>' +
+      '<p class="lb">Birga bosiladigan tugmalar</p><div class="hk-mods">' +
+      HK_MODS.map((m) => '<button type="button" class="hk-mod' + (hkEdit.mods.includes(m[0]) ? ' on' : '') + '" data-m="' + m[0] + '" aria-pressed="' + hkEdit.mods.includes(m[0]) + '"><b>' + m[1] + '</b><span>' + m[2] + '</span></button>').join('') + '</div>' +
+      '<label><span class="lb">Asosiy tugma</span><select id="mpHkKey">' + HK_KEYS.map((k) => '<option value="' + k + '"' + (k === hkEdit.key ? ' selected' : '') + '>' + hkKeyName(k) + '</option>').join('') + '</select></label>' +
+      '<div class="fx-acts"><button id="mpHkSave" class="btn-accent" type="button"><svg class="i"><use href="#i-check"/></svg><span>Saqlaş</span></button>' +
+      '<button id="mpHkCancel" class="btn-ghost" type="button"><span>Bekor</span></button></div>';
+    box.querySelectorAll('.hk-mod').forEach((b) => { b.onclick = () => {
+      const m = b.dataset.m; hkEdit.mods = hkEdit.mods.includes(m) ? hkEdit.mods.filter((x) => x !== m) : HK_MODS.map((x) => x[0]).filter((x) => x === m || hkEdit.mods.includes(x));
+      renderHotkey();
+    }; });
+    el('mpHkKey').onchange = () => { hkEdit.key = el('mpHkKey').value; renderHotkey(); };
+    el('mpHkCancel').onclick = () => { hkEdit = null; renderHotkey(); };
+    el('mpHkSave').onclick = saveHotkey;
+  }
+
+  async function saveHotkey() {
+    if (!hkEdit.mods.length) return toast('Kamida bitta: ⌘, ⌃, ⌥ yoki ⇧ ni tanlang');
+    const b = el('mpHkSave'); b.disabled = true;
+    try {
+      const r = await api('mac', { op: 'hotkey', hotkey: hkJoin(hkEdit) });
+      if (!r || !r.ok) { b.disabled = false; return toast((r && r.error) || 'Saqlanmadi'); }
+      hk = hkParse(r.hotkey || hkJoin(hkEdit)); hkEdit = null;
+      haptic('success'); toast('Saqlandi — Mac 5 daqiqa içida oladi');
+      renderHotkey();
+    } catch (e) { b.disabled = false; toast('Internet yöq'); }
   }
 
   // --- Ruxsatlar ---

@@ -110,3 +110,17 @@ body.search-open { overflow: hidden; }
 .mp-perm small { font-size: 13px; color: var(--c5); }
 .mp-perm .mp-open { flex: 0 0 auto; width: auto; min-width: 0; margin: 0; min-height: 44px; padding: 0 14px; }
 #mpPermBtn { min-height: 44px; }
+
+/* Mac tez yoziş tugmasi */
+.mp-hk { display: grid; gap: 10px; margin-bottom: 6px; }
+.hk-now { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px; border-radius: 12px; background: #F3F7FA; }
+.hk-now i { font-style: normal; color: #526578; font-size: 14px; }
+.hk-now kbd { display: inline-flex; align-items: center; min-height: 34px; padding: 0 10px; border-radius: 8px; background: #fff; border: 1px solid #BDD8E9; border-bottom-width: 3px; color: #001D39; font: 600 14px/1 -apple-system, "SF Pro Text", Inter, system-ui, sans-serif; }
+.hk-now.prev { background: #EAF1F6; }
+.mp-hk .btn-ghost { margin: 0; }
+.mp-hk .lb { margin: 0; font-size: 13px; color: #526578; }
+.hk-mods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.hk-mod { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border-radius: 12px; border: 1px solid #BDD8E9; background: #fff; color: #0A4174; }
+.hk-mod b { font-size: 18px; } .hk-mod span { font-size: 13px; }
+.hk-mod.on { background: #0A4174; border-color: #0A4174; color: #fff; }
+.mp-hk .fx-acts { display: flex; gap: 8px; } .mp-hk .fx-acts button { flex: 1; width: auto; margin: 0; min-height: 44px; }
