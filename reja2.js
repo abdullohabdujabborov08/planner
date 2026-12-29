@@ -27,14 +27,14 @@
     const rows = [
       hm(b.wake) && ['i-sunrise', 'Turiş', hm(b.wake)],
       hm(b.bomdod) && ['i-moon', 'Bomdod', hm(b.bomdod)],
-      hm(b.leave) && ['i-arrow', 'Uydan çiqiş', hm(b.leave)]
+      hm(b.leave) && ['i-arrow', /çiq/i.test(String(b.text || '')) ? 'Uydan çiqiş' : 'Boşlaniş', hm(b.leave)]
     ].filter(Boolean);
     sheet('bedSheet',
       '<div class="sheet-head"><b><svg class="i"><use href="#i-moon"/></svg>Yotiş vaqti</b>' + closeBtn + '</div>' +
-      '<div class="bed-big"><b>' + hm(b.bed) + '</b><small>gaça yotsangiz' + (b.sleepH ? ' — ' + esc(String(b.sleepH)) + ' soat uyqu' : '') + '</small></div>' +
+      '<div class="bed-big"><b>' + hm(b.bed) + '</b><small>gaça yotsangiz' + (b.sleepH ? ' — ' + esc(String(b.sleepH).replace('.', ',')) + ' soat uyqu' : '') + '</small></div>' +
       (b.firstTitle ? '<p class="bed-first">Ertangi birinçi iş: <b>' + esc(b.firstTitle) + '</b></p>' : '') +
       (rows.length ? '<div class="bed-rows">' + rows.map((r) => '<div><svg class="i"><use href="#' + r[0] + '"/></svg><span>' + r[1] + '</span><b>' + r[2] + '</b></div>').join('') + '</div>' : '') +
-      (b.text ? '<p class="bed-text">' + esc(String(b.text).replace(/^🌙\s*/, '')) + '</p>' : '') +
+      (b.text ? '<p class="bed-text">' + esc(String(b.text).replace(/^🌙\s*/, '').replace(/(\d)\.(\d)(?=\s*soat)/g, '$1,$2')) + '</p>' : '') +
       '<button class="btn-accent" type="button" data-close><svg class="i"><use href="#i-check"/></svg><span>Tuşunarli</span></button>');
   };
 
@@ -74,8 +74,12 @@
     sheet('ramSheet',
       '<div class="sheet-head"><b><svg class="i"><use href="#i-moon"/></svg>Ramazon jadvali</b>' + closeBtn + '</div>' +
       '<p class="hint">' + esc(dText(r.start)) + ' – ' + esc(dText(r.end)) + '. ' + (accepted ? 'Kun tartibi Ramazonga moslangan.' : 'Solih kun tartibingizga şularni qöşişni taklif qiladi:') + '</p>' +
-      '<div class="ram-list">' + items.map((x) => '<div class="ram-row"><span class="ram-time">' + esc(hm(x.from)) + (hm(x.to) ? '<small>' + esc(hm(x.to)) + '</small>' : '') + '</span>' +
-        '<span class="ram-tt"><b>' + esc(x.title || '') + '</b>' + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</span></div>').join('') + '</div>' +
+      // from — hozirgi vaqt (oraliq), to — Ramazondagi yangi vaqt; to:null — özgarmaydi
+      '<div class="ram-list">' + items.map((x) => '<div class="ram-row"><span class="ram-tt"><b>' + esc(x.title || '') + '</b>' +
+        '<span class="ram-when">' + (x.to
+          ? (x.from ? '<s>' + esc(x.from) + '</s><svg class="i"><use href="#i-next"/></svg>' : '') + '<em>' + esc(x.to) + '</em>'
+          : (x.from ? '<em class="same">' + esc(x.from) + '</em>' : '')) + '</span>' +
+        (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</span></div>').join('') + '</div>' +
       ((line(r.sleep) || line(r.iftar)) ? '<div class="ram-notes">' +
         (line(r.iftar) ? '<p><svg class="i"><use href="#i-clock"/></svg>Iftorlik: ' + esc(line(r.iftar)) + '</p>' : '') +
         (line(r.sleep) ? '<p><svg class="i"><use href="#i-moon"/></svg>Uyqu: ' + esc(line(r.sleep)) + '</p>' : '') + '</div>' : '') +
@@ -123,7 +127,7 @@
       const html = '<div id="rjSet" class="rj-set"><div id="rjRam"></div>' +
         (IN_TELEGRAM ? '' :
           '<h3 class="set-h"><svg class="i"><use href="#i-download"/></svg>Ma\'lumotlarim</h3>' +
-          '<p class="hint">Hamma vazifa, xarajat va sozlamalar bitta ZIP faylda. Zaxira yoki boşqa joyga köçiriş uçun.</p>' +
+          '<p class="hint">Vazifalaringiz va kirim-çiqimlaringiz bitta ZIP faylda (jadval körinişida) — zaxira uçun.</p>' +
           '<form id="rjExpForm" class="rj-exp hidden" autocomplete="off"><label><span class="lb">Ilova paroli</span>' +
           '<input id="rjExpPass" type="password" autocomplete="current-password" placeholder="Xavfsizlik uçun parolni kiriting"></label></form>' +
           '<button id="rjExport" class="btn-ghost" type="button"><svg class="i"><use href="#i-download"/></svg><span>Ma\'lumotlarimni yuklab oliş</span></button>') +
@@ -186,7 +190,7 @@
       }
       const rows = (r.files || []).reduce((s, f) => s + (Number(f.rows) || 0), 0);
       toast('Tayyor: ' + name + (rows ? ' · ' + rows + ' ta yozuv' : ''));
-    } catch (e) { toast('Internet yöq'); } finally { expBusy = false; b.disabled = false; lbl.textContent = old; }
+    } catch (e) { toast('⚠️ ' + ((e && e.message) || 'Internet yöq')); } finally { expBusy = false; b.disabled = false; lbl.textContent = old; }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fromUrl); else fromUrl();
