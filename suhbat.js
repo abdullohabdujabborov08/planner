@@ -1729,7 +1729,10 @@
   async function done() {
     try {
       const r = await api('plan', { op: 'done' });
-      toast(r.ok ? r.text : '⚠️ ' + (r.error || 'Xato'));
+      // Yotiş maslahati bölsa — alohida kartoçka (reja2.js), toast'da faqat birinçi qator
+      const bed = r.ok && r.bedtime && window.showBedtime;
+      toast(r.ok ? (bed ? String(r.text || '').split('\n')[0] : r.text) : '⚠️ ' + (r.error || 'Xato'));
+      if (bed) window.showBedtime(r.bedtime);
       if (r.ok && typeof haptic === 'function') haptic('success');
     } catch (e) { toast('⚠️ ' + e.message); return; }
     hideSheet(); hidePill();
