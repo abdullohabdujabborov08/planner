@@ -47,6 +47,10 @@
     el('finCats').insertAdjacentHTML('afterend',
       // Oy oxirigaça taxmin (faqat joriy oy)
       '<section id="f3Fc" class="f3-card f3-fc hidden"></section>' +
+      // Kiçik, lekin tez-tez xarajatlar (joriy oy)
+      '<section id="f3Small" class="f3-card f3-small hidden"></section>' +
+      // Dollar kursi ogohlantirişi
+      '<section id="f3Fx" class="f3-card f3-fx hidden"></section>' +
       // Oylik xulosa
       '<section id="f3Month" class="f3-card">' +
       '<div class="f3-head"><b><svg class="i"><use href="#i-chart"/></svg><span id="f3MonthT">Oylik xulosa</span></b>' +
@@ -148,6 +152,8 @@
       if (!r || !r.ok) { el('f3Sum').innerHTML = '<p class="muted">' + esc((r && r.error) || 'Yuklab bölmadi') + '</p>'; return; }
       renderMonth(r);
       renderForecast(month ? null : r.forecast);
+      renderSmall(month ? null : r.small);
+      if (!month) loadFx();
       // Byudjet, tölov va qarz — doim şu oy böyiça (ötgan oyni körayotganda ham)
       if (!month) { renderBudgets(listOf(r.budgets)); renderBills(listOf(r.bills)); renderDebts(r.debts || {}); }
       else if (!el('f3Bills').dataset.done) {
@@ -205,6 +211,87 @@
       (over.length ? '<div class="fc-over">' + over.map((b) => '<p><i></i>' + esc(b.category) + ': ≈ ' + money(b.projected) + ' / ' + money(b.limit) + '</p>').join('') + '</div>' : '') +
       (f.early ? '<p class="fc-early">Oy endi boşlandi — taxmin hali aniq emas</p>' : '');
     box.classList.remove('hidden');
+  }
+
+  // ---------- Kiçik, lekin tez-tez ----------
+  function renderSmall(items) {
+    const box = el('f3Small');
+    const list = Array.isArray(items) ? items.filter((x) => x && x.label).slice(0, 5) : [];
+    if (!list.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    box.innerHTML =
+      '<div class="f3-head"><b><svg class="i"><use href="#i-repeat"/></svg><span>Kiçik, lekin tez-tez</span></b></div>' +
+      '<p class="sm-lead">Oxirgi 30 kun: bittasi arzon, lekin yil davomida yiğilib boradi.</p>' +
+      list.map((x) => '<div class="sm-row"><div class="sm-t"><b>' + esc(x.label) + '</b>' +
+        '<small>' + (Number(x.count) || 0) + ' marta · kuniga ≈ ' + esc(short(x.daily)) + '</small></div>' +
+        '<div class="sm-y"><b>≈ ' + esc(short(x.yearly)) + '</b><small>yiliga</small></div></div>').join('');
+    box.classList.remove('hidden');
+  }
+
+  // ---------- Dollar kursi ogohlantirişi ----------
+  let fx = null, fxEdit = false;
+  // MB sanasi «29.12.2026» yoki «2026-12-29» bölişi mumkin → «29.12»
+  function fxDate(d) {
+    const s = String(d || '');
+    let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[3] + '.' + m[2];
+    m = /^(\d{1,2})\.(\d{1,2})\.\d{2,4}/.exec(s); if (m) return m[1].padStart(2, '0') + '.' + m[2].padStart(2, '0');
+    return '';
+  }
+  async function loadFx() {
+    try {
+      const r = await api('finance', { op: 'fxAlert' });
+      if (!r || !r.ok) { el('f3Fx').classList.add('hidden'); return; } // eski server — karta yöq
+      fx = r; renderFx();
+    } catch (e) { /* oflayn — karta oldingidek qoladi */ }
+  }
+
+  function renderFx() {
+    const box = el('f3Fx'); if (!fx) return;
+    const a = fx.alert;
+    const rate = fx.rate ? num(fx.rate) + ' söm' : '—';
+    let state = '';
+    if (a && a.fired) state = '<p class="fx-state fired"><svg class="i"><use href="#i-bell"/></svg>' + num(a.fired.rate) + ' da ' + (a.fired.dir === 'below' ? 'tuşdi' : 'oşdi') + ' — kuzatuv tugadi, qayta qöying</p>';
+    else if (a) state = '<p class="fx-state on"><i></i>Kuzatilmoqda · har kuni 10:30 da tekşiriladi</p>';
+    const lims = a ? '<div class="fx-lims">' +
+      (a.below ? '<div><small>Tuşsa</small><b>' + num(a.below) + '</b></div>' : '') +
+      (a.above ? '<div><small>Oşsa</small><b>' + num(a.above) + '</b></div>' : '') + '</div>' : '';
+    box.innerHTML =
+      '<div class="f3-head"><b><svg class="i"><use href="#i-bell"/></svg><span>Dollar kursi</span></b></div>' +
+      '<div class="fx-rate"><b>' + rate + '</b><small>1 $ · Markaziy bank' + (fx.rateDate ? ', ' + esc(fxDate(fx.rateDate)) : '') + '</small></div>' +
+      lims + state +
+      (fxEdit
+        ? '<form id="fxForm" class="fx-form" autocomplete="off"><div class="row">' +
+          '<label><span class="lb">Tuşsa (söm)</span><input id="fxBelow" inputmode="numeric" placeholder="12 900" value="' + (a && a.below ? num(a.below) : '') + '"></label>' +
+          '<label><span class="lb">Oşsa (söm)</span><input id="fxAbove" inputmode="numeric" placeholder="13 200" value="' + (a && a.above ? num(a.above) : '') + '"></label></div>' +
+          '<p class="hint small">Bittasini yozsangiz ham böladi. Kurs çegaradan ötsa — bitta bildiriş keladi.</p>' +
+          '<div class="fx-acts"><button class="btn-accent" type="submit"><svg class="i"><use href="#i-check"/></svg><span>Saqlaş</span></button>' +
+          '<button id="fxCancel" class="btn-ghost" type="button"><span>Bekor</span></button></div></form>'
+        : '<div class="fx-acts">' + (a
+          ? '<button id="fxEdit" class="btn-ghost" type="button"><svg class="i"><use href="#i-pencil"/></svg><span>Özgartiriş</span></button>' +
+            '<button id="fxOff" class="btn-ghost del" type="button"><svg class="i"><use href="#i-x"/></svg><span>Öçiriş</span></button>'
+          : '<button id="fxEdit" class="btn-ghost" type="button"><svg class="i"><use href="#i-bell"/></svg><span>Kursni kuzatiş</span></button>') + '</div>');
+    box.classList.remove('hidden');
+    if (el('fxEdit')) el('fxEdit').onclick = () => { fxEdit = true; renderFx(); setTimeout(() => el('fxBelow') && el('fxBelow').focus(), 50); };
+    if (el('fxCancel')) el('fxCancel').onclick = () => { fxEdit = false; renderFx(); };
+    if (el('fxOff')) el('fxOff').onclick = () => confirmTap(el('fxOff'), () => saveFx({ clear: true }, 'Kurs kuzatuvi öçirildi'));
+    if (el('fxForm')) el('fxForm').onsubmit = (e) => {
+      e.preventDefault();
+      const below = amountOf(el('fxBelow').value), above = amountOf(el('fxAbove').value);
+      if (!below && !above) return toast('Kamida bitta çegarani yozing');
+      if (below && above && below >= above) return toast('«Tuşsa» qiymati «Oşsa»dan kiçik bölsin');
+      const p = {}; if (below) p.below = below; if (above) p.above = above;
+      saveFx(p, 'Kurs kuzatilmoqda');
+    };
+  }
+
+  async function saveFx(p, okText) {
+    try {
+      const r = await api('finance', Object.assign({ op: 'fxAlert' }, p));
+      if (!r || !r.ok) return toast((r && r.error) || 'Saqlanmadi');
+      fx = Object.assign({}, fx, r); fxEdit = false;
+      if (p.clear) fx.alert = null;
+      toast(okText); if (typeof haptic === 'function') haptic('success');
+      renderFx();
+    } catch (e) { toast('Internet yöq'); }
   }
 
   // ---------- Byudjet ----------
