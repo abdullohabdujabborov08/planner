@@ -152,8 +152,51 @@
     el('rjRamUndo').onclick = () => ramAct('undo');
   }
 
+  // ---------- «Men haqimda» portreti (memory op=portrait) ----------
+  let ptBusy = false;
+  function ptBox() {
+    let b = el('ptSet');
+    if (!b) { const box = el('rjSet'); if (!box) return null; box.insertAdjacentHTML('afterbegin', '<div id="ptSet" class="pt-set hidden"></div>'); b = el('ptSet'); }
+    return b;
+  }
+  function renderPortrait(r) {
+    const b = ptBox(); if (!b) return;
+    if (!r || (!r.ok && !r.locked)) { b.classList.add('hidden'); return; } // eski server — bölim yöq
+    const head = '<h3 class="set-h"><svg class="i"><use href="#i-user"/></svg>Men haqimda</h3>';
+    if (r.locked) {
+      b.innerHTML = head + '<p class="hint pt-lock"><svg class="i"><use href="#i-lock"/></svg>Bu bölim maxfiy kod bilan oçiladi. Solihga kodni aytib, keyin Sozlamalarni qayta oçing.</p>';
+      b.classList.remove('hidden'); return;
+    }
+    const max = Number(r.max) || 4000;
+    b.innerHTML = head +
+      '<p class="hint">Solih javoblarini şunga moslaydi: kimsiz, nimani yoqtirasiz, qanday gapirişini xohlaysiz. Faqat kod bilan körinadi.</p>' +
+      '<textarea id="ptText" class="pt-text" rows="7" maxlength="' + max + '" placeholder="Masalan: TDTU talabasiman, öquv markazida işlayman. Qisqa va aniq javob yoqadi."></textarea>' +
+      '<p class="pt-count"><span id="ptCount">0</span> / ' + max + '</p>' +
+      '<div class="pt-acts"><button id="ptSave" class="btn-accent" type="button"><svg class="i"><use href="#i-check"/></svg><span>Saqlaş</span></button>' +
+      '<button id="ptClear" class="btn-ghost del" type="button"><svg class="i"><use href="#i-x"/></svg><span>Öçiriş</span></button></div>';
+    const t = el('ptText'); t.value = r.text || '';
+    const cnt = () => { el('ptCount').textContent = t.value.length; };
+    t.oninput = cnt; cnt();
+    el('ptSave').onclick = () => savePortrait({ text: t.value.trim() }, 'Saqlandi — Solih endi şunga qaraydi');
+    el('ptClear').onclick = () => {
+      const c = el('ptClear');
+      if (!c.dataset.sure) { c.dataset.sure = '1'; c.querySelector('span').textContent = 'Aniqmi?'; setTimeout(() => { if (c.isConnected) { delete c.dataset.sure; c.querySelector('span').textContent = 'Öçiriş'; } }, 3000); return; }
+      savePortrait({ clear: true }, 'Portret öçirildi');
+    };
+    b.classList.remove('hidden');
+  }
+  async function savePortrait(p, okText) {
+    if (ptBusy) return; ptBusy = true;
+    try {
+      const r = await api('memory', Object.assign({ op: 'portrait' }, p));
+      if (!r || !r.ok) { if (r && r.locked) renderPortrait(r); return toast('⚠️ ' + ((r && r.error) || 'Saqlanmadi')); }
+      toast(okText); haptic('success'); renderPortrait(r);
+    } catch (e) { toast('⚠️ ' + ((e && e.message) || 'Internet yöq')); } finally { ptBusy = false; }
+  }
+
   async function onSettings() {
     if (!setBox()) return;
+    api('memory', { op: 'portrait' }).then(renderPortrait).catch(() => {});
     try {
       const r = await api('ramadan', { op: 'get' });
       if (r && r.ok) { ram = r.ramadan || null; renderRamSet(); }

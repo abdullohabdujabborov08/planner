@@ -28,3 +28,10 @@
 .ram-when .i { width: 14px; height: 14px; color: #49769F; }
 .ram-when em { font-style: normal; font-weight: 700; font-size: 15px; color: #0A4174; }
 .ram-when em.same { font-weight: 500; color: #001D39; }
+/* Men haqimda */
+.pt-set { margin-bottom: 8px; }
+.pt-text { width: 100%; min-height: 150px; padding: 12px 14px; border-radius: 12px; border: 1px solid #BDD8E9; background: #fff; color: #001D39; font-family: inherit; font-size: 16px; line-height: 1.45; resize: vertical; box-sizing: border-box; }
+.pt-text:focus { outline: 2px solid #7BBDE8; outline-offset: 1px; }
+.pt-count { margin: 4px 2px 8px; text-align: right; font-size: 13px; color: #526578; font-variant-numeric: tabular-nums; }
+.pt-acts { display: flex; gap: 8px; } .pt-acts button { flex: 1; width: auto; margin: 0; min-height: 44px; }
+.pt-lock { display: flex; gap: 8px; align-items: flex-start; } .pt-lock .i { width: 16px; height: 16px; flex: none; margin-top: 2px; color: #49769F; }
