@@ -45,15 +45,44 @@
       const r = await api('chat', { button: data });
       if (!r || !r.ok) throw new Error((r && r.error) || 'Javob kelmadi');
       row.remove(); haptic('light');
-      (r.messages || []).forEach((m) => bubble(m.text, 'bot'));
+      (r.messages || []).forEach((m) => {
+        // Javobda yana tugmalar bölsa (masalan pf:s → fakt + Ha/Yöq) — tugmalari bilan
+        if (m.buttons && m.buttons.length) render({ id: 'r' + Date.now(), text: m.text, buttons: m.buttons });
+        else bubble(m.text, 'bot');
+        // Qulf yopiq: kod söralsa — şu yerda kiritib, tugmani qayta bosamiz
+        if (/^pf:/.test(data) && /^🔒/.test(String(m.text || ''))) codeAsk(data, label);
+      });
     } catch (e) { row.querySelectorAll('button').forEach((b) => { b.disabled = false; }); toast('⚠️ ' + e.message); }
+  }
+
+  /** Maxfiy kod maydoni (portret savollari uçun): to'g'ri bölsa tugma qayta yuboriladi */
+  function codeAsk(data, label) {
+    const f = mk('form', 'tconf mac-code'); f.autocomplete = 'off';
+    const inp = mk('input'); inp.type = 'password'; inp.placeholder = 'Maxfiy kod'; inp.setAttribute('aria-label', 'Maxfiy kod');
+    const bt = mk('button', 'yes', 'Oçiş'); bt.type = 'submit';
+    f.appendChild(inp); f.appendChild(bt);
+    f.onsubmit = async (e) => {
+      e.preventDefault(); const code = inp.value.trim(); if (!code) return inp.focus();
+      bt.disabled = true;
+      try {
+        const r = await api('chat', { text: 'kod: ' + code });
+        const t = String((r && r.messages && r.messages[0] && r.messages[0].text) || (r && r.error) || '');
+        inp.value = '';
+        if (!t.startsWith('🔓')) { bt.disabled = false; return toast(t || '🔒 Kod notöğri'); }
+        f.remove();
+        const row = mk('div', 'tconf mac-btns'); $('talkLog').appendChild(row);
+        press(row, data, label);
+      } catch (er) { bt.disabled = false; toast('⚠️ ' + er.message); }
+    };
+    $('talkLog').appendChild(f); scrollEnd(); inp.focus();
   }
 
   /** Bitta qutidagi xabarni suhbat oynasiga çiqaradi */
   function render(it) {
     const wrap = mk('div', 'mac-item'); wrap.dataset.inbox = it.id;
     const txt = it.kind === 'eslatma' && !/^⏰/.test(it.text || '') ? '⏰ Yetib bormagan eslatma: ' + (it.text || '') : (it.text || '');
-    wrap.appendChild(mk('div', 'tmsg bot' + (it.kind === 'eslatma' ? ' mac-remind' : ''), txt));
+    const pfAsk = (it.buttons || []).some((r) => r.some((b) => /^pf:/.test(b.data || '')));
+    wrap.appendChild(mk('div', 'tmsg bot' + (it.kind === 'eslatma' ? ' mac-remind' : '') + (pfAsk ? ' pf-ask' : ''), txt));
     if (it.file) {
       const f = it.file, card = mk('div', 'fcard');
       if (/^image\//.test(f.mime || '')) {
@@ -70,7 +99,7 @@
     (it.buttons || []).forEach((r) => {
       const row = mk('div', 'tconf mac-btns');
       r.forEach((b) => {
-        const bt = mk('button', /^mc:y/.test(b.data) ? 'yes' : /^mc:n/.test(b.data) ? 'no' : '', b.text); bt.type = 'button';
+        const bt = mk('button', /^(mc|pf):y/.test(b.data) ? 'yes' : /^(mc|pf):n/.test(b.data) ? 'no' : '', b.text); bt.type = 'button';
         bt.onclick = () => press(row, b.data, b.text); row.appendChild(bt);
       });
       wrap.appendChild(row);
@@ -95,7 +124,9 @@
         localStorage.setItem(LAST_KEY, String(Math.max(getLast(), last || 0)));
         if (fresh.length) {
           if (talkOpen()) { fresh.forEach(render); haptic('light'); }
-          else { setPend(getPend().concat(fresh)); haptic('light'); toast((fresh[fresh.length - 1].kind === 'eslatma' ? '⏰ ' : '💻 Mac: ') + String(fresh[fresh.length - 1].text || 'yangi xabar').slice(0, 60)); }
+          else { setPend(getPend().concat(fresh)); haptic('light'); const lx = fresh[fresh.length - 1];
+            const pf = (lx.buttons || []).some((r) => r.some((b) => /^pf:/.test(b.data || ''))) || /^🧭/.test(lx.text || '');
+            toast((lx.kind === 'eslatma' ? '⏰ ' : pf ? '' : '💻 Mac: ') + String(lx.text || 'yangi xabar').slice(0, 60)); }
         }
       }
     } catch (e) { /* oflayn — keyingi safar */ }

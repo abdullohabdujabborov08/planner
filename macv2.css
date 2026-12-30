@@ -19,3 +19,8 @@
 .tconf .no { color: #B42318; border-color: rgba(180,35,24,.35); }
 .tcard.confirm { background: #fff; border-color: rgba(10,65,116,.35); }
 .mac-remind { border-color: rgba(214,154,45,.6) !important; background: #FFF8EA !important; }
+/* «Men haqimda»ga qöşaymi? */
+.tmsg.bot.pf-ask { white-space: pre-line; border-left: 3px solid #7BBDE8; }
+.mac-code { display: flex; gap: 8px; margin: 6px 0 10px; }
+.mac-code input { flex: 1 1 auto; min-width: 0; min-height: 44px; margin: 0; }
+.mac-code button { flex: 0 0 auto; width: auto; min-height: 44px; padding: 0 16px; }

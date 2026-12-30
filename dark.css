@@ -64,6 +64,10 @@
 .mp-hk .lb { color: rgba(189,216,233,.72); }
 .hk-mod { border: 1px solid rgba(189,216,233,.28); background: #0B3157; color: #7BBDE8; }
 .hk-warn { color: #E8C77A; }
+.mp-brief .lb { color: rgba(189,216,233,.72); }
+.mp-brief-card { background: #03203D; border: 1px solid rgba(189,216,233,.14); }
+.mp-brief-card b { color: #FFFFFF; }
+.mp-brief-card p { color: rgba(189,216,233,.72); }
 /* sport.css */
 .sp-ex-num small.up { color: #8FD6A8; }
 .sp-an small.up, .sp-an-lift small.up, .sp-an-nums small.up { color: #8FD6A8; }
@@ -141,6 +145,9 @@ input, select, textarea { background: #03203D !important; color: #FFFFFF !import
 ::placeholder { color: rgba(189,216,233,.62) !important; }
 .push-box.push-bad { background: rgba(214,154,45,.16) !important; }
 .push-box.push-bad #pushState { color: #FFFFFF; }
+input.switch { background: #123B63 !important; border-color: rgba(189,216,233,.14) !important; }
+input.switch::after { background: #0B3157; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+input.switch:checked::after { background: #0B3157; }
 /* macv2.css */
 .fcard { background: #0B3157; border: 1px solid rgba(189,216,233,.14); box-shadow: 0 1px 2px rgba(0,0,0,.35); }
 .fimg { background: #123B63; }

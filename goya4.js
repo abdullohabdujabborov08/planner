@@ -247,6 +247,11 @@
       '<div id="mpHkBox" class="hidden"><h3 class="set-h"><svg class="i"><use href="#i-keyboard"/></svg>Tez yoziş tugmasi</h3>' +
       '<p class="hint small">Mac\'da şu tugmalarni bossangiz, Solihga yoziş oynasi darhol oçiladi.</p>' +
       '<div id="mpHk" class="mp-hk"></div></div>' +
+      // Kun oynasi (mac op=brief)
+      '<div id="mpBrBox" class="hidden"><h3 class="set-h"><svg class="i"><use href="#i-sun"/></svg>Kun oynasi</h3>' +
+      '<label class="switch-row"><span class="lb">Mac yoqilganda kun xulosasi oynasi çiqsin</span><input id="mpBrief" type="checkbox" class="switch"></label>' +
+      '<div id="mpBrPrev" class="mp-brief"></div>' +
+      '<p class="hint small">Mac dasturi 2.3.0 yoki yangisi kerak — eski bölsa Telegram\'da /mac bilan qayta örnating.</p></div>' +
       // Diqqat rejimi
       '<h3 class="set-h"><svg class="i"><use href="#i-target"/></svg>Diqqat rejimi</h3>' +
       '<label class="switch-row"><span class="lb">Vazifa boşlanganda Mac\'ni tayyorlaş</span><input id="mpFocus" type="checkbox" class="switch"></label>' +
@@ -269,6 +274,7 @@
       '<div id="mpUsage" class="mp-usage"></div>' +
       '</div>');
     el('mpPermBtn').onclick = checkPerms;
+    el('mpBrief').onchange = saveBrief;
     el('mpFocus').onchange = () => saveFocus({ on: el('mpFocus').checked });
     el('mpTrack').onchange = toggleTrack;
     el('mpStepAdd').onclick = () => addStepRow();
@@ -280,6 +286,7 @@
     if (!el('macPlus')) return;
     loadPerms();
     loadHotkey();
+    loadBrief();
     try {
       const [m, f, u] = await Promise.all([api('mac', { op: 'macros' }), api('mac', { op: 'focus' }), api('mac', { op: 'usage', days: 7 })]);
       if (m && m.ok) { macros = m.macros || {}; defaults = m.defaults || []; renderMacros(); }
@@ -353,6 +360,31 @@
       haptic('success'); toast('Saqlandi — Mac 5 daqiqa içida oladi');
       renderHotkey();
     } catch (e) { b.disabled = false; toast('Internet yöq'); }
+  }
+
+  // --- Kun oynasi (mac op=brief) ---
+  function renderBrief(r) {
+    const box = el('mpBrBox'); if (!box) return;
+    if (!r || !r.ok || typeof r.on !== 'boolean') { box.classList.add('hidden'); return; } // eski server
+    el('mpBrief').checked = r.on;
+    const p = r.preview || {};
+    el('mpBrPrev').innerHTML = (p.title || p.text)
+      ? '<p class="lb">Namuna</p><div class="mp-brief-card' + (r.on ? '' : ' off') + '">' + (p.title ? '<b>' + esc(p.title) + '</b>' : '') + (p.text ? '<p>' + esc(p.text) + '</p>' : '') + '</div>'
+      : '';
+    box.classList.remove('hidden');
+  }
+  async function loadBrief() {
+    try { renderBrief(await api('mac', { op: 'brief' })); } catch (e) { /* oflayn */ }
+  }
+  async function saveBrief() {
+    const cb = el('mpBrief'), on = cb.checked;
+    cb.disabled = true;
+    try {
+      const r = await api('mac', { op: 'brief', on });
+      if (!r || !r.ok) { cb.checked = !on; return toast((r && r.error) || 'Saqlanmadi'); }
+      haptic('success'); toast(on ? 'Kun oynasi yoqildi' : 'Kun oynasi öçirildi');
+      renderBrief(Object.assign({ on }, r, { ok: true }));
+    } catch (e) { cb.checked = !on; toast('Internet yöq'); } finally { cb.disabled = false; }
   }
 
   // --- Ruxsatlar ---

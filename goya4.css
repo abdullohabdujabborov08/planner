@@ -125,3 +125,11 @@ body.search-open { overflow: hidden; }
 .hk-mod.on { background: #0A4174; border-color: #0A4174; color: #fff; }
 .mp-hk .fx-acts { display: flex; gap: 8px; } .mp-hk .fx-acts button { flex: 1; width: auto; margin: 0; min-height: 44px; }
 .hk-warn { margin: 0; font-size: 13px; color: #A9680B; }
+
+/* Mac kun oynasi */
+.mp-brief { margin: 4px 0 8px; }
+.mp-brief .lb { margin: 0 0 6px; font-size: 13px; color: #526578; }
+.mp-brief-card { padding: 12px 14px; border-radius: 12px; background: #F3F7FA; border: 1px solid rgba(0,29,57,.06); }
+.mp-brief-card b { display: block; font-size: 15px; color: #001D39; margin-bottom: 4px; }
+.mp-brief-card p { margin: 0; font-size: 14px; line-height: 1.45; color: #526578; white-space: pre-line; }
+.mp-brief-card.off { opacity: .55; }
