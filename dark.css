@@ -14,13 +14,13 @@
 .st-top b { color: #E8C77A; }
 .st-wd { color: rgba(189,216,233,.72); }
 .st-c.miss { background: #0B3157; color: rgba(189,216,233,.72); border: 1px solid rgba(189,216,233,.14); }
-.st-c.none { background: #123B63; color: rgba(189,216,233,.5); }
+.st-c.none { background: #123B63; color: rgba(189,216,233,.62); }
 .st-sum { color: #FFFFFF; }
 .st-leg { color: rgba(189,216,233,.72); }
 .st-leg i.miss { background: #0B3157; border: 1px solid rgba(189,216,233,.14); }
 .st-leg i.none { background: #123B63; }
 .now-btn { background: #0B3157; color: #7BBDE8; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
-.now-btn .chev { color: rgba(189,216,233,.5); }
+.now-btn .chev { color: rgba(189,216,233,.62); }
 .now-card { background: #0B3157; border: 1px solid rgba(189,216,233,.14); box-shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px -14px rgba(0,0,0,.35); }
 .now-head small { color: rgba(189,216,233,.72); }
 .now-title { color: #FFFFFF; }
@@ -31,6 +31,9 @@
 .rest-row small { color: rgba(189,216,233,.72); }
 .st-c.rest { color: #7BBDE8; }
 /* fin3.css */
+.f3-line.late .f3-main small { color: #F3A0A0; }
+.f3-ok { color: #8FD6A8; }
+.f3-dir-ico.gave { color: #8FD6A8; }
 .fc-big b { color: #FFFFFF; }
 .fc-big small { color: rgba(189,216,233,.72); }
 .fc-line { color: rgba(189,216,233,.72); }
@@ -53,7 +56,7 @@
 .fx-state.on { color: #8FD6A8; }
 .fx-state.fired { color: #E8C77A; background: rgba(214,154,45,.16); }
 /* goya4.css */
-.letter-ico { color: var(--c0, #FFFFFF); }
+.search-sheet { background: var(--bg, #03203D); }
 .hk-now { background: #03203D; }
 .hk-now i { color: rgba(189,216,233,.72); }
 .hk-now kbd { background: #0B3157; border: 1px solid rgba(189,216,233,.28); color: #FFFFFF; }
@@ -61,6 +64,16 @@
 .mp-hk .lb { color: rgba(189,216,233,.72); }
 .hk-mod { border: 1px solid rgba(189,216,233,.28); background: #0B3157; color: #7BBDE8; }
 .hk-warn { color: #E8C77A; }
+/* sport.css */
+.sp-ex-num small.up { color: #8FD6A8; }
+.sp-an small.up, .sp-an-lift small.up, .sp-an-nums small.up { color: #8FD6A8; }
+.sp-bi .sp-ex-num small.up { color: #8FD6A8; }
+/* study.css */
+.st-card.hot .st-due, .st-card.late .st-due { color: #F3A0A0; }
+/* health.css */
+.hl-err { color: #F3A0A0; }
+/* goals.css */
+.ga-warn { color: #E8C77A !important; }
 /* news.css */
 .nw-rb.down.on { color: var(--bad, #F3A0A0); }
 .nw-play:disabled { background: var(--surface-2, #123B63); }
@@ -87,7 +100,7 @@ html, body { background: #03203D !important; color: #FFFFFF; }
 .module b { color: #FFFFFF; }
 .module span, .folder small, .page-lead, .quick-btn { color: rgba(189,216,233,.72); }
 .quick-btn { color: #FFFFFF; }
-.module b .i, .chev, .folder .chev { color: rgba(189,216,233,.5) !important; }
+.module b .i, .chev, .folder .chev { color: rgba(189,216,233,.62) !important; }
 .folder b { color: #FFFFFF; }
 .tabbar { border-top: 1px solid rgba(189,216,233,.14); }
 .tabbar button { color: rgba(189,216,233,.72); }
@@ -104,7 +117,7 @@ html, body { background: #03203D !important; color: #FFFFFF; }
 .item.block { background: #03203D; }
 .item.block .title { color: rgba(189,216,233,.72); }
 .item.late .time { color: #F3A0A0; }
-.item .more { color: rgba(189,216,233,.5); }
+.item .more { color: rgba(189,216,233,.62); }
 .fab-mic { background: #0B3157; color: #7BBDE8; border: 1px solid rgba(189,216,233,.14); }
 .fab-mic .i { color: #7BBDE8; }
 .f3-sum b, .f3-bar-t b { color: #FFFFFF; }
@@ -125,7 +138,7 @@ input, select, textarea { background: #03203D !important; color: #FFFFFF !import
 .btn-ghost { background: #123B63; color: #7BBDE8; }
 .seg { background: #123B63; }
 .seg button.active { background: #0B3157; color: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
-::placeholder { color: rgba(189,216,233,.5) !important; }
+::placeholder { color: rgba(189,216,233,.62) !important; }
 .push-box.push-bad { background: rgba(214,154,45,.16) !important; }
 .push-box.push-bad #pushState { color: #FFFFFF; }
 /* macv2.css */
@@ -141,8 +154,8 @@ input, select, textarea { background: #03203D !important; color: #FFFFFF !import
 .tcard.confirm { background: #0B3157; }
 .mac-remind { background: rgba(214,154,45,.16) !important; }
 /* homelayout.css */
-.hl-bar { box-shadow: 0 10px 24px -12px rgba(0,0,0,.35); }
-.hl-bar .btn-accent { color: #FFFFFF; }
+#screen-home .hl-bar { box-shadow: 0 10px 24px -12px rgba(0,0,0,.35); }
+#screen-home .hl-bar .btn-accent { color: #FFFFFF; }
 #screen-home > .hl-drag { box-shadow: 0 18px 34px -14px rgba(0,0,0,.35) !important; }
 .hl-row { background: #03203D; color: #FFFFFF; }
 /* reja2.css */
@@ -152,6 +165,7 @@ input, select, textarea { background: #03203D !important; color: #FFFFFF !import
 .bed-rows .i { color: #7BBDE8; }
 .bed-text { color: rgba(189,216,233,.72); }
 .ram-card { background: rgba(214,154,45,.16); color: #FFFFFF; }
+.ram-ico { color: #FFFFFF; }
 .ram-t small { color: rgba(189,216,233,.72); }
 .ram-card .chev { color: #E8C77A; }
 .ram-row { background: #03203D; }
@@ -193,18 +207,18 @@ html, body { background: #001D39 !important; color: #FFFFFF; }
 /* pastki panel, yuqori tugmalar */
 .tabbar { background: rgba(0,29,57,.92) !important; border-top: 1px solid rgba(189,216,233,.12) !important; }
 .tabbar button.on { color: #7BBDE8 !important; }
-.bar .icon-btn:not(.talk-btn) { background: #0B3157 !important; color: #BDD8E9 !important; border-color: rgba(189,216,233,.14) !important; box-shadow: none !important; }
+.screen .bar .icon-btn:not(.talk-btn) { background: #0B3157 !important; color: #BDD8E9 !important; border-color: rgba(189,216,233,.14) !important; box-shadow: none !important; }
 .tab.active, .seg button.active { background: #1B4A75 !important; color: #FFFFFF !important; box-shadow: none !important; }
 .tab.active .i { color: #7BBDE8 !important; }
 /* oynalar (sheet) */
 .sheet-card { background: #072849 !important; color: #FFFFFF; border-top: 1px solid rgba(189,216,233,.12); }
 .sheet { background: rgba(0,10,22,.6); }
 input, select, textarea { background: #03203D !important; color: #FFFFFF !important; border-color: rgba(189,216,233,.18) !important; }
-::placeholder { color: rgba(189,216,233,.5) !important; }
+::placeholder { color: rgba(189,216,233,.62) !important; }
 .btn-ghost { background: #123B63 !important; color: #BDD8E9 !important; }
 .btn-ghost.del { color: #F3A0A0 !important; }
 /* töq bloklar töq fonda yöqolib ketmasin */
-.hl-bar, .bed-big { border: 1px solid rgba(123,189,232,.3); }
+#screen-home .hl-bar, .bed-big { border: 1px solid rgba(123,189,232,.3); }
 .fin-month { background: #0A4174 !important; border: 1px solid rgba(123,189,232,.3) !important; }
 .ram-card { background: rgba(214,154,45,.14) !important; border-color: rgba(214,154,45,.45) !important; color: #FFFFFF !important; }
 .ram-t small, .ram-card .chev { color: #E8C77A !important; }
@@ -214,4 +228,9 @@ input, select, textarea { background: #03203D !important; color: #FFFFFF !import
 input.switch { background: #123B63 !important; border-color: rgba(189,216,233,.2) !important; }
 input.switch:checked { background: #7BBDE8 !important; border-color: #7BBDE8 !important; }
 input.switch:checked::after { background: #001D39 !important; }
+/* Test agenti (12-30) tuzatişlari */
+.ga-msg.me { color: #001D39 !important; }
+.st-c.rest, .st-c.rest.today { background: #BDD8E9 !important; color: #001D39 !important; }
+.fin-form { background: none !important; border: 0 !important; box-shadow: none !important; }
+.letter-ico, .talk-start-go { color: #001D39 !important; }
 }
