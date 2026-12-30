@@ -100,3 +100,8 @@ input, select, textarea { background: #F3F7FA !important; color: #001D39 !import
 /* Push yetib kelmayapti (server pushHealth = 'bad') */
 .push-box.push-bad { border-color: rgba(214,154,45,.6) !important; background: #FFF8EA !important; }
 .push-box.push-bad #pushState { color: #001D39; }
+/* Tumbler: umumiy input foni (F3F7FA !important) uni yaşirib qöyardi */
+input.switch { background: #E1EBF2 !important; border-color: rgba(0,29,57,.10) !important; }
+input.switch:checked { background: #0A4174 !important; border-color: #0A4174 !important; }
+input.switch::after { background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,29,57,.3); }
+input.switch:checked::after { background: #FFFFFF; }

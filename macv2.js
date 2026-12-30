@@ -53,7 +53,8 @@
   function render(it) {
     const wrap = mk('div', 'mac-item'); wrap.dataset.inbox = it.id;
     const txt = it.kind === 'eslatma' && !/^⏰/.test(it.text || '') ? '⏰ Yetib bormagan eslatma: ' + (it.text || '') : (it.text || '');
-    wrap.appendChild(mk('div', 'tmsg bot' + (it.kind === 'eslatma' ? ' mac-remind' : ''), txt));
+    const pfAsk = (it.buttons || []).some((r) => r.some((b) => /^pf:/.test(b.data || '')));
+    wrap.appendChild(mk('div', 'tmsg bot' + (it.kind === 'eslatma' ? ' mac-remind' : '') + (pfAsk ? ' pf-ask' : ''), txt));
     if (it.file) {
       const f = it.file, card = mk('div', 'fcard');
       if (/^image\//.test(f.mime || '')) {
@@ -70,7 +71,7 @@
     (it.buttons || []).forEach((r) => {
       const row = mk('div', 'tconf mac-btns');
       r.forEach((b) => {
-        const bt = mk('button', /^mc:y/.test(b.data) ? 'yes' : /^mc:n/.test(b.data) ? 'no' : '', b.text); bt.type = 'button';
+        const bt = mk('button', /^(mc|pf):y/.test(b.data) ? 'yes' : /^(mc|pf):n/.test(b.data) ? 'no' : '', b.text); bt.type = 'button';
         bt.onclick = () => press(row, b.data, b.text); row.appendChild(bt);
       });
       wrap.appendChild(row);
