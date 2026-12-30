@@ -233,4 +233,5 @@ input.switch:checked::after { background: #001D39 !important; }
 .st-c.rest, .st-c.rest.today { background: #BDD8E9 !important; color: #001D39 !important; }
 .fin-form { background: none !important; border: 0 !important; box-shadow: none !important; }
 .letter-ico, .talk-start-go { color: #001D39 !important; }
+.ram-ico { color: #001D39 !important; }
 }
