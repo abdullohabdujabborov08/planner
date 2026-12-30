@@ -241,4 +241,5 @@ input.switch:checked::after { background: #001D39 !important; }
 .fin-form { background: none !important; border: 0 !important; box-shadow: none !important; }
 .letter-ico, .talk-start-go { color: #001D39 !important; }
 .ram-ico { color: #001D39 !important; }
+input.switch::after { background: #FFFFFF !important; }
 }
