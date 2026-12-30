@@ -48,7 +48,7 @@
 .f3-main b { font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .f3-main small { font-size: 13px; color: var(--c5); }
 .f3-line.late { border-color: rgba(243, 160, 160, .5); }
-.f3-line.late .f3-main small { color: #f3a0a0; }
+.f3-line.late .f3-main small { color: #B42318; }
 .f3-line.done { opacity: .6; }
 .f3-line .btn-ghost { width: auto; flex: none; margin: 0; min-height: 44px; padding: 0 14px; font-size: 14px; }
 .f3-line .btn-ghost.sure { border-color: var(--c6); color: var(--text); }
@@ -56,10 +56,10 @@
 .f3-day { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--c1); display: grid; place-content: center; text-align: center; line-height: 1; }
 .f3-day b { font-size: 17px; color: var(--text); }
 .f3-day small { font-size: 10px; color: var(--c5); margin-top: 2px; }
-.f3-ok { color: #8fd6a8; display: grid; place-items: center; width: 44px; }
+.f3-ok { color: #1F7A52; display: grid; place-items: center; width: 44px; }
 .f3-amt { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .f3-dir-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--c1); }
-.f3-dir-ico.gave { color: #8fd6a8; transform: rotate(-45deg); }
+.f3-dir-ico.gave { color: #1F7A52; transform: rotate(-45deg); }
 .f3-dir-ico.took { color: var(--c6); transform: rotate(135deg); }
 .f3-debtsum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .f3-debtsum:empty { display: none; }

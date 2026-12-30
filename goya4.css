@@ -11,7 +11,7 @@
 .search-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search-sheet {
   position: fixed; inset: 0; z-index: 55; display: flex; flex-direction: column;
-  background: var(--c0, #001D39);
+  background: var(--bg, #F3F7FA);
   padding: calc(10px + env(safe-area-inset-top)) 16px 0;
 }
 body.search-open { overflow: hidden; }
@@ -50,7 +50,7 @@ body.search-open { overflow: hidden; }
 .letter-card.bye { opacity: 0; transform: translateY(-6px); }
 .letter-card.flash { animation: foundPulse 2.4s ease; }
 .letter-head { display: flex; align-items: center; gap: 12px; }
-.letter-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--c6); color: var(--c0, #001D39); flex: none; }
+.letter-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--c6); color: #FFFFFF; flex: none; }
 .letter-ico .i { width: 20px; height: 20px; }
 .letter-head b { display: block; font-size: 17px; color: var(--text); }
 .letter-head small { font-size: 13px; color: var(--c5); }

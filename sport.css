@@ -33,7 +33,7 @@
 .sp-ex-num { display: grid; justify-items: end; gap: 2px; white-space: nowrap; }
 .sp-ex-num b { font-variant-numeric: tabular-nums; color: var(--text); }
 .sp-ex-num small { font-size: 12px; color: var(--c5); }
-.sp-ex-num small.up { color: #8fd6a8; }
+.sp-ex-num small.up { color: #1F7A52; }
 .sp-ex-num small.down { color: #f3a0a0; }
 .sp-spark { width: 72px; height: 26px; flex: none; }
 .sp-spark path { fill: none; stroke: var(--c6); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -52,14 +52,14 @@
 .sp-an-nums b { color: var(--text); font-variant-numeric: tabular-nums; }
 .sp-an-lift { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--c7); border-top: 1px solid var(--line); padding-top: 8px; }
 .sp-an-lift b { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sp-an small.up, .sp-an-lift small.up, .sp-an-nums small.up { color: #8fd6a8; }
+.sp-an small.up, .sp-an-lift small.up, .sp-an-nums small.up { color: #1F7A52; }
 .sp-an small.down, .sp-an-lift small.down, .sp-an-nums small.down { color: #f3a0a0; }
 .sp-body { display: grid; gap: 8px; }
 .sp-bi { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
 .sp-bi-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .sp-bi-main b { font-size: 14px; color: var(--text); }
 .sp-bi-main small { font-size: 12px; color: var(--c5); }
-.sp-bi .sp-ex-num small.up { color: #8fd6a8; }
+.sp-bi .sp-ex-num small.up { color: #1F7A52; }
 .sp-bi .sp-ex-num small.down { color: #f3a0a0; }
 .sp-bfields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sp-manual { margin-top: 16px; }

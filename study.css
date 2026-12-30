@@ -14,7 +14,7 @@
 .st-main b { color: var(--text); font-size: 15px; overflow-wrap: anywhere; }
 .st-main small { font-size: 12px; color: var(--c5); }
 .st-main .st-due { color: var(--c7); font-size: 13px; }
-.st-card.hot .st-due, .st-card.late .st-due { color: #f3a0a0; }
+.st-card.hot .st-due, .st-card.late .st-due { color: #B42318; }
 .st-main .st-hint { color: var(--c6); }
 .st-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; }
 .st-bar i { display: block; height: 100%; background: #8fd6a8; }
