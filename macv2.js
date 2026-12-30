@@ -45,8 +45,36 @@
       const r = await api('chat', { button: data });
       if (!r || !r.ok) throw new Error((r && r.error) || 'Javob kelmadi');
       row.remove(); haptic('light');
-      (r.messages || []).forEach((m) => bubble(m.text, 'bot'));
+      (r.messages || []).forEach((m) => {
+        // Javobda yana tugmalar bölsa (masalan pf:s → fakt + Ha/Yöq) — tugmalari bilan
+        if (m.buttons && m.buttons.length) render({ id: 'r' + Date.now(), text: m.text, buttons: m.buttons });
+        else bubble(m.text, 'bot');
+        // Qulf yopiq: kod söralsa — şu yerda kiritib, tugmani qayta bosamiz
+        if (/^pf:/.test(data) && /^🔒/.test(String(m.text || ''))) codeAsk(data, label);
+      });
     } catch (e) { row.querySelectorAll('button').forEach((b) => { b.disabled = false; }); toast('⚠️ ' + e.message); }
+  }
+
+  /** Maxfiy kod maydoni (portret savollari uçun): to'g'ri bölsa tugma qayta yuboriladi */
+  function codeAsk(data, label) {
+    const f = mk('form', 'tconf mac-code'); f.autocomplete = 'off';
+    const inp = mk('input'); inp.type = 'password'; inp.placeholder = 'Maxfiy kod'; inp.setAttribute('aria-label', 'Maxfiy kod');
+    const bt = mk('button', 'yes', 'Oçiş'); bt.type = 'submit';
+    f.appendChild(inp); f.appendChild(bt);
+    f.onsubmit = async (e) => {
+      e.preventDefault(); const code = inp.value.trim(); if (!code) return inp.focus();
+      bt.disabled = true;
+      try {
+        const r = await api('chat', { text: 'kod: ' + code });
+        const t = String((r && r.messages && r.messages[0] && r.messages[0].text) || (r && r.error) || '');
+        inp.value = '';
+        if (!t.startsWith('🔓')) { bt.disabled = false; return toast(t || '🔒 Kod notöğri'); }
+        f.remove();
+        const row = mk('div', 'tconf mac-btns'); $('talkLog').appendChild(row);
+        press(row, data, label);
+      } catch (er) { bt.disabled = false; toast('⚠️ ' + er.message); }
+    };
+    $('talkLog').appendChild(f); scrollEnd(); inp.focus();
   }
 
   /** Bitta qutidagi xabarni suhbat oynasiga çiqaradi */
