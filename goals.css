@@ -31,7 +31,7 @@
 .goals .st-act .btn-accent, .goals .st-act .btn-ghost { min-height: 44px; width: auto; flex: 1 1 auto; }
 .goals .st-act .icon-btn { width: 44px; height: 44px; flex: none; }
 
-.ga-warn { color: #f0c878 !important; }
+.ga-warn { color: #A9680B !important; }
 .ga-src { display: grid; gap: 10px; margin-top: 6px; }
 .ga-src .hint { margin: 0; font-size: 12px; color: var(--c5); }
 .ga-ex { display: grid; gap: 3px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
