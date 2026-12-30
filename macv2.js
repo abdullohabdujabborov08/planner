@@ -124,7 +124,9 @@
         localStorage.setItem(LAST_KEY, String(Math.max(getLast(), last || 0)));
         if (fresh.length) {
           if (talkOpen()) { fresh.forEach(render); haptic('light'); }
-          else { setPend(getPend().concat(fresh)); haptic('light'); toast((fresh[fresh.length - 1].kind === 'eslatma' ? '⏰ ' : '💻 Mac: ') + String(fresh[fresh.length - 1].text || 'yangi xabar').slice(0, 60)); }
+          else { setPend(getPend().concat(fresh)); haptic('light'); const lx = fresh[fresh.length - 1];
+            const pf = (lx.buttons || []).some((r) => r.some((b) => /^pf:/.test(b.data || ''))) || /^🧭/.test(lx.text || '');
+            toast((lx.kind === 'eslatma' ? '⏰ ' : pf ? '' : '💻 Mac: ') + String(lx.text || 'yangi xabar').slice(0, 60)); }
         }
       }
     } catch (e) { /* oflayn — keyingi safar */ }

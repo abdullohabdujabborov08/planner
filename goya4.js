@@ -250,7 +250,8 @@
       // Kun oynasi (mac op=brief)
       '<div id="mpBrBox" class="hidden"><h3 class="set-h"><svg class="i"><use href="#i-sun"/></svg>Kun oynasi</h3>' +
       '<label class="switch-row"><span class="lb">Mac yoqilganda kun xulosasi oynasi çiqsin</span><input id="mpBrief" type="checkbox" class="switch"></label>' +
-      '<div id="mpBrPrev" class="mp-brief"></div></div>' +
+      '<div id="mpBrPrev" class="mp-brief"></div>' +
+      '<p class="hint small">Mac dasturi 2.3.0 yoki yangisi kerak — eski bölsa Telegram\'da /mac bilan qayta örnating.</p></div>' +
       // Diqqat rejimi
       '<h3 class="set-h"><svg class="i"><use href="#i-target"/></svg>Diqqat rejimi</h3>' +
       '<label class="switch-row"><span class="lb">Vazifa boşlanganda Mac\'ni tayyorlaş</span><input id="mpFocus" type="checkbox" class="switch"></label>' +
