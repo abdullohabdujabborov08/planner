@@ -211,4 +211,7 @@ input, select, textarea { background: #03203D !important; color: #FFFFFF !import
 .push-box.push-bad { background: rgba(214,154,45,.14) !important; } .push-box.push-bad #pushState { color: #FFFFFF !important; }
 .hk-now kbd { background: #123B63 !important; color: #FFFFFF !important; border-color: rgba(189,216,233,.3) !important; }
 .item.block { background: #03203D !important; }
+input.switch { background: #123B63 !important; border-color: rgba(189,216,233,.2) !important; }
+input.switch:checked { background: #7BBDE8 !important; border-color: #7BBDE8 !important; }
+input.switch:checked::after { background: #001D39 !important; }
 }
