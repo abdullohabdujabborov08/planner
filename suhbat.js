@@ -1534,7 +1534,7 @@
       '.rcard{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,10,25,.55);animation:fade .2s;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}',
       '.rcard-box{width:100%;max-width:460px;background:var(--surface-2,#12263f);border:1px solid var(--line,#24405f);border-radius:22px;padding:18px 16px 14px;color:var(--text,#fff);box-shadow:0 20px 60px rgba(0,0,0,.45)}',
       '.rcard-head{font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--c6,#7bbde8);text-transform:uppercase}',
-      '.rcard-box.imp .rcard-head{color:#A9680B}',
+      '.rcard-box.imp .rcard-head{color:#B42318}',
       '.rcard-title{font-size:21px;font-weight:700;margin:6px 0 2px;line-height:1.25}',
       '.rcard-when{font-size:15px;color:var(--c5,#a9c6e3)}',
       '.rcard-hint{min-height:18px;font-size:13px;color:var(--c5,#a9c6e3);margin:8px 0 2px}',
