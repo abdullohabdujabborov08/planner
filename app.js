@@ -326,7 +326,7 @@ function badges(it) {
   let b = '';
   if (it.part) b += ' <span class="badge">' + esc(it.part) + '</span>';
   if (it.deadline) b += ' <span class="badge dl">' + ico('flag', 'xs') + esc(shortDate(it.deadline)) + ' gaça</span>';
-  if (it.mini && it.status === 'Bajarildi') b += ' <span class="badge mini">kiçigi</span>';
+  if (it.mini && it.status === 'Bajarildi') b += ' <span class="badge st-mini-b">kiçigi</span>';
   return b;
 }
 function shortDate(d) {
