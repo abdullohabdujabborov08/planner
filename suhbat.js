@@ -46,7 +46,8 @@
   const CLAIM_RE = /(qosh(ib qoy)?dim|qoydim|yoz(ib qoy)?dim|kochir(ib qoy)?dim|saqla(b qoy)?dim|belgila(b qoy)?dim|bekor qil(ib qoy)?dim|ozgartir(ib qoy)?dim|yubor(ib qoy)?dim|och(ib qoy)?dim|olib tashla(b qoy)?dim|ochir(ib qoy)?dim)/;
   // Kamera yoniq bölsa: «eslab qoldim» — yuzni saqladim degani (2027-01-01: «odamni taniştirdim, qayta kirsam tanimayapti»).
   // Kamera öçiq bölsa bu söz oddiy gap haqida bölişi mumkin — tekşirilmaydi
-  const FACE_CLAIM_RE = /(eslab qol(dim|aman)|eslab qoldi|yodda saqlayman|esda saqlayman|endi taniyman|tanib olaman)/;
+  // Faqat bajarildi degan gap: «eslab qolaman», «rozi bölsa eslab qolaman» — va'da, tekşirilmaydi (Test agenti, 2027-01-01)
+  const FACE_CLAIM_RE = /(eslab qoldim|tanib oldim|endi taniyman|yodda saqladim|esda saqladim)/;
   const CLAIM_GAP_MS = 90000; // şunça vaqt içida haqiqiy amal bölgan bölsa — «Ha, qöşdim» kabi eslatiş, tekşirmaymiz
   // Gapingizda amal söralgan (buyruq: «qöş», «bekor qil», «köçirib qöy»…) — «qöşdingmi?» kabi savol emas. Unda 90 s ham kutilmaydi
   const ASK_RE = /(^|[^a-z])(qosh|yoz|kochir|sur|saqla|belgila|bekor qil|ozgartir|yubor|ochir|och|olib tashla|eslab qol)(ib qoy(ing|gin)?|ib yubor(ing)?|ing|gin|chi)?($|[^a-z])/;
