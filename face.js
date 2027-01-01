@@ -104,7 +104,9 @@
         const b = f.detection.box;
         best[m.name] = { name: m.name, d: m.d, box: { x: b.x, y: b.y, width: b.width, height: b.height } };
       });
-      return Object.keys(best).map((n) => best[n]);
+      const out = Object.keys(best).map((n) => best[n]);
+      out.total = found.length; // kadrdagi barça yuzlar, notanişlar ham: Solih «yana 1 ta notaniş odam» deya olsin
+      return out;
     },
 
     /** Kadrda aniq bitta yuz bölsa, uni şu ism bilan eslab qoladi (3 ta iz). on() — şu kamera hali yoniqmi: yöq bölsa, saqlamaydi */
