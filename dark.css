@@ -253,4 +253,5 @@ input.switch::after { background: #FFFFFF !important; }
 /* Kiçigi qilingan kun: töq fon, oç uçburçak burçakda */
 .st-c.st-mini { background: linear-gradient(135deg, #123B63 0 70%, #7BBDE8 70% 100%) !important; color: #FFFFFF !important; }
 .st-leg i.st-mini { background: linear-gradient(135deg, #123B63 0 50%, #7BBDE8 50% 100%) !important; }
+.rcard-box.imp .rcard-head { color: #E8C77A !important; }
 }
