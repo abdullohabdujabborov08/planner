@@ -145,7 +145,9 @@
   // Odat seriyasi: oxirgi 7 kun nuqtalari (bugungi katak chegarali)
   function streak(st) {
     if (!st || !Array.isArray(st.last7)) return '';
-    return '<span class="streak">' + st.last7.map((ok, i) => '<i class="' + (ok ? 'on' : '') + (i === st.last7.length - 1 ? ' today' : '') + '"></i>').join('') +
+    // Server last7'da faqat true/false beradi — kiçigi qilingan kunni last30'dan olamiz
+    const l30 = Array.isArray(st.last30) && st.last30.length >= 7 ? st.last30.slice(-7) : null;
+    return '<span class="streak">' + st.last7.map((ok, i) => '<i class="' + ((l30 && l30[i] === 'mini') || ok === 'mini' ? 'st-mini' : ok ? 'on' : '') + (i === st.last7.length - 1 ? ' today' : '') + '"></i>').join('') +
       (st.count > 1 ? '<small>' + st.count + ' kun ketma-ket</small>' : '') + '</span>';
   }
 
@@ -174,7 +176,8 @@
     const st = x.streak, a = st.last30, n = a.length;
     // Bugun hali tugamagan bölsa (today: 'open') hisobga kirmaydi
     const cnt = st.today === 'open' ? a.slice(0, -1) : a; // dam kunlari ('rest') hisobga kirmaydi
-    const done = cnt.filter((v) => v === 1).length, total = cnt.filter((v) => v === 1 || v === 0).length;
+    const done = cnt.filter((v) => v === 1).length, minis = cnt.filter((v) => v === 'mini').length;
+    const total = cnt.filter((v) => v === 1 || v === 0 || v === 'mini').length;
     const WD = ['Ya', 'Du', 'Se', 'Ço', 'Pa', 'Ju', 'Şa'];
     const t = new Date(); t.setHours(12, 0, 0, 0);
     const first = new Date(t); first.setDate(t.getDate() - (n - 1));
@@ -183,14 +186,36 @@
     for (let i = 0; i < pad; i++) cells += '<span></span>';
     a.forEach((v, i) => {
       const d = new Date(first); d.setDate(first.getDate() + i);
-      cells += '<span class="st-c' + (v === 1 ? ' on' : v === 0 ? ' miss' : v === 'rest' ? ' rest' : ' none') + (i === n - 1 ? ' today' : '') + '" title="' + d.getDate() + '.' + (d.getMonth() + 1) + '">' + d.getDate() + '</span>';
+      cells += '<span class="st-c' + (v === 1 ? ' on' : v === 'mini' ? ' st-mini' : v === 0 ? ' miss' : v === 'rest' ? ' rest' : ' none') + (i === n - 1 ? ' today' : '') + '" title="' + d.getDate() + '.' + (d.getMonth() + 1) + '">' + d.getDate() + '</span>';
     });
     el('skTitle').textContent = x.title;
     el('skBody').innerHTML = '<div class="st-top">' + FIRE.replace('fire-i', 'fire-i big') + '<span><b>' + (st.count || 0) + ' kun</b> ketma-ket' + (st.today === 'open' ? ' · bugun hali qilinmadi' : st.today === 'done' ? ' · bugun bajarildi' : st.today === 'rest' ? ' · bugun dam kuni' : '') + '</span></div>' +
       '<div class="st-grid">' + cells + '</div>' +
-      '<p class="st-sum">30 kunda ' + done + ' / ' + total + ' marta bajarildi</p>' +
-      '<p class="st-leg"><span><i class="on"></i>Bajarildi</span><span><i class="miss"></i>Bajarilmadi</span><span><i class="rest"></i>Dam kuni</span><span><i class="none"></i>Vazifa yöq edi</span></p>';
+      '<p class="st-sum">30 kunda ' + done + ' / ' + total + ' marta bajarildi' + (minis ? ' · ' + minis + ' marta kiçigi' : '') + '</p>' +
+      '<p class="st-leg"><span><i class="on"></i>Bajarildi</span>' + (minis || x.mini ? '<span><i class="st-mini"></i>Kiçigi qilindi</span>' : '') + '<span><i class="miss"></i>Bajarilmadi</span><span><i class="rest"></i>Dam kuni</span><span><i class="none"></i>Vazifa yöq edi</span></p>' +
+      (x.id && 'mini' in x ? miniForm(x) : '');
+    bindMini(x);
     sh.classList.remove('hidden');
+  }
+
+  // Odatning kiçik varianti: qiyin kunda shuni qilsa ham seriya uzilmaydi
+  function miniForm(x) {
+    return '<div class="mini-box"><b>Kiçik varianti</b><small>Qiyin kunda şuni qilsangiz ham seriya uzilmaydi.</small>' +
+      '<div class="mini-row"><input id="skMini" maxlength="60" placeholder="Masalan: 1 varoq öqiş"><button id="skMiniSave" type="button" class="btn-accent">Saqlaş</button></div></div>';
+  }
+  function bindMini(x) {
+    const inp = el('skMini'), b = el('skMiniSave');
+    if (!inp || !b) return;
+    inp.value = x.mini || '';
+    b.onclick = async () => {
+      setBusy(b, true);
+      try {
+        const r = await api('recurringMini', { id: x.id, mini: inp.value.trim() });
+        if (!r || !r.ok) throw new Error((r && r.error) || 'Saqlanmadi');
+        x.mini = r.mini || null;
+        haptic('success'); toast(x.mini ? '🌱 Kiçik variant saqlandi' : 'Kiçik variant olib taşlandi');
+      } catch (e) { toast('⚠️ ' + e.message); } finally { setBusy(b, false); }
+    };
   }
 
   // Davomiylik: 90 → «1 soat 30 daq»

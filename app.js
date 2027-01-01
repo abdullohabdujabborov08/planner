@@ -326,6 +326,7 @@ function badges(it) {
   let b = '';
   if (it.part) b += ' <span class="badge">' + esc(it.part) + '</span>';
   if (it.deadline) b += ' <span class="badge dl">' + ico('flag', 'xs') + esc(shortDate(it.deadline)) + ' gaça</span>';
+  if (it.mini && it.status === 'Bajarildi') b += ' <span class="badge st-mini-b">kiçigi</span>';
   return b;
 }
 function shortDate(d) {
@@ -340,7 +341,8 @@ function toggleMenu(it, wrap) {
   const m = document.createElement('div');
   m.className = 'menu';
   const plain = it.group !== 'prayer';
-  m.innerHTML = (plain && window.timeAct ? (it.startedAt ? '<button data-a="finish">' + ico('check') + 'Tugatdim</button>' : '<button data-a="start">' + ico('play') + 'Boşladim</button>') : '') +
+  m.innerHTML = (it.miniText ? '<button data-a="doneMini" class="mini-act">' + ico('check') + 'Kiçigini qildim: ' + esc(it.miniText) + '</button>' : '') +
+    (plain && window.timeAct ? (it.startedAt ? '<button data-a="finish">' + ico('check') + 'Tugatdim</button>' : '<button data-a="start">' + ico('play') + 'Boşladim</button>') : '') +
     (plain && window.setTopTask ? '<button data-a="top">' + ico('star') + (it.top ? 'Asosiy iş ✓' : 'Asosiy iş') + '</button>' : '') +
     (plain && !it.parentId && window.openSteps ? '<button data-a="steps">' + ico('list') + 'Qadamlarga böliş</button>' : '') +
     '<button data-a="tomorrow">' + ico('arrow') + 'Ertaga köçiriş</button><button data-a="delete" class="del">' + ico('ban') + 'Bekor qiliş</button>';
@@ -359,11 +361,11 @@ function toggleMenu(it, wrap) {
 /** Vazifa ustida amal: bajarildi / ertaga / bekor */
 async function act(action, it, row) {
   haptic('light');
-  if (row && action === 'done') row.classList.add('done');
+  if (row && (action === 'done' || action === 'doneMini')) row.classList.add('done');
   try {
-    const r = await api(action, { id: it.id });
+    const r = action === 'doneMini' ? await api('done', { id: it.id, mini: true }) : await api(action, { id: it.id });
     if (!r.ok) throw new Error(r.error);
-    toast(action === 'done' ? '✅ Bajarildi' : action === 'tomorrow' ? '➡️ Ertaga köçirildi' : '↩️ Bekor qilindi');
+    toast(action === 'doneMini' ? '🌱 Kiçigi ham hisob — seriya uzilmadi' : action === 'done' ? '✅ Bajarildi' : action === 'tomorrow' ? '➡️ Ertaga köçirildi' : '↩️ Bekor qilindi');
     haptic('success');
   } catch (e) {
     toast('⚠️ ' + e.message);
@@ -657,6 +659,7 @@ function openEvent(it, d, late) {
   };
   if (it.kind === 'task' && it.status !== 'Bajarildi' && it.status !== 'Bekor') {
     add('Bajarildi', 'btn-accent', () => { closeEvent(); act('done', it); }, 'check');
+    if (it.miniText) add('Kiçigini qildim: ' + it.miniText, 'btn-ghost mini-act', () => { closeEvent(); act('doneMini', it); }, 'check');
     add('Ertaga köçiriş', 'btn-ghost', () => { closeEvent(); act('tomorrow', it); }, 'arrow');
     add('Bekor qiliş', 'btn-ghost del', () => {
       confirmAsk('«' + it.title + '» bekor qilinsinmi?', () => { closeEvent(); act('delete', it); });

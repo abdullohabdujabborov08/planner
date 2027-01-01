@@ -30,6 +30,12 @@
 .rest-row b { color: #FFFFFF; }
 .rest-row small { color: rgba(189,216,233,.72); }
 .st-c.rest { color: #7BBDE8; }
+.st-c.st-mini { color: #FFFFFF; }
+.mini-box { background: #03203D; }
+.mini-box b { color: #FFFFFF; }
+.mini-box small { color: rgba(189,216,233,.72); }
+.badge.st-mini-b { color: #8FD6A8; }
+.menu button.mini-act, .btn-ghost.mini-act { color: #8FD6A8; }
 /* fin3.css */
 .f3-line.late .f3-main small { color: #F3A0A0; }
 .f3-ok { color: #8FD6A8; }
@@ -189,8 +195,10 @@ input.switch:checked::after { background: #0B3157; }
 .pt-text { border: 1px solid rgba(189,216,233,.28); background: #0B3157; color: #FFFFFF; }
 .pt-count { color: rgba(189,216,233,.72); }
 .pt-lock .i { color: #7BBDE8; }
-
 /* ===== qöl bilan ===== */
+/* TUNGI REJIM — iPhone qorong'i rejimida Daftar Pro'ning töq varianti (prefers-color-scheme: dark).
+   Ranglar: palitra (001D39, 0A4174, 49769F, 7BBDE8, BDD8E9) + ularning aralaşmasi; holat ranglari yumşatilgan.
+   Pastdagi «avto» qism tools bilan yorug' qoidalardan yasalgan: yangi CSS qöşilsa qayta yasang (/mnt/project-files/dizayn/tungi/gen.py). */
 :root {
   color-scheme: dark;
   --c1: #001D39; --c2: #0B3157; --c3: #49769F; --c4: #7BBDE8; --c5: rgba(189,216,233,.72); --c6: #7BBDE8; --c7: #FFFFFF;
@@ -242,4 +250,7 @@ input.switch:checked::after { background: #001D39 !important; }
 .letter-ico, .talk-start-go { color: #001D39 !important; }
 .ram-ico { color: #001D39 !important; }
 input.switch::after { background: #FFFFFF !important; }
+/* Kiçigi qilingan kun: töq fon, oç uçburçak burçakda */
+.st-c.st-mini { background: linear-gradient(135deg, #123B63 0 70%, #7BBDE8 70% 100%) !important; color: #FFFFFF !important; }
+.st-leg i.st-mini { background: linear-gradient(135deg, #123B63 0 50%, #7BBDE8 50% 100%) !important; }
 }

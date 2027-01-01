@@ -1560,7 +1560,7 @@
       if (r.ok && typeof haptic === 'function') haptic('success');
     } catch (e) { toast('⚠️ ' + e.message); }
     closeCard();
-    try { if (op === 'done' && typeof currentRoute === 'function') { const rt = currentRoute(); if (rt === 'home') loadHome(); if (rt === 'planner') loadPlanner(); } } catch (e) { /* */ }
+    try { if ((op === 'done' || op === 'mini') && typeof currentRoute === 'function') { const rt = currentRoute(); if (rt === 'home') loadHome(); if (rt === 'planner') loadPlanner(); } } catch (e) { /* */ }
   }
 
   function render(info) {
@@ -1584,8 +1584,10 @@
       mk('👍 Esimda', () => act('ok'), 'main');
       mk('✅ Bajarildi', () => act('done'));
     }
+    // Odatning kiçik varianti (masalan «1 varoq öqiş») — seriya uzilmaydi
+    if (info.miniText) mk('🌱 Kiçigini qildim: ' + info.miniText, () => act('mini'), 'wide');
     mk('↪️ Köçiriş', () => { act('ok'); location.hash = '#planner'; });
-    mk('Yopiş', closeCard, 'wide');
+    mk('Yopiş', closeCard, info.miniText ? '' : 'wide'); // kiçik variant bölsa Köçiriş bilan bir qatorda
     card.onclick = (e) => { if (e.target === card) closeCard(); };
     document.body.appendChild(card);
   }
