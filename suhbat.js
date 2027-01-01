@@ -25,6 +25,10 @@
     move_task: ['arrow', 'Köçiryapti'],
     set_task_status: ['check', 'Belgilayapti'],
     change_block: ['repeat', 'Jadvalni özgartiryapti'],
+    remove_block: ['x', 'Jadvaldan olib taşlayapti'],
+    add_block: ['plus', 'Jadvalga qöşyapti'],
+    remember_face: ['user', 'Yuzni eslab qolyapti'],
+    who_is_here: ['user', 'Kim borligini tekşiryapti'],
     leave_message: ['send', 'Xabarni Abdullohga yetkazyapti'],
     set_week_goals: ['check', 'Maqsadlarni saqlayapti'],
     add_expense: ['tag', 'Xarajatni yozyapti'],
@@ -33,14 +37,20 @@
     mac_status: ['grid', 'Kompyuterni tekşiryapti'],
     mac_command: ['grid', 'Kompyuterga buyruq beryapti']
   };
-  const WRITE_TOOLS = ['add_task', 'move_task', 'set_task_status', 'change_block', 'set_week_goals'];
+  const WRITE_TOOLS = ['add_task', 'move_task', 'set_task_status', 'change_block', 'remove_block', 'add_block', 'set_week_goals'];
+  // Jadval blokini olib taşlaş / qöşiş (2027-01-01): muvaffaqiyat faqat kartadan bilinadi — «Bir neça blok mos keldi» kabi savol xato ham, amal ham emas
+  const BLOCK_TOOLS = ['remove_block', 'add_block'];
   // «Aytdi-yu, qilmadi» tekşiruvi (Abdulloh, 2026-12-26: «vazifani qilmayapti»): Solih «qöşdim», «köçirdim» desa-yu,
   // gapingizdan keyin birorta amal quroli çaqirilmagan bölsa — unga bitta yaşirin «[TEKŞIRUV]» xabari ketadi: yo bajaradi, yo halol aytadi
-  const DO_TOOLS = WRITE_TOOLS.concat(['add_expense', 'add_income', 'sport_log', 'health_log', 'mac_command', 'mac_stop', 'leave_message']);
-  const CLAIM_RE = /(qosh(ib qoy)?dim|qoydim|yoz(ib qoy)?dim|kochir(ib qoy)?dim|saqla(b qoy)?dim|belgila(b qoy)?dim|bekor qil(ib qoy)?dim|ozgartir(ib qoy)?dim|yubor(ib qoy)?dim|och(ib qoy)?dim)/;
+  const DO_TOOLS = WRITE_TOOLS.concat(['add_expense', 'add_income', 'sport_log', 'health_log', 'mac_command', 'mac_stop', 'leave_message', 'remember_face']);
+  const CLAIM_RE = /(qosh(ib qoy)?dim|qoydim|yoz(ib qoy)?dim|kochir(ib qoy)?dim|saqla(b qoy)?dim|belgila(b qoy)?dim|bekor qil(ib qoy)?dim|ozgartir(ib qoy)?dim|yubor(ib qoy)?dim|och(ib qoy)?dim|olib tashla(b qoy)?dim|ochir(ib qoy)?dim)/;
+  // Kamera yoniq bölsa: «eslab qoldim» — yuzni saqladim degani (2027-01-01: «odamni taniştirdim, qayta kirsam tanimayapti»).
+  // Kamera öçiq bölsa bu söz oddiy gap haqida bölişi mumkin — tekşirilmaydi
+  // Faqat bajarildi degan gap: «eslab qolaman», «rozi bölsa eslab qolaman» — va'da, tekşirilmaydi (Test agenti, 2027-01-01)
+  const FACE_CLAIM_RE = /(eslab qoldim|tanib oldim|endi taniyman|yodda saqladim|esda saqladim)/;
   const CLAIM_GAP_MS = 90000; // şunça vaqt içida haqiqiy amal bölgan bölsa — «Ha, qöşdim» kabi eslatiş, tekşirmaymiz
   // Gapingizda amal söralgan (buyruq: «qöş», «bekor qil», «köçirib qöy»…) — «qöşdingmi?» kabi savol emas. Unda 90 s ham kutilmaydi
-  const ASK_RE = /(^|[^a-z])(qosh|yoz|kochir|sur|saqla|belgila|bekor qil|ozgartir|yubor|ochir|och|olib tashla)(ib qoy(ing|gin)?|ib yubor(ing)?|ing|gin|chi)?($|[^a-z])/;
+  const ASK_RE = /(^|[^a-z])(qosh|yoz|kochir|sur|saqla|belgila|bekor qil|ozgartir|yubor|ochir|och|olib tashla|eslab qol)(ib qoy(ing|gin)?|ib yubor(ing)?|ing|gin|chi)?($|[^a-z])/;
   /** Transkripsiya eski yoki yangi yozuvda, tutuq belgili/belgisiz keladi — bitta körinişga keltiramiz */
   const fold = (s) => String(s || '').toLowerCase().replace(/[ʻʼ'‘’`]/g, '').replace(/ö/g, 'o').replace(/ğ/g, 'g').replace(/ş/g, 'sh').replace(/ç/g, 'ch');
   const WORKLET = "class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('pcm-cap',P);";
@@ -303,13 +313,14 @@
   function claimCheck(said) {
     if (nudged || guest || !fromUser || !live() || holding || capturing || utt) return; // salomdagi eslatiş — tekşirilmaydi
     if (toolsBusy) { claimLater = said; return; } // qurol hali işlayapti — natijasidan keyin
-    if (actTools || !CLAIM_RE.test(fold(said))) return;
+    const claim = fold(said).match(CLAIM_RE) || (camStream ? fold(said).match(FACE_CLAIM_RE) : null);
+    if (actTools || !claim) return;
     // Yaqinda haqiqiy amal bölgan bölsa, «Ha, qöşdim» — eslatiş bölişi mumkin; lekin şu gapingizda yangi amal söralgan bölsa — tekşiramiz
     if (Date.now() - doneAt < CLAIM_GAP_MS && !ASK_RE.test(fold(turnAsk))) return;
     nudged = true;
     const quote = String(said).replace(/\s+/g, ' ').trim().slice(-160);
     // Serverga faqat «qöşdim» sözi: gapda summa yoki karta raqami bölişi mumkin
-    report('amal', { note: '«' + (fold(said).match(CLAIM_RE) || [''])[0] + '» dedi, qurol çaqirilmadi' });
+    report('amal', { note: '«' + claim[0] + '» dedi, qurol çaqirilmadi' });
     logQueue.push({ who: 'tool', text: 'tekşiruv: Solih «' + quote.slice(-80) + '» dedi, lekin qurol çaqirilmagan edi (amal bajarilmagan)' });
     awaiting = true; heardAt = Date.now(); // holat özgarmaydi: Solih jim qolişi ham mumkin (amal oldin bajarilgan bölsa)
     send({ clientContent: { turns: [{ role: 'user', parts: [{ text: '[TEKŞIRUV] Sen hozir amal bajarilganini aytding («' + quote.slice(-100) + '»), lekin oxirgi gapimdan keyin hech qanday qurol çaqirilmadi — demak u BAJARILMAGAN. Men rozi bölgan bölsam, hoziroq tegişli qurolni çaqir va natijasini ayt. Rozilik bölmagan bölsa, «hali qilmadim» deb qisqa ayt va söra. Bu amal oldinroq qurol bilan haqiqatan bajarilgan bölsa — hech narsa dema.' }] }], turnComplete: true } });
@@ -592,6 +603,7 @@
       chip(lb[0], lb[1]);
       if (holo()) holo().gesture(fc.name === 'get_day_plan' || fc.name === 'check_time' ? 'point' : 'think');
       if (fc.name === 'get_day_plan' && fc.args && fc.args.date) holoTable('day', String(fc.args.date));
+      if (LOCAL_TOOLS[fc.name]) return runLocal(fc); // yuz qurollari telefonning özida: yuz izi serverga ketmaydi
       let result, r0 = null;
       try {
         const r = await api('liveTool', { name: fc.name, args: fc.args || {}, model: MODELS[modelIx] });
@@ -607,11 +619,13 @@
       } catch (e) {
         result = 'XATO: ' + e.message;
       }
-      if (DO_TOOLS.indexOf(fc.name) !== -1 && !/^XATO|topilmadi|Saqlanmadi|Yozilmadi|Bajarilmadi|Nomalum/.test(String(result))) doneAt = Date.now();
+      const block = BLOCK_TOOLS.indexOf(fc.name) !== -1;
+      if (DO_TOOLS.indexOf(fc.name) !== -1 && (block ? !!(r0 && r0.card) : !/^XATO|topilmadi|Saqlanmadi|Yozilmadi|Bajarilmadi|Nomalum/.test(String(result)))) doneAt = Date.now();
       if (WRITE_TOOLS.indexOf(fc.name) !== -1) {
-        const okRes = !/^XATO|topilmadi|Saqlanmadi/.test(result);
+        const okRes = block ? !!(r0 && r0.card) : !/^XATO|topilmadi|Saqlanmadi/.test(result);
         if (okRes) { changed = true; haptic('success'); }
-        if (holo()) holo().action(actionCard(fc.name, fc.args || {}, okRes));
+        // Blok topilmasa yoki Solih aniqlaştirişi kerak bölsa — gologrammada «Bajarilmadi» emas, u özi söraydi
+        if (holo() && (okRes || !block)) holo().action(actionCard(fc.name, fc.args || {}, okRes));
         // Kartasiz yozuv amali (köçiriş, holat, blok) — xulosada «bekor»siz qator
         if (okRes && !acts.some((x) => x.call === fc.id) && !(r0 && r0.card)) { const ac = actionCard(fc.name, fc.args || {}, true); acts.push({ call: fc.id, title: ac.text || ac.title, sub: ac.title }); }
         if (holo() && okRes && fc.name === 'set_week_goals') holo().weekGoals((fc.args && fc.args.goals) || []);
@@ -915,6 +929,7 @@
       return { title: (c.kind === 'in' ? '+' : '') + sum(c.amount) + ' söm — ' + (c.category || 'Boşqa'), sub: [c.kind === 'in' ? 'Kirim' : 'Xarajat', c.note, c.card].filter(Boolean).join(' · ') };
     }
     if (c.type === 'task') { const dd = /^\d{4}-\d{2}-\d{2}$/.test(String(c.date || '')) ? String(c.date).slice(5).split('-').reverse().join('.') : ''; return { title: c.title || 'Vazifa', sub: ['Vazifa', [dd, c.start].filter(Boolean).join(' ')].filter(Boolean).join(' · ') }; }
+    if (c.type === 'block') return { title: c.title || 'Kun tartibi', sub: c.sub || 'Kun tartibi' };
     if (c.type === 'mac') return { title: [MAC_ACT[c.action] || c.action, c.action === 'tg_send' ? (c.to || c.target) : c.target].filter(Boolean).join(' — '), sub: (c.action === 'tg_send' && c.text ? '«' + String(c.text) + '»\n' : 'Kompyuter · ') + (MAC_ST[c.status] || c.status || '') };
     return { title: 'Bajarildi', sub: '' };
   }
@@ -993,7 +1008,7 @@
     el('talkLog').scrollTop = el('talkLog').scrollHeight;
     haptic('success');
     const waitOk = c.type === 'mac' && c.status === 'confirm';
-    if (holo() && c.type !== 'task') holo().action({ title: c.type === 'finance' ? (c.kind === 'in' ? 'Kirim yozildi' : 'Xarajat yozildi') : waitOk ? 'Tasdiq kutilmoqda' : 'Kompyuter', text: t.title, ok: waitOk ? false : undefined });
+    if (holo() && c.type !== 'task' && c.type !== 'block') holo().action({ title: c.type === 'finance' ? (c.kind === 'in' ? 'Kirim yozildi' : 'Xarajat yozildi') : waitOk ? 'Tasdiq kutilmoqda' : 'Kompyuter', text: t.title, ok: waitOk ? false : undefined });
   }
 
   // ---------- Suhbatdan keyin: bajarilgan amallar xulosasi (Ğoya 3) ----------
@@ -1046,7 +1061,7 @@
             haptic('light');
             logQueue.push({ who: 'tool', text: 'undoCard ' + c.type + ' ' + c.id + ' → ' + t.title + ' bekor qilindi (suhbatdan keyin)' });
             flushLog();
-            if (c.type === 'task') { try { const rt = currentRoute(); if (rt === 'home') loadHome(); if (rt === 'planner') loadPlanner(); } catch (e) { /* */ } }
+            if (c.type === 'task' || c.type === 'block') { try { const rt = currentRoute(); if (rt === 'home') loadHome(); if (rt === 'planner') loadPlanner(); } catch (e) { /* */ } }
           } catch (e) { bt.disabled = false; bt.textContent = 'Bekor'; toast('⚠️ ' + e.message); }
         };
         li.appendChild(bt);
@@ -1077,6 +1092,8 @@
     if (name === 'set_task_status') return { title: a.status === 'Bekor' ? 'Bekor qilindi' : 'Bajarildi', text: a.title || '' };
     if (name === 'set_week_goals') return { title: 'Maqsadlar saqlandi', text: (a.goals || []).join(' · ') };
     if (name === 'change_block') return { title: 'Jadval özgardi', text: (a.block || '') + (when ? ' → ' + when : '') };
+    if (name === 'remove_block') return { title: 'Jadvaldan olib taşlandi', text: a.block || '' };
+    if (name === 'add_block') return { title: 'Jadvalga qöşildi', text: (a.title || '') + (a.start ? ' · ' + a.start : '') };
     return { title: 'Bajarildi', text: '' };
   }
 
@@ -1351,6 +1368,7 @@
     if (!name) { toast('⚠️ Ismni yozing'); return; }
     if (!el('talkFaceOk').checked) { toast('⚠️ Avval şu odamdan rozilik oling va belgilang'); return; }
     if (!camStream || !window.Faces) { toast('⚠️ Avval kamerani yoqing'); return; }
+    if (faceSaving) { toast('Hozir saqlanyapti, biroz kuting'); return; }
     const b = el('talkFaceSave');
     const st = camStream;
     const on = () => camStream === st;
@@ -1373,6 +1391,83 @@
     const b = el('talkFaceSave');
     faceSaving = false;
     b.disabled = false; b.textContent = 'Eslat';
+  }
+
+  // ---------- Solih ovoz bilan (2027-01-01) ----------
+  // Abdulloh: «odamni körsatib, ismini aytdim, qayta kirganimda tanimayapti». Sabab: «Bu Ali» faqat şu suhbatda turardi, yuz izi
+  // saqlanmasdi, Solih esa «Eslat» tugmasini aytmasdi. Endi Solih odamning roziligini söraydi va özi saqlaydi (remember_face),
+  // «bu kim?» deyilsa taxmin qilmay telefondan söraydi (who_is_here). Ikkalasi ham şu qurilmada bajariladi: yuz izi serverga ham,
+  // Google'ga ham ketmaydi, Solihga faqat ism va natija matni boradi.
+  const ENROLL_MS = 45000;   // birinçi marta ~8 MB yuklanadi; undan uzoq bölsa — Solih kutib qolmasin
+  const WHO_MS = 15000;
+
+  function inTime(p, ms, why) {
+    let tm = null;
+    return Promise.race([p, new Promise((res, rej) => { tm = setTimeout(() => rej(new Error(why)), ms); })]).finally(() => clearTimeout(tm));
+  }
+
+  async function voiceEnroll(a) {
+    const name = String(a.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!name) return 'Saqlanmadi: ism aytilmadi. Ismini söra.';
+    if (a.consent !== true) return 'Saqlanmadi: ' + name + ' rozi ekani aytilmadi. Avval söra: «Keyingi safar ham taniy olişim uçun yuzingizni eslab qolaymi?» Rozi bölsa, consent true bilan qayta çaqir.';
+    if (!camStream || !window.Faces) return 'Saqlanmadi: kamera öçiq. Kamerani yoqib, ' + name + ' kameraga qarab tursin — keyin qayta çaqir.';
+    if (faceSaving) return 'Saqlanmadi: hozir boşqa yuz saqlanyapti. Biroz kutib qayta urin.';
+    const st = camStream, b = el('talkFaceSave');
+    let alive = true, fail = null;
+    const on = () => alive && camStream === st;
+    faceSaving = true;
+    b.disabled = true; b.textContent = Faces.loaded() ? 'Kameraga qarab turing…' : 'Yuklanyapti (birinçi marta ~8 MB)…';
+    toast('📷 ' + name + ': kameraga qarab turing');
+    try { await inTime(Faces.enroll(el('talkCam'), name, () => { b.textContent = 'Kameraga qarab turing…'; }, on), ENROLL_MS, 'Juda uzoq çözildi, yana bir marta urinib köring'); } catch (e) { fail = e; }
+    alive = false; // vaqt tugagan bölsa — orqada davom etayotgan eslatiş endi saqlamaydi
+    if (camStream !== st) return 'Saqlanmadi: kamera öçdi yoki almaşdi. Kamerani yoqib, qayta urin.'; // xabar va tugma camOff'da
+    faceSaveEnd();
+    if (fail) {
+      const why = fail.offline ? 'yuz taniş dasturi yuklanmadi, internetni tekşirish kerak' : /bitta odam/.test(fail.message) ? 'kadrda bir neça yuz bor. Kamerada faqat ' + name + ' qolsin (masalan orqa kamerani yoqing), keyin qayta çaqir' : fail.message;
+      toast('⚠️ ' + (fail.offline ? 'Yuz taniş yuklanmadi' : fail.message));
+      return 'Saqlanmadi: ' + why + '.';
+    }
+    haptic('success');
+    toast('✅ ' + name + ' eslab qolindi');
+    faceList();
+    faceTick(); // ismi darhol körinsin
+    return 'Saqlandi: ' + name + 'ning yuzi şu qurilmada eslab qolindi. Keyingi suhbatlarda kamera yoqilsa, telefon uni özi taniydi. Boşqa telefon yoki kompyuterda alohida eslatiş kerak.';
+  }
+
+  async function whoIsHere() {
+    if (!camStream) return 'Kamera öçiq: hozir hech kimni körmayapman. Kimnidir taniş kerak bölsa, kamerani yoqişni söra.';
+    const known = window.Faces ? Faces.names() : [];
+    if (!known.length) return 'Bu qurilmada hali hech kim eslab qolinmagan, şuning uçun odamni ismi bilan taniy olmayman. Taniştirsa, roziligini söra va remember_face çaqir.';
+    const st = camStream;
+    // Qulf yopiq bölsa — eslab qolinganlar röyxati aytilmaydi, faqat kadrdagilar
+    const knownTxt = sessLocked ? ' (bu qurilmada ' + known.length + ' kişi eslab qolingan)' : ' (bu qurilmada eslab qolinganlar: ' + known.join(', ') + ')';
+    const t0 = Date.now();
+    while (faceBusy && camStream === st && Date.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 200)); // fondagi tekşiruv tugasin
+    let list = Date.now() - facesAt < 2500 ? faces : null;
+    if (!list) {
+      try { list = await inTime(Faces.recognize(el('talkCam')), WHO_MS, 'juda uzoq çözildi'); } catch (e) { return camStream === st ? 'Tekşirib bölmadi: ' + (e.offline ? 'yuz taniş dasturi yuklanmadi' : e.message) + '.' : 'Kamera öçdi, tekşirib bölmadi.'; }
+      if (camStream !== st) return 'Kamera öçdi, tekşirib bölmadi.';
+      faces = list; facesAt = Date.now(); showFaces();
+    }
+    const names = list.map((f) => f.name);
+    const total = typeof list.total === 'number' ? Math.max(list.total, names.length) : names.length;
+    if (!total) return 'Kadrda yuz körinmayapti: odam kameraga töğri, yorug\'roq joyda qarasin' + knownTxt + '.';
+    if (!names.length) return 'Kadrda ' + total + ' ta yuz bor, lekin hech biri eslab qolinganlarga öxşamadi' + knownTxt + '. Kimligini taxmin qilma: söra. Agar eslab qolingan odam bölsa, yuzini yaqinroq va yorug\'da töğri qaratsin yoki roziligi bilan remember_face çaqirib qayta eslab qol.';
+    return 'Kadrda: ' + names.join(', ') + (total > names.length ? ' va yana ' + (total - names.length) + ' ta notaniş odam' : '') + '.';
+  }
+
+  const LOCAL_TOOLS = { remember_face: voiceEnroll, who_is_here: whoIsHere };
+
+  /** Telefonda bajariladigan qurol: natija Solihga, ism va natija matni xotiraga (keyingi suhbat ham bilsin; yuz izi emas) */
+  async function runLocal(fc) {
+    let result;
+    try { result = String(await LOCAL_TOOLS[fc.name](fc.args || {})); } catch (e) { result = 'XATO: ' + e.message; }
+    logQueue.push({ who: 'tool', text: fc.name + ' ' + JSON.stringify(fc.args || {}) + ' → ' + result.slice(0, 160) });
+    if (fc.name === 'remember_face' && /^Saqlandi/.test(result)) {
+      doneAt = Date.now();
+      if (holo()) holo().action({ title: 'Eslab qolindi', text: String((fc.args && fc.args.name) || '') });
+    }
+    return { id: fc.id, name: fc.name, response: { result: result } };
   }
 
   function stopMic() {
