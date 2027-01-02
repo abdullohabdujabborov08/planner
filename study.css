@@ -25,3 +25,19 @@
 .st-manual { margin: 16px 0 8px; }
 .st-manual summary { min-height: 44px; display: flex; align-items: center; color: var(--c6); cursor: pointer; }
 .st-act .btn-accent, .st-act .btn-ghost { width: auto; flex: 1 1 auto; }
+.st-review { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.st-review b { display: block; color: var(--text); }
+.st-review small { font-size: 12px; color: var(--c5); }
+.st-review .btn-accent { min-height: 44px; width: auto; }
+.st-topic { display: grid; gap: 8px; }
+.st-topic .hint { font-size: 12px; color: var(--c5); }
+.st-rv { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, .45); }
+.st-rv-card { width: min(100%, 440px); display: grid; gap: 14px; padding: 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
+.st-rv-card p { margin: 0; color: var(--c7); }
+.st-rv-top { display: flex; justify-content: space-between; gap: 8px; }
+.st-rv-top small { font-size: 12px; color: var(--c5); }
+.st-rv-q { font-size: 19px; line-height: 1.35; color: var(--text) !important; font-weight: 600; }
+.st-rv-a { padding: 12px; border-radius: 12px; background: var(--bg, transparent); border: 1px dashed var(--line); font-size: 16px; }
+.st-rv-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.st-rv-card .btn-accent, .st-rv-card .btn-ghost { min-height: 48px; }
+.st-rv-stop { justify-self: center; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--c5); font: inherit; cursor: pointer; }
