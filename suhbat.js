@@ -969,6 +969,11 @@
         row.querySelectorAll('button').forEach((x) => { x.disabled = true; });
         try {
           const r = await api('macConfirm', code ? { id: c.id, yes, code } : { id: c.id, yes });
+          // Kalit jumla örnatilmagan: jiddiy amal ilovadan tasdiqlanmaydi — sababini körsatamiz
+          if (r && r.noCode) {
+            sp.textContent = (r.messages && r.messages[0] && r.messages[0].text) || r.error || 'Avval kalit jumla örnating';
+            row.remove(); box.classList.remove('confirm'); return;
+          }
           // Jiddiy amal: kalit jumla söraladi — şu kartaning özida kiritiladi
           if (r && r.needCode) {
             if (r.blocked) { sp.textContent = 'Köp xato — 15 daqiqadan keyin'; row.remove(); box.classList.remove('confirm'); return; }

@@ -43,6 +43,7 @@
     row.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     try {
       const r = await api('chat', { button: data });
+      if (r && r.noCode) { row.remove(); (r.messages || []).forEach((m) => bubble(m.text, 'bot')); if (!(r.messages || []).length && r.error) bubble(r.error, 'bot'); return; }
       if (!r || !r.ok) throw new Error((r && r.error) || 'Javob kelmadi');
       row.remove(); haptic('light');
       // Jiddiy Mac amali: server kalit jumlani söraydi — kod maydoni, keyin macConfirm

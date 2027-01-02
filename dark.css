@@ -199,6 +199,33 @@ input.switch:checked::after { background: #0B3157; }
 .dy-wk p { color: #FFFFFF; }
 .dy-lock-ico { background: #123B63; color: #7BBDE8; }
 .dy-lock p { color: #FFFFFF; }
+/* yanvar2.css */
+.y2-card .sheet-head b .i { color: #7BBDE8; }
+.y2-muted { color: rgba(189,216,233,.72); }
+.y2-hint { color: rgba(189,216,233,.72); background: #03203D; }
+.y2-row { border: 1px solid rgba(189,216,233,.14); background: #0B3157; color: #FFFFFF; }
+.y2-row small { color: rgba(189,216,233,.72); }
+.y2-row .chev { color: #7BBDE8; }
+.y2-warn { color: #E8C77A; }
+.y2-ok { color: #8FD6A8; }
+.y2-danger { color: #F3A0A0 !important; }
+.y2-cur { color: #8FD6A8; }
+.y2-meet { background: #123B63; }
+.y2-meet b { color: #FFFFFF; }
+.y2-meet small { color: rgba(189,216,233,.72); }
+.y2-rec { color: #FFFFFF; }
+.y2-stop { background: #0B3157; }
+.y2-sum { background: #03203D; }
+.y2-sum b { color: rgba(189,216,233,.72); }
+.y2-sum p { color: #FFFFFF; }
+.y2-all { color: rgba(189,216,233,.72); }
+.bp-head b { color: #FFFFFF; }
+.bp-head b .i { color: #7BBDE8; }
+.bp-head small { color: rgba(189,216,233,.72); }
+.bp-row { border-top: 1px solid rgba(189,216,233,.14); }
+.bp-row b { color: #FFFFFF; }
+.bp-row small { color: rgba(189,216,233,.72); }
+.bp-row em { color: #7BBDE8; }
 /* reja2.css */
 .bed-first { color: rgba(189,216,233,.72); }
 .bed-first b { color: #FFFFFF; }
@@ -292,4 +319,10 @@ input.switch::after { background: #FFFFFF !important; }
 .dy-spin { border-color: rgba(0,29,57,.3) !important; border-top-color: #001D39 !important; }
 .dy-entry { background: #03203D !important; }
 .dy-home-ico { background: #7BBDE8 !important; color: #001D39 !important; }
+/* 2-yanvar: uçraşuv mikrofoni, andoza / qurilma qatorlari */
+.y2-mic { background: #7BBDE8 !important; color: #001D39 !important; }
+.y2-mic.on { background: #B42318 !important; color: #FFFFFF !important; }
+.y2-stop { background: #FFFFFF !important; }
+.y2-row { background: #03203D !important; }
+.y2-cur { color: #8FD6A8 !important; background: rgba(143,214,168,.14) !important; }
 }

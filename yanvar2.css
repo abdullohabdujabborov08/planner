@@ -1,0 +1,55 @@
+/* 2-yanvar ğoyalari: andozalar, uçraşuv xulosasi, eski işlar, qurilmalar, byudjet taklifi, energiya xulosasi */
+.y2-card .sheet-head b { display: inline-flex; align-items: center; gap: 8px; }
+.y2-card .sheet-head b .i { color: #0A4174; }
+.y2-body { display: grid; gap: 12px; }
+.y2-muted { margin: 0; font-size: 13px; color: #526578; line-height: 1.4; }
+.y2-hint { margin: 0; font-size: 13px; color: #526578; padding: 10px 12px; border-radius: 12px; background: #F3F7FA; }
+.y2-list { display: grid; gap: 8px; }
+.y2-row { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(0,29,57,.08); background: #FFFFFF; color: #001D39; text-align: left; }
+.y2-row > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.y2-row b { font-size: 15px; font-weight: 600; }
+.y2-row small { font-size: 13px; color: #526578; }
+.y2-row .chev { width: 18px; height: 18px; color: #49769F; }
+.y2-row.off { opacity: .6; }
+.y2-row .btn-ghost { width: auto; min-height: 44px; padding: 0 14px; flex: none; }
+.y2-warn { font-style: normal; font-size: 13px; color: #A9680B; }
+.y2-ok { width: 20px; height: 20px; color: #1F7A52; flex: none; }
+.y2-field { display: grid; gap: 6px; }
+.y2-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.y2-two button { min-height: 48px; }
+.y2-danger { color: #B42318 !important; }
+.y2-cur { font-style: normal; font-size: 12px; font-weight: 600; color: #1F7A52; background: rgba(31,122,82,.1); padding: 2px 8px; border-radius: 999px; margin-left: 4px; }
+.y2-meet { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 14px; background: #EAF1F6; }
+.y2-meet b { font-size: 16px; color: #001D39; } .y2-meet small { font-size: 13px; color: #526578; }
+.y2-rec { display: flex; align-items: center; gap: 12px; font-size: 15px; color: #001D39; font-variant-numeric: tabular-nums; }
+.y2-mic { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #0A4174; color: #FFFFFF; }
+.y2-mic .i { width: 24px; height: 24px; }
+.y2-mic.on { background: #B42318; }
+.y2-stop { width: 18px; height: 18px; border-radius: 4px; background: #FFFFFF; }
+.y2-body textarea { width: 100%; min-height: 96px; resize: vertical; font-size: 16px; }
+.y2-sum { padding: 12px 14px; border-radius: 14px; background: #F3F7FA; border-left: 4px solid #1F7A52; }
+.y2-sum b { font-size: 13px; color: #526578; } .y2-sum p { margin: 4px 0 0; font-size: 15px; color: #001D39; line-height: 1.45; }
+.y2-all { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: #526578; }
+.y2-all .btn-ghost { width: auto; min-height: 44px; padding: 0 14px; }
+.st-row { flex-wrap: wrap; }
+.y2-seg { flex: 0 0 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+.y2-seg button { min-height: 44px; font-size: 14px; }
+#y2Set .btn-ghost { width: auto; min-height: 44px; padding: 0 16px; }
+#devList { margin-bottom: 8px; }
+/* Byudjet taklifi */
+.bp-card { border: 1px solid rgba(10,65,116,.25) !important; }
+.bp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.bp-head b { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; color: #001D39; }
+.bp-head b .i { color: #0A4174; width: 20px; height: 20px; }
+.bp-head small { font-size: 13px; color: #526578; white-space: nowrap; }
+.bp-list { display: grid; gap: 2px; margin: 10px 0 12px; }
+.bp-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; border-top: 1px solid rgba(0,29,57,.06); }
+.bp-row span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bp-row b { font-size: 15px; font-weight: 600; color: #001D39; } .bp-row small { font-size: 13px; color: #526578; }
+.bp-row em { font-style: normal; font-size: 16px; font-weight: 700; color: #0A4174; font-variant-numeric: tabular-nums; }
+.bp-in { width: 130px; min-height: 44px; text-align: right; font-size: 16px; font-variant-numeric: tabular-nums; }
+.bp-btns { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; }
+.bp-btns button { min-height: 48px; padding: 0 6px; white-space: nowrap; font-size: 15px; }
+/* Energiya xulosasi */
+.ei-card .dc-text + .dc-text { margin-top: 4px; }
+.ei-card small { display: block; margin-top: 6px; }
