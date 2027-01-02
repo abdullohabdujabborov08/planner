@@ -660,3 +660,125 @@
   window.SolihHolo = api;
   window.addEventListener('load', function () { setTimeout(loadImgs, 2000); });
 })();
+
+// ---------- Bayram tabrigi (Ğoya, 2026-12-31): 1-yanvar, Ramazon hayiti, Qurbon hayiti ----------
+// Ilova şu kuni birinçi oçilganda Solih gologrammasi nur bilan paydo bölib, bitta gap bilan tabriklaydi.
+// Kuniga bir marta (localStorage), tunda (22–06) gologramma özi xira rejimda. Qöl harakati yöq — faqat yuz va boş.
+(function () {
+  const KEY = 'sy_bayram';
+  const TEXT = {
+    yangiyil: ['Yangi yil muborak!', 'Abdulloh, bu yil barça rejalaringiz birga amalga oşsin.'],
+    ramazon: ['Ramazon hayiti muborak!', 'Abdulloh, tutgan röza va ibodatlaringiz qabul bölsin.'],
+    qurbon: ['Qurbon hayiti muborak!', 'Abdulloh, xonadoningizga tinçlik va baraka tilayman.']
+  };
+  // Intl'da hijriy taqvim bölmasa — taxminiy sanalar (O'zbekistonda e'lon qilingan kun bir kunga farq qilişi mumkin)
+  const FALLBACK = { '2027-03-09': 'ramazon', '2027-05-16': 'qurbon', '2028-02-26': 'ramazon', '2028-05-05': 'qurbon', '2029-02-14': 'ramazon', '2029-04-24': 'qurbon', '2030-02-04': 'ramazon', '2030-04-13': 'qurbon' };
+
+  /** Toşkent sanasi (YYYY-MM-DD) */
+  function ymd(d) { return new Date((d ? d.getTime() : Date.now()) + 5 * 3600000).toISOString().slice(0, 10); }
+
+  /** Berilgan kun bayrammi: 'yangiyil' | 'ramazon' | 'qurbon' | null */
+  function kindOf(d) {
+    const day = ymd(d);
+    if (day.slice(5) === '01-01') return 'yangiyil';
+    try {
+      const p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Tashkent' }).formatToParts(d || new Date());
+      const m = +((p.find((x) => x.type === 'month') || {}).value), dd = +((p.find((x) => x.type === 'day') || {}).value);
+      if (m === 10 && dd === 1) return 'ramazon';
+      if (m === 12 && dd === 10) return 'qurbon';
+      if (m >= 1 && m <= 12) return null;
+    } catch (e) { /* hijriy taqvim yöq */ }
+    return FALLBACK[day] || null;
+  }
+
+  let box = null, timer = 0;
+
+  function hide() {
+    if (!box) return;
+    clearTimeout(timer);
+    const b = box; box = null;
+    b.classList.add('out');
+    setTimeout(function () { if (window.SolihHolo && !document.body.classList.contains('talk-open')) window.SolihHolo.unmount(); b.remove(); }, 450);
+  }
+
+  function css() {
+    if (document.getElementById('bayramCss')) return;
+    const st = document.createElement('style'); st.id = 'bayramCss';
+    st.textContent = [
+      '.hbayram{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#001936;color:#fff;transition:opacity .45s;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}',
+      '.hbayram.out{opacity:0}',
+      '.hbayram .holo-stage{height:min(62vh,560px)}',
+      '.hbayram .hclock,.hbayram .hcards,.hbayram .hwx,.hbayram .hact{display:none!important}',
+      // Bayram nuri: orqada sekin aylanadigan nur tolalari va suzuvçi nur zarralari
+      '.hbayram .brays{position:absolute;left:50%;top:38%;width:160vmax;height:160vmax;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,rgba(123,189,232,.10) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);animation:brot 40s linear infinite;pointer-events:none;opacity:0;transition:opacity 1.2s 1.6s;z-index:2;mix-blend-mode:screen}',
+      '.hbayram .holo-stage{z-index:1}.hbayram .btxt,.hbayram button{z-index:3}',
+      '.hbayram.on .brays{opacity:1}',
+      '@keyframes brot{to{transform:translate(-50%,-50%) rotate(360deg)}}',
+      '.hbayram .bsp{position:absolute;bottom:-10px;width:6px;height:6px;border-radius:50%;background:#BDD8E9;box-shadow:0 0 10px 2px rgba(123,189,232,.8);animation:bup linear infinite;pointer-events:none;opacity:0;z-index:2}',
+      '@keyframes bup{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-105vh);opacity:0}}',
+      '.hbayram .btxt{position:relative;text-align:center;max-width:340px;padding:0 16px;margin-top:6px;opacity:0;transform:translateY(10px);transition:opacity .8s,transform .8s}',
+      '.hbayram.said .btxt{opacity:1;transform:none}',
+      '.hbayram .btxt b{display:block;font:700 24px/1.2 Inter,system-ui,sans-serif;color:#BDD8E9;text-shadow:0 0 18px rgba(123,189,232,.8)}',
+      '.hbayram .btxt span{display:block;margin-top:6px;font:500 16px/1.4 Inter,system-ui,sans-serif;color:#E8F3FA}',
+      '.hbayram button{position:relative;margin-top:18px;min-height:44px;padding:0 22px;border-radius:12px;border:1px solid rgba(189,216,233,.6);background:rgba(10,65,116,.55);color:#fff;font:600 15px/1 Inter,system-ui,sans-serif;opacity:0;transition:opacity .6s .4s}',
+      '.hbayram.said button{opacity:1}',
+      // Tunda: nur va zarralar xiraroq, köz qamaşmasin
+      '.hbayram.night .brays{filter:none;opacity:.45}.hbayram.night .bsp{box-shadow:0 0 6px 1px rgba(123,189,232,.45)}.hbayram.night .btxt b{text-shadow:none}.hbayram.night .btxt,.hbayram.night button{filter:brightness(.8)}',
+      '@media (prefers-reduced-motion:reduce){.hbayram .brays,.hbayram .bsp{animation:none}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  /** Tabrikni körsatadi (kind — bayram turi) */
+  function show(kind) {
+    const H = window.SolihHolo;
+    const t = TEXT[kind];
+    if (!H || !t || box) return false;
+    css();
+    box = document.createElement('div'); box.className = 'hbayram'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', t[0]);
+    const rays = document.createElement('div'); rays.className = 'brays'; box.appendChild(rays);
+    for (let i = 0; i < 22; i++) {
+      const s = document.createElement('i'); s.className = 'bsp';
+      s.style.left = (4 + Math.random() * 92) + '%';
+      s.style.animationDuration = (6 + Math.random() * 6).toFixed(1) + 's';
+      s.style.animationDelay = (1.5 + Math.random() * 6).toFixed(1) + 's';
+      const k = 3 + Math.random() * 5; s.style.width = s.style.height = k.toFixed(1) + 'px';
+      box.appendChild(s);
+    }
+    const txt = document.createElement('div'); txt.className = 'btxt';
+    const b = document.createElement('b'); b.textContent = t[0];
+    const sp = document.createElement('span'); sp.textContent = t[1];
+    txt.appendChild(b); txt.appendChild(sp);
+    const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'Rahmat';
+    box.appendChild(txt); box.appendChild(ok);
+    document.body.appendChild(box);
+    H.mount(box, txt);
+    if (H.timeOfDay() === 'night') box.classList.add('night');
+    box.addEventListener('click', hide);
+    requestAnimationFrame(function () { if (box) box.classList.add('on'); });
+    // Paydo bölis tugagaç: quvnoq yuz, boş bilan salom va tabrik matni
+    setTimeout(function () { if (!box) return; H.mood('happy', 10); H.gesture('greet'); box.classList.add('said'); }, 3300);
+    setTimeout(function () { if (box) H.gesture('nod'); }, 6200);
+    timer = setTimeout(hide, 14000);
+    return true;
+  }
+
+  /** Ilova oçilganda: bugun bayram bölsa va hali körsatilmagan bölsa */
+  function check() {
+    const kind = kindOf();
+    if (!kind) return;
+    const day = ymd();
+    try { if (localStorage.getItem(KEY) === day) return; } catch (e) { /* */ }
+    let tries = 0;
+    (function go() {
+      // Kiriş ekrani, ovozli suhbat oçiq bölsa yoki «Solih» havola bilan oçilgan bölsa — kutamiz / körsatmaymiz
+      const logged = (typeof getToken === 'function' && getToken()) || (typeof IN_TELEGRAM !== 'undefined' && IN_TELEGRAM);
+      if (!logged || document.hidden) { if (++tries < 60) setTimeout(go, 1000); return; }
+      if (document.body.classList.contains('talk-open')) return;
+      if (show(kind)) { try { localStorage.setItem(KEY, day); } catch (e) { /* */ } }
+    })();
+  }
+
+  window.SolihBayram = { kind: kindOf, show: show, hide: hide };
+  if (!/[?&#]solih(=1)?\b/.test(location.href)) window.addEventListener('load', function () { setTimeout(check, 1200); });
+})();
