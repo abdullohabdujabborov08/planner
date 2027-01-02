@@ -193,6 +193,14 @@ async function loadHome() {
   }
 }
 
+// Ilova belgisida bugun qolgan işlar soni (iOS: ekranga qöşilgan ilova + bildiriş ruxsati bölsa)
+function setBadge(n) {
+  try {
+    if (!('setAppBadge' in navigator)) return;
+    if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {});
+  } catch (e) { /* qöllanmaydi */ }
+}
+
 // Hisoblagiçlarda namoz sanalmaydi (server hisobotidagi kabi)
 const countable = (x) => x.kind === 'task' && x.group !== 'prayer';
 
@@ -204,6 +212,7 @@ function renderSummary(day) {
   const done = tasks.filter((x) => x.status === 'Bajarildi').length;
   $('sumCount').textContent = tasks.length ? done + '/' + tasks.length : '0';
   $('sumBar').style.width = tasks.length ? Math.round(done / tasks.length * 100) + '%' : '0';
+  setBadge(tasks.filter((x) => x.status !== 'Bajarildi' && x.status !== 'Bekor').length);
   const hm = nowHM();
   const next = tasks.find((x) => x.status !== 'Bajarildi' && x.end >= hm);
   $('sumNext').textContent = next ? 'Keyingi: ' + next.start + ' — ' + next.title
