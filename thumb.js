@@ -60,7 +60,8 @@
   // Tugmalar faqat pastki panel bor ekranlarda (bosh, vazifalar, agentlar)
   function sync() {
     if (!dock) return;
-    const show = on() && document.body.classList.contains('has-tabbar') && !document.body.classList.contains('search-open');
+    const edit = !!document.querySelector('#screen-home.hl-edit');
+    const show = on() && !edit && document.body.classList.contains('has-tabbar') && !document.body.classList.contains('search-open');
     dock.classList.toggle('hidden', !show);
     document.body.classList.toggle('th-on', show);
     const nb = el('thNow'); if (nb) nb.classList.toggle('hidden', !el('nowBtn'));
@@ -81,6 +82,8 @@
     build();
     sync();
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    const home = el('screen-home'); if (home) new MutationObserver(sync).observe(home, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('hashchange', () => { if (sheet && !sheet.classList.contains('hidden')) closeNow(); });
     document.addEventListener('settings-data', () => { settings(); const s = el('thSw'); if (s) s.checked = on(); });
     setTimeout(settings, 1500);
     setTimeout(sync, 1500); // now.js tugmasi keyin qurilishi mumkin

@@ -21,6 +21,11 @@ body.th-on.has-tabbar .screen { padding-bottom: calc(160px + var(--safe-bottom, 
 /* Tepadagi Solih tugmasi pastga köçdi — bosh ekranda takrorlanmasin */
 body.th-on #screen-home .bar .talk-btn { display: none; }
 body.search-open .th-dock { display: none; }
+/* Tartiblaş rejimida panel xalaqit bermasin */
+body:has(#screen-home.hl-edit) .th-dock { display: none; }
+/* Panel yoniqda xabar va «Ertangi reja» tugmasi undan yuqorida */
+body.th-on .toast { bottom: calc(150px + var(--safe-bottom, env(safe-area-inset-bottom))); }
+body.th-on button.rplan-pill.rplan-pill { bottom: calc(142px + env(safe-area-inset-bottom)); }
 /* «Hozir nima qilay?» varaği */
 .th-card .sheet-head b { display: inline-flex; align-items: center; gap: 8px; }
 .th-card .sheet-head b .i { color: #0A4174; }
