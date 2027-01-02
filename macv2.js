@@ -45,6 +45,8 @@
       const r = await api('chat', { button: data });
       if (!r || !r.ok) throw new Error((r && r.error) || 'Javob kelmadi');
       row.remove(); haptic('light');
+      // Jiddiy Mac amali: server kalit jumlani söraydi — kod maydoni, keyin macConfirm
+      if (r.needCode && r.macId) { (r.messages || []).forEach((m) => bubble(m.text, 'bot')); macCode(r.macId); return; }
       (r.messages || []).forEach((m) => {
         // Javobda yana tugmalar bölsa (masalan pf:s → fakt + Ha/Yöq) — tugmalari bilan
         if (m.buttons && m.buttons.length) render({ id: 'r' + Date.now(), text: m.text, buttons: m.buttons });
@@ -53,6 +55,32 @@
         if (/^pf:/.test(data) && /^🔒/.test(String(m.text || ''))) codeAsk(data, label);
       });
     } catch (e) { row.querySelectorAll('button').forEach((b) => { b.disabled = false; }); toast('⚠️ ' + e.message); }
+  }
+
+  /** Jiddiy Mac amali uçun kalit jumla maydoni */
+  function macCode(id) {
+    const f = mk('form', 'tconf mac-code'); f.autocomplete = 'off';
+    const inp = mk('input'); inp.type = 'password'; inp.placeholder = 'Kalit jumla'; inp.setAttribute('aria-label', 'Kalit jumla');
+    const bt = mk('button', 'yes', 'Tasdiqlaş'); bt.type = 'submit';
+    const no = mk('button', 'no', 'Bekor'); no.type = 'button';
+    f.appendChild(inp); f.appendChild(bt); f.appendChild(no);
+    no.onclick = async () => { no.disabled = true; try { const r = await api('macConfirm', { id: id, yes: false }); f.remove(); (r && r.messages || []).forEach((m) => bubble(m.text, 'bot')); if (!(r && r.messages && r.messages.length)) bubble('Bekor qilindi', 'bot'); } catch (e) { no.disabled = false; toast('⚠️ ' + e.message); } };
+    f.onsubmit = async (e) => {
+      e.preventDefault(); const code = inp.value.trim(); if (!code) return inp.focus();
+      bt.disabled = true;
+      try {
+        const r = await api('macConfirm', { id: id, yes: true, code: code });
+        inp.value = '';
+        if (r && r.needCode) {
+          if (r.blocked) { f.remove(); bubble(r.error || 'Köp xato — 15 daqiqadan keyin qayta urinib köring', 'bot'); return; }
+          bt.disabled = false; return toast(r.error || '🔒 Kalit jumla notöğri');
+        }
+        if (!r || !r.ok) throw new Error((r && r.error) || 'Tasdiq ötmadi');
+        f.remove(); haptic('success');
+        (r.messages || []).forEach((m) => bubble(m.text, 'bot'));
+      } catch (er) { bt.disabled = false; toast('⚠️ ' + er.message); }
+    };
+    $('talkLog').appendChild(f); scrollEnd(); inp.focus();
   }
 
   /** Maxfiy kod maydoni (portret savollari uçun): to'g'ri bölsa tugma qayta yuboriladi */

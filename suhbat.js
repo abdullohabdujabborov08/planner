@@ -965,10 +965,23 @@
     if (c.type === 'mac' && c.confirm && c.id && c.status === 'confirm') {
       // Xavfli amal: Abdulloh «Ha» bosmaguncha bajarilmaydi
       const row = document.createElement('div'); row.className = 'tconf';
-      const ask = async (yes) => {
+      const ask = async (yes, code) => {
         row.querySelectorAll('button').forEach((x) => { x.disabled = true; });
         try {
-          const r = await api('macConfirm', { id: c.id, yes });
+          const r = await api('macConfirm', code ? { id: c.id, yes, code } : { id: c.id, yes });
+          // Jiddiy amal: kalit jumla söraladi — şu kartaning özida kiritiladi
+          if (r && r.needCode) {
+            if (r.blocked) { sp.textContent = 'Köp xato — 15 daqiqadan keyin'; row.remove(); box.classList.remove('confirm'); return; }
+            row.innerHTML = '';
+            const inp = document.createElement('input'); inp.type = 'password'; inp.placeholder = 'Kalit jumla'; inp.className = 'tconf-code'; inp.setAttribute('aria-label', 'Kalit jumla');
+            const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'yes'; ok.textContent = 'Tasdiqlaş';
+            ok.onclick = () => { const v = inp.value.trim(); if (v) ask(true, v); else inp.focus(); };
+            inp.onkeydown = (ev) => { if (ev.key === 'Enter') ok.click(); };
+            row.appendChild(inp); row.appendChild(ok);
+            if (code) toast(r.error || '🔒 Kalit jumla notöğri');
+            inp.focus();
+            return;
+          }
           if (!r || !r.ok) throw new Error((r && r.error) || 'Tasdiq ötmadi');
           sp.textContent = yes ? 'Tasdiqlandi — bajarilmoqda' : 'Bekor qilindi';
           box.classList.remove('confirm');

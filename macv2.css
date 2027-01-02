@@ -24,3 +24,5 @@
 .mac-code { display: flex; gap: 8px; margin: 6px 0 10px; }
 .mac-code input { flex: 1 1 auto; min-width: 0; min-height: 44px; margin: 0; }
 .mac-code button { flex: 0 0 auto; width: auto; min-height: 44px; padding: 0 16px; }
+.tcard .tconf-code { flex: 1 1 auto; min-width: 0; min-height: 44px; margin: 0; }
+.tcard .tconf .tconf-code + .yes { flex: 0 0 auto; padding: 0 16px; }

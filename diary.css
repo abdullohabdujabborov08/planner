@@ -1,0 +1,56 @@
+/* Ovozli kundalik */
+.dy-home { width: 100%; display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 14px; border-radius: 16px; border: 1px solid rgba(10,65,116,.18); background: #EAF1F6; color: #001D39; text-align: left; }
+.dy-home-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #0A4174; color: #FFFFFF; }
+.dy-home-ico .i { width: 20px; height: 20px; }
+.dy-home-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.dy-home-t b { font-size: 16px; } .dy-home-t small { font-size: 13px; color: #526578; }
+.dy-home .chev { width: 18px; height: 18px; color: #49769F; }
+.dy-card .sheet-head b { display: inline-flex; align-items: center; gap: 8px; }
+.dy-card .sheet-head b .i { color: #0A4174; }
+.dy-seg { margin: 4px 0 14px; }
+.dy-body { display: grid; gap: 12px; }
+.dy-lead { margin: 0; font-size: 15px; line-height: 1.45; color: #001D39; }
+.dy-hint, .dy-wait { margin: 0; font-size: 13px; color: #526578; }
+.dy-rec { display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: 18px; background: #F3F7FA; }
+.dy-mic { flex: none; width: 72px; height: 72px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #0A4174; color: #FFFFFF; box-shadow: 0 8px 20px -10px rgba(10,65,116,.6); }
+.dy-mic .i { width: 30px; height: 30px; }
+.dy-mic.on { background: #B42318; animation: dyPulse 1.4s ease-in-out infinite; }
+.dy-mic:disabled { opacity: .7; }
+.dy-stop { width: 22px; height: 22px; border-radius: 5px; background: #FFFFFF; }
+.dy-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); border-top-color: #FFFFFF; animation: dySpin .8s linear infinite; }
+@keyframes dyPulse { 50% { box-shadow: 0 0 0 10px rgba(180,35,24,.14); } }
+@keyframes dySpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dy-mic.on, .dy-spin { animation: none; } }
+.dy-rec-t { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dy-rec-t b { font-size: 17px; color: #001D39; font-variant-numeric: tabular-nums; }
+.dy-rec-t small { font-size: 13px; color: #526578; }
+.dy-textbtn { width: auto; justify-self: start; min-height: 44px; padding: 0 16px; }
+.dy-textbox { display: grid; gap: 8px; } .dy-textbox.hidden { display: none; }
+.dy-textbox textarea { width: 100%; min-height: 96px; resize: vertical; font-size: 16px; }
+.dy-heard { margin: 0; font-size: 13px; color: #526578; font-style: italic; } .dy-heard.hidden { display: none; }
+.dy-entry { padding: 14px; border-radius: 16px; background: #FFFFFF; border: 1px solid rgba(0,29,57,.08); }
+.dy-entry header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.dy-entry header b { font-size: 15px; color: #001D39; }
+.dy-entry ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+.dy-entry li { font-size: 15px; line-height: 1.4; color: #001D39; }
+.dy-del { width: auto; min-height: 44px; padding: 0 14px; margin-top: 10px; color: #B42318; }
+.dy-mood { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #526578; white-space: nowrap; }
+.dy-bars { display: inline-flex; gap: 2px; }
+.dy-bars i { width: 6px; height: 14px; border-radius: 2px; background: #E1EBF2; }
+.dy-bars i.on { background: #49769F; }
+.dy-bars i.on.m1, .dy-bars i.on.m2 { background: #D69A2D; }
+.dy-bars i.on.m4, .dy-bars i.on.m5 { background: #1F7A52; }
+.dy-list { display: grid; gap: 10px; }
+.dy-wk { padding: 12px 14px; border-radius: 14px; background: #F3F7FA; border-left: 4px solid #49769F; }
+.dy-wk.good { border-left-color: #1F7A52; } .dy-wk.hard { border-left-color: #D69A2D; } .dy-wk.tip { border-left-color: #0A4174; }
+.dy-wk b { display: block; font-size: 13px; color: #526578; margin-bottom: 4px; }
+.dy-wk p { margin: 0; font-size: 15px; line-height: 1.45; color: #001D39; }
+.dy-lock { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 10px 0; }
+.dy-lock-ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #EAF1F6; color: #0A4174; }
+.dy-lock p { margin: 0; font-size: 15px; color: #001D39; }
+.dy-code { display: flex; gap: 8px; width: 100%; }
+.dy-code input { flex: 1; min-width: 0; min-height: 44px; }
+.dy-code button { width: auto; min-height: 44px; padding: 0 18px; }
+.dy-set-row { display: flex; gap: 10px; align-items: flex-end; }
+.dy-set-row label { flex: 1; }
+.dy-set-row .btn-ghost { width: auto; min-height: 44px; padding: 0 14px; }
