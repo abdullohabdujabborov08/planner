@@ -674,6 +674,10 @@
   // Intl'da hijriy taqvim bölmasa — taxminiy sanalar (O'zbekistonda e'lon qilingan kun bir kunga farq qilişi mumkin)
   const FALLBACK = { '2027-03-09': 'ramazon', '2027-05-16': 'qurbon', '2028-02-26': 'ramazon', '2028-05-05': 'qurbon', '2029-02-14': 'ramazon', '2029-04-24': 'qurbon', '2030-02-04': 'ramazon', '2030-04-13': 'qurbon' };
 
+  // Rasmiy sana (O'zbekiston Musulmonlari idorasi e'lon qiladi) Saudiya taqvimidan 1 kun farq qilsa — şu yerga yoziladi:
+  // 'YYYY-MM-DD': 'ramazon' | 'qurbon' — rasmiy kun; null — taqvim böyiça çiqqan, lekin rasman bayram emas kun. Bu röyxat hisobdan ustun.
+  const OFFICIAL = {};
+
   /** Toşkent sanasi (YYYY-MM-DD) */
   function ymd(d) { return new Date((d ? d.getTime() : Date.now()) + 5 * 3600000).toISOString().slice(0, 10); }
 
@@ -681,14 +685,17 @@
   function kindOf(d) {
     const day = ymd(d);
     if (day.slice(5) === '01-01') return 'yangiyil';
+    if (Object.prototype.hasOwnProperty.call(OFFICIAL, day)) return OFFICIAL[day];
+    // Rasmiy röyxatda şu bayramning boşqa kuni belgilangan bölsa — hisobdagi kunni çiqarmaymiz
     try {
       const p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Tashkent' }).formatToParts(d || new Date());
       const m = +((p.find((x) => x.type === 'month') || {}).value), dd = +((p.find((x) => x.type === 'day') || {}).value);
-      if (m === 10 && dd === 1) return 'ramazon';
-      if (m === 12 && dd === 10) return 'qurbon';
+      const k = m === 10 && dd === 1 ? 'ramazon' : m === 12 && dd === 10 ? 'qurbon' : null;
+      if (k) return Object.keys(OFFICIAL).some((x) => x.slice(0, 4) === day.slice(0, 4) && OFFICIAL[x] === k) ? null : k;
       if (m >= 1 && m <= 12) return null;
     } catch (e) { /* hijriy taqvim yöq */ }
-    return FALLBACK[day] || null;
+    const f = FALLBACK[day] || null;
+    return f && Object.keys(OFFICIAL).some((x) => x.slice(0, 4) === day.slice(0, 4) && OFFICIAL[x] === f) ? null : f;
   }
 
   let box = null, timer = 0;
