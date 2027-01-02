@@ -35,6 +35,8 @@
       '<div class="sp-cr"><div><small>Kreatin</small><b id="spCr">—</b></div><button id="spCrBtn" class="btn-ghost sm" type="button">💊 Bugun içdim</button></div>' +
       '</div>' +
       '<div id="spMiss" class="sp-miss hidden"></div>' +
+      '<div id="spGo" class="sp-go"><div class="sp-go-txt"><b>🏋 Maşğulot</b><small id="spGoHint">Har töplamdan keyin bitta bosiş — dam taymeri</small></div>' +
+      '<button id="spGoBtn" class="btn-accent" type="button">Boşlaş</button></div>' +
       '<h2 class="section"><svg class="i"><use href="#i-sparkles"/></svg>Oxirgi maşğulot tahlili</h2><div id="spAn" class="sp-an"></div>' +
       '<h2 class="section"><svg class="i"><use href="#i-target"/></svg>Tana ölçamlari</h2><div id="spBody" class="sp-body"></div>' +
       '<form id="spBodyForm" class="fin-form" autocomplete="off"><div id="spBodyFields" class="sp-bfields"></div>' +
@@ -65,10 +67,13 @@
     el('spCrBtn').onclick = creatine;
     el('spFile').onchange = importFile;
     el('spSync').onclick = sync;
+    el('spGoBtn').onclick = openRun;
   }
 
   async function load() {
     buildUi();
+    flushPending();
+    renderGo();
     try {
       const r = await api('sport', { op: 'overview' });
       if (!r || !r.ok) { el('spWeekCount').textContent = (r && r.error) || 'Yuklab bölmadi'; return; }
@@ -99,6 +104,7 @@
     } else box.classList.add('hidden');
 
     renderAnalysis();
+    renderGo();
     renderBody();
     el('spProg').innerHTML = data.progress.length ? data.progress.map((p) => {
       const cls = p.delta > 0 ? 'up' : p.delta < 0 ? 'down' : '';
@@ -277,6 +283,222 @@
       await load();
       info.textContent = '✅ ' + added + ' ta yangi maşğulot' + (dup ? ', ' + dup + ' tasi oldin bor edi' : '') + '.';
     } catch (ex) { info.textContent = '⚠️ ' + ex.message; }
+  }
+
+  // ---------- Maşğulot rejimi: dam taymeri (Hevy'siz) ----------
+  // Holat localStorage'da: ilova yopilib qayta oçilsa ham davom etadi. Vaqt Date.now()dan hisoblanadi (fonda ham aniq).
+  const RUN_KEY = 'sp_run', REST_KEY = 'sp_rest', PEND_KEY = 'sp_pend';
+  const RESTS = [60, 90, 120, 180];
+  let tickT = null, wake = null, actx = null;
+
+  const readJson = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const runState = () => readJson(RUN_KEY, null);
+  const saveRun = (st) => (st ? localStorage.setItem(RUN_KEY, JSON.stringify(st)) : localStorage.removeItem(RUN_KEY));
+  const restSec = () => { const v = Number(localStorage.getItem(REST_KEY)); return RESTS.includes(v) ? v : 90; };
+  const clock = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0'); };
+
+  function renderGo() {
+    if (!el('spGo')) return;
+    const st = runState();
+    const today = data && data.week ? data.week.find((d) => d.date === ymd(new Date())) : null;
+    el('spGo').classList.toggle('today', !!(today && today.planned && !today.done) || !!st);
+    el('spGoBtn').textContent = st ? 'Davom etiş' : 'Boşlaş';
+    el('spGoHint').textContent = st ? 'Davom etmoqda · ' + clock(Date.now() - st.start) + ' · ' + st.sets + " ta töplam"
+      : today && today.planned && !today.done ? "Bugun zal kuni. Har töplamdan keyin bitta bosiş — dam taymeri" : "Har töplamdan keyin bitta bosiş — dam taymeri";
+  }
+
+  function buildRun() {
+    if (el('spRun')) return;
+    const d = document.createElement('div');
+    d.id = 'spRun';
+    d.className = 'sp-run hidden';
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-label', 'Maşğulot');
+    d.innerHTML =
+      '<header class="sp-run-bar"><button id="spRunMin" class="icon-btn" aria-label="Kiçraytiriş" title="Kiçraytiriş"><svg class="i"><use href="#i-back"/></svg></button>' +
+      '<span class="title">Maşğulot</span><span id="spRunTotal" class="sp-run-total">0:00</span></header>' +
+      '<div class="sp-run-body">' +
+      '<div class="sp-run-sets"><b id="spRunSets">0</b><small>töplam</small></div>' +
+      '<div id="spRest" class="sp-rest"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="52"/><circle id="spRestArc" class="fg" cx="60" cy="60" r="52"/></svg>' +
+      '<div class="sp-rest-txt"><b id="spRestTime">—</b><small id="spRestLbl">Birinçi töplamdan keyin bosing</small></div></div>' +
+      '<div id="spRestAdj" class="sp-rest-adj hidden"><button id="spRestMinus" class="btn-ghost sm" type="button">−15 s</button><button id="spRestSkip" class="btn-ghost sm" type="button">Ötkazib yuboriş</button><button id="spRestPlus" class="btn-ghost sm" type="button">+15 s</button></div>' +
+      '<button id="spSetDone" class="btn-accent sp-set-done" type="button"><svg class="i"><use href="#i-check"/></svg><span>Töplam tugadi</span></button>' +
+      '<div class="sp-rest-pick" role="radiogroup" aria-label="Dam vaqti">' + RESTS.map((r) => '<button type="button" role="radio" data-r="' + r + '">' + (r < 120 ? r + ' s' : (r / 60) + ' daq') + '</button>').join('') + '</div>' +
+      '<button id="spSetUndo" class="sp-undo" type="button">Oxirgi töplamni bekor qiliş</button>' +
+      '</div>' +
+      '<button id="spFinish" class="btn-ghost sp-finish" type="button">Maşğulotni tugatiş</button>';
+    document.body.appendChild(d);
+    el('spRunMin').onclick = closeRun;
+    el('spSetDone').onclick = setDone;
+    el('spSetUndo').onclick = setUndo;
+    el('spRestMinus').onclick = () => adjRest(-15);
+    el('spRestPlus').onclick = () => adjRest(15);
+    el('spRestSkip').onclick = () => { const st = runState(); if (st) { st.restEnd = null; saveRun(st); tick(); } };
+    d.querySelectorAll('.sp-rest-pick button').forEach((b) => { b.onclick = () => pickRest(Number(b.dataset.r)); });
+    el('spFinish').onclick = finishRun;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && runState()) { keepAwake(); tick(); } });
+  }
+
+  function unlockAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) { actx = null; }
+  }
+
+  /** Dam tugadi: qisqa tovuş (3 marta) va titraş */
+  function alertRestEnd() {
+    try {
+      if (actx) {
+        [0, 0.28, 0.56].forEach((t, i) => {
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.frequency.value = i === 2 ? 1175 : 880;
+          g.gain.setValueAtTime(0.0001, actx.currentTime + t);
+          g.gain.exponentialRampToValueAtTime(0.35, actx.currentTime + t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + t + 0.2);
+          o.connect(g).connect(actx.destination);
+          o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.22);
+        });
+      }
+    } catch (e) { /* tovuş yöq — titraş yetadi */ }
+    if (IN_TELEGRAM && tg.HapticFeedback) { tg.HapticFeedback.notificationOccurred('success'); setTimeout(() => tg.HapticFeedback.notificationOccurred('warning'), 350); }
+    else if (navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 400]);
+  }
+
+  async function keepAwake() {
+    if (!navigator.wakeLock || wake || document.hidden) return;
+    try {
+      const w = await navigator.wakeLock.request('screen');
+      if (!runState()) { w.release().catch(() => {}); return; }
+      wake = w;
+      w.addEventListener('release', () => { if (wake === w) wake = null; });
+    } catch (e) { /* ruxsat yöq yoki quvvat tejaş rejimi */ }
+  }
+  function letSleep() { const w = wake; wake = null; if (w) w.release().catch(() => {}); }
+
+  function openRun() {
+    buildRun();
+    unlockAudio();
+    let st = runState();
+    if (!st) { st = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), start: Date.now(), sets: 0, restEnd: null, restLen: restSec(), alerted: false }; saveRun(st); }
+    el('spRun').classList.remove('hidden');
+    document.body.classList.add('sp-running');
+    keepAwake();
+    tick();
+    clearInterval(tickT);
+    tickT = setInterval(tick, 250);
+  }
+
+  function closeRun() {
+    el('spRun').classList.add('hidden');
+    document.body.classList.remove('sp-running');
+    clearInterval(tickT); tickT = null;
+    renderGo();
+  }
+
+  function tick() {
+    const st = runState();
+    if (!st || !el('spRun')) return;
+    const now = Date.now();
+    el('spRunTotal').textContent = clock(now - st.start);
+    el('spRunSets').textContent = st.sets;
+    el('spRun').querySelectorAll('.sp-rest-pick button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.r) === restSec())));
+    const arc = el('spRestArc'), C = 2 * Math.PI * 52;
+    arc.style.strokeDasharray = C;
+    if (st.restEnd) {
+      const left = st.restEnd - now;
+      if (left <= 0) {
+        if (!st.alerted) { st.alerted = true; saveRun(st); alertRestEnd(); }
+        el('spRest').className = 'sp-rest ready';
+        el('spRestTime').textContent = '0:00';
+        el('spRestLbl').textContent = "Tayyor — keyingi töplam";
+        arc.style.strokeDashoffset = 0;
+        el('spRestAdj').classList.add('hidden');
+      } else {
+        el('spRest').className = 'sp-rest resting';
+        el('spRestTime').textContent = clock(left);
+        el('spRestLbl').textContent = 'Dam';
+        arc.style.strokeDashoffset = C * (1 - left / (st.restLen * 1000));
+        el('spRestAdj').classList.remove('hidden');
+      }
+    } else {
+      el('spRest').className = 'sp-rest';
+      el('spRestTime').textContent = st.sets ? '—' : clock(restSec() * 1000);
+      el('spRestLbl').textContent = st.sets ? "Töplamni boşlang" : "Birinçi töplamdan keyin bosing";
+      arc.style.strokeDashoffset = C;
+      el('spRestAdj').classList.add('hidden');
+    }
+    el('spSetUndo').disabled = !st.sets;
+  }
+
+  function setDone() {
+    unlockAudio();
+    const st = runState();
+    if (!st) return;
+    st.sets += 1;
+    st.restLen = restSec();
+    st.restEnd = Date.now() + st.restLen * 1000;
+    st.alerted = false;
+    saveRun(st);
+    if (typeof haptic === 'function') haptic('light');
+    keepAwake();
+    tick();
+  }
+
+  function setUndo() {
+    const st = runState();
+    if (!st || !st.sets) return;
+    st.sets -= 1; st.restEnd = null; saveRun(st); tick();
+  }
+
+  function adjRest(sec) {
+    const st = runState();
+    if (!st || !st.restEnd) return;
+    st.restEnd = Math.max(Date.now() + 1000, st.restEnd + sec * 1000);
+    st.restLen = Math.max(15, st.restLen + sec);
+    st.alerted = false;
+    saveRun(st); tick();
+  }
+
+  function pickRest(r) {
+    localStorage.setItem(REST_KEY, String(r));
+    const st = runState();
+    // Dam ketayotgan bölsa — yangi vaqt hozirgi damga ham qöllanadi
+    if (st && st.restEnd && st.restEnd > Date.now()) { const started = st.restEnd - st.restLen * 1000; st.restLen = r; st.restEnd = Math.max(Date.now() + 1000, started + r * 1000); saveRun(st); }
+    tick();
+  }
+
+  function finishRun() {
+    const st = runState();
+    if (!st) return closeRun();
+    const min = Math.round((Date.now() - st.start) / 60000);
+    confirmAsk('Maşğulotni tugatasizmi? ' + min + ' daqiqa, ' + st.sets + " ta töplam.", async () => {
+      const payload = { op: 'session', start_ts: st.start, end_ts: Math.max(Date.now(), st.start + 1000), sets: st.sets, clientId: st.id };
+      saveRun(null);
+      letSleep();
+      closeRun();
+      try {
+        const r = await api('sport', payload);
+        if (!r.ok) throw new Error(r.error || 'Saqlanmadi');
+        toast(r.text || 'Saqlandi');
+        if (typeof haptic === 'function') haptic('success');
+        load();
+      } catch (e) {
+        const q = readJson(PEND_KEY, []); q.push(payload); localStorage.setItem(PEND_KEY, JSON.stringify(q.slice(-10)));
+        toast('Internet yöq — maşğulot saqlab qöyildi, keyin özi yuboriladi');
+      }
+    });
+  }
+
+  /** Internet yöqligida saqlanmay qolgan maşğulotlar (clientId bilan — takror yozilmaydi) */
+  async function flushPending() {
+    const q = readJson(PEND_KEY, []);
+    if (!q.length) return;
+    const left = [];
+    for (const p of q) { try { const r = await api('sport', p); if (!r.ok && !/noto'g'ri/.test(r.error || '')) left.push(p); } catch (e) { left.push(p); } }
+    if (left.length) localStorage.setItem(PEND_KEY, JSON.stringify(left)); else localStorage.removeItem(PEND_KEY);
   }
 
   window.loadSport = load;

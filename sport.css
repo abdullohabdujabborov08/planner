@@ -64,3 +64,41 @@
 .sp-bfields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sp-manual { margin-top: 16px; }
 .sp-manual summary { min-height: 44px; display: flex; align-items: center; color: var(--c6); cursor: pointer; }
+
+/* Maşğulot rejimi (dam taymeri) */
+.sp-go { margin-top: 12px; display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.sp-go.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.sp-go-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sp-go-txt b { color: var(--text); }
+.sp-go-txt small { font-size: 12px; color: var(--muted, var(--c5)); }
+.sp-go .btn-accent { min-height: 44px; padding: 0 18px; width: auto; }
+.sp-run { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg, var(--c1)); color: var(--text); padding: env(safe-area-inset-top) 16px calc(16px + env(safe-area-inset-bottom)); }
+.sp-run.hidden { display: none; }
+body.sp-running { overflow: hidden; }
+.sp-run-bar { display: flex; align-items: center; gap: 8px; min-height: 56px; }
+.sp-run-bar .title { flex: 1; font-weight: 700; }
+.sp-run-total { font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600; }
+.sp-run-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.sp-run-sets { display: grid; justify-items: center; }
+.sp-run-sets b { font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sp-run-sets small { color: var(--muted, var(--c5)); font-size: 13px; }
+.sp-rest { position: relative; width: min(64vw, 260px); aspect-ratio: 1; }
+.sp-rest svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.sp-rest circle { fill: none; stroke-width: 8; }
+.sp-rest .bg { stroke: var(--line-2, var(--line)); }
+.sp-rest .fg { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
+.sp-rest.ready .fg { stroke: #2e9e5b; }
+.sp-rest-txt { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; padding: 0 18px; }
+.sp-rest-txt b { font-size: 52px; font-variant-numeric: tabular-nums; line-height: 1; }
+.sp-rest-txt small { font-size: 14px; color: var(--muted, var(--c5)); }
+.sp-rest.ready .sp-rest-txt small { color: #2e9e5b; font-weight: 600; }
+.sp-rest-adj { display: flex; gap: 8px; }
+.sp-rest-adj.hidden { display: none; }
+.sp-rest-adj .btn-ghost { min-height: 44px; padding: 0 12px; }
+.sp-set-done { width: 100%; max-width: 420px; min-height: 64px; font-size: 18px; }
+.sp-rest-pick { display: flex; gap: 6px; width: 100%; max-width: 420px; }
+.sp-rest-pick button { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.sp-rest-pick button[aria-checked="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.sp-undo { background: none; border: 0; color: var(--muted, var(--c5)); font: inherit; font-size: 13px; min-height: 44px; text-decoration: underline; }
+.sp-undo:disabled { opacity: .4; }
+.sp-finish { width: 100%; min-height: 48px; }
