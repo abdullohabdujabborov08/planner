@@ -1,0 +1,29 @@
+/* Bir qöl bilan boşqariş: pastki panel ustidagi suzuvçi tugmalar */
+.th-dock {
+  position: fixed; z-index: 29; left: 50%; transform: translateX(-50%);
+  bottom: calc(74px + var(--safe-bottom, env(safe-area-inset-bottom)));
+  display: flex; gap: 6px; padding: 6px;
+  background: rgba(255,255,255,.96); border: 1px solid rgba(0,29,57,.08); border-radius: 999px;
+  box-shadow: 0 10px 28px -12px rgba(0,29,57,.35);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.th-dock.hidden, .th-btn.hidden { display: none; }
+.th-btn {
+  min-height: 48px; min-width: 48px; padding: 0 16px; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: #EAF1F6; color: #0A4174; font-size: 15px; font-weight: 600;
+}
+.th-btn .i { width: 20px; height: 20px; }
+.th-btn.th-main { background: #0A4174; color: #FFFFFF; padding: 0 20px; }
+.th-btn:active { transform: scale(.96); }
+/* Tugmalar kontentni yopmasin */
+body.th-on.has-tabbar .screen { padding-bottom: calc(160px + var(--safe-bottom, env(safe-area-inset-bottom))); }
+/* Tepadagi Solih tugmasi pastga köçdi — bosh ekranda takrorlanmasin */
+body.th-on #screen-home .bar .talk-btn { display: none; }
+body.search-open .th-dock { display: none; }
+/* «Hozir nima qilay?» varaği */
+.th-card .sheet-head b { display: inline-flex; align-items: center; gap: 8px; }
+.th-card .sheet-head b .i { color: #0A4174; }
+#thBody .now-card { margin: 4px 0 0; box-shadow: none; }
+#thBody .now-x { display: none; }
+@media (max-width: 350px) { .th-btn { padding: 0 12px; } .th-btn span { font-size: 14px; } }
